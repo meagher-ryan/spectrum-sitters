@@ -20,12 +20,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Grandstander:wght@600;800;900&family=Red+Hat+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="style.css?v=df07d308">
+<link rel="stylesheet" href="style.css?v=e1dc0200">
 <link rel="stylesheet" href="pen.css?v=1162a6b4">
-<link rel="stylesheet" href="reach.css?v=f4736485"><!-- reach -->
+<link rel="stylesheet" href="reach.css?v=666ebbdf"><!-- reach -->
 </head>
 <body>
-<div id="app" data-mode="title">
+<div id="app" data-mode="title" data-hud="under" data-at="map">
 
   <header>
     <b class="logo">Spectrum Sitters</b>
@@ -33,7 +33,7 @@
     <nav>
       <button id="b-home" class="key" aria-label="Back to the title screen" title="Title screen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3 2.500 11.200h2.800V21h5.200v-6h3v6h5.200v-9.800h2.800z" fill="currentColor"/></svg></button>
       <button id="b-shell" class="key" aria-label="Terminal" aria-expanded="false" aria-controls="shell"><span class="wide">Terminal</span><span class="slim mono">&gt;_</span></button>
-      <button id="b-sound" class="key" aria-pressed="true">Sound</button>
+      <button id="b-sound" class="key" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 9v6h4l5.500 4.500v-15L7 9z" fill="currentColor"/><path class="on" d="M15.500 9q2.500 3 0 6M18.300 6.500q4.700 5.500 0 11"/><path class="no" d="M16 9l5.500 6M21.500 9 16 15"/></svg><span class="wide">Sound</span></button>
     </nav>
   </header>
 
@@ -41,13 +41,15 @@
     <canvas id="gl" aria-hidden="true"></canvas>
     <div id="labels" role="group" aria-label="Folders and files"></div>
     <div id="where">
-      <button id="b-up" class="key" hidden>Back<span class="wide">&nbsp;to the map</span></button>
-      <p id="goal" aria-live="polite"></p>
+      <div id="sign" aria-live="polite"><b id="spot"></b><p id="goal"></p><span id="pct" aria-hidden="true"></span><span id="notes" aria-hidden="true" hidden></span></div>
       <div id="alarm" role="status"><button id="fence" hidden></button></div>
     </div>
     <div id="marr" aria-hidden="true" hidden></div>
     <section id="pen" hidden aria-label="Catch Marr"></section>
-    <div id="cheer" role="status" hidden></div>
+    <div id="way">
+      <div id="cheer" role="status" hidden></div>
+      <button id="b-up" class="key" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4.500 3 12l7.500 7.500M3.500 12H21"/></svg><span></span></button>
+    </div>
     <section id="file" tabindex="-1" hidden aria-labelledby="f-name">
       <h2 id="f-name"></h2>
       <p id="f-meta"></p>
@@ -67,7 +69,7 @@
       <h1>Spectrum Sitters</h1>
       <p>Billybob Sandyturds just smashed Josh Salami's snacks, and it was no accident. To get even, Josh shut down every computer in the daycare, right in the middle of nap time. Now the toddlers are awake, and they've figured out how to open doors.</p>
       <p>You're Billybob. You started this, so get everything working again before the toddlers get in.</p>
-      <div id="styles" class="row" role="group" aria-label="Intro style"><span>Intro</span><button data-v="book">Picture book</button><button data-v="film">3D film</button><button data-v="none">None</button></div>
+      <div id="styles" class="row" role="group" aria-label="Intro style"><span>How do you want the intro?</span><button data-v="book">Picture book</button><button data-v="film">3D film</button><button data-v="none">Skip it</button></div>
       <div class="row"><button id="b-start" class="key big">Start</button><label class="tick"><input type="checkbox" id="relaxed"> No time limit</label></div>
       <p id="best" hidden></p>
     </section>
@@ -75,14 +77,14 @@
   </main>
 
   <footer>
-    <section id="talk">
-      <div id="face"></div>
+    <section id="talk" aria-label="Radio">
+      <button id="face" type="button"></button>
       <div id="speech">
-        <b id="who"></b>
-        <p id="words" aria-live="polite"></p>
-        <div class="row"><button id="b-next" class="key" hidden>Next</button><button id="b-hint" class="key"><span class="wide">Radio for a hint</span><span class="slim">Hint</span></button></div>
+        <div id="line" aria-live="polite" aria-atomic="true"><b id="who"></b><p id="words"></p></div>
+        <button id="b-next" type="button" hidden><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.500 4.500 21 12l-7.500 7.500M20.500 12H3"/></svg></i>Next</button>
       </div>
     </section>
+    <button id="b-hint" class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="glass" d="M12 2a7 7 0 0 0-4 12.700V17h8v-2.300A7 7 0 0 0 12 2z"/><path d="M9 20h6M10.500 22.500h3"/></svg><b>Hint</b><span id="left" aria-hidden="true"></span></button>
     <section id="cam">
       <div id="camera"></div>
       <div id="meter" role="meter" aria-label="Door strength" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i></i><span></span></div>
@@ -95,7 +97,7 @@
 <dialog id="dlg"><div id="d-pic"></div><div id="d-body"></div></dialog>
 
 <script src="three.min.js?v=9274bbce"></script>
-<script src="story.js?v=9ea240b0"></script>
+<script src="story.js?v=bc55742d"></script>
 <script src="art.js?v=fc3e48ed"></script>
 <script src="music.js?v=67d19ea6"></script>
 <script src="dread-a.js?v=6b2fb418"></script>
@@ -105,10 +107,10 @@
 <script src="marr.js?v=4023c653"></script>
 <script src="pen.js?v=d60af653"></script>
 <script src="reach.js?v=cad1ba31"></script><!-- reach -->
-<script src="world.js?v=43a2f201"></script>
+<script src="world.js?v=949a9654"></script>
 <script src="book.js?v=d2001590"></script>
 <script src="film.js?v=6a088f6d"></script>
 <script src="intro.js?v=c507679f"></script>
-<script src="game.js?v=176093de"></script>
+<script src="game.js?v=290e345d"></script>
 </body>
 </html>

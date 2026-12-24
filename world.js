@@ -1,7 +1,7 @@
 // The 3D toy-block file system. Knows how to draw and move things; game.js decides what they mean.
 // makeWorld returns null when 3D is unavailable, and the game then runs in the terminal alone.
 
-window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, calm }) => {
+window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, onEmpty, calm }) => {
   const T = window.THREE;
   if (!T) return null;
   let R;
@@ -152,9 +152,9 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
       mt.emissive = new T.Color(f.tint || '#ffb52e'); mt.emissiveIntensity = 0;
       o.userData.dir = d.id; o.userData.file = f.n; fileHit.push(o);
       const b = document.createElement('button'); b.className = 'f'; b.onclick = e => { if (e.detail && (moved > 12 || quick)) return; const h = e.detail ? pick(e) : null; if (h?.mole) onFile(h.dir, h.file, true); else onFile(d.id, f.n); };
-      f.n.split(/(?<=[_.])|(?<=voice|switch|sand)(?=mail|board|box)/).forEach((part, k) => { if (k) b.append(document.createElement('wbr')); b.append(part); });
+      f.n.split(/(?<=_)|(?=\.)|(?<=voice|switch|sand)(?=mail|board|box)/).forEach((part, k) => { if (k) b.append(document.createElement('wbr')); b.append(part); });
       labels.append(b);
-      files[f.n] = { o, h, tx: o.position.x, slide: 1, el: b, sy: 1, toy: 1, glow: 0, toGlow: 0, pulse: 0, col: c, row: r };
+      files[f.n] = { o, h, tx: o.position.x, slide: 1, el: b, pad: f.act === 'pad', sy: 1, toy: 1, glow: 0, toGlow: 0, pulse: 0, col: c, row: r };
     });
     D[d.id] = { d, g, el, files, sat: s };
   });
@@ -171,44 +171,56 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     [-1.35, 1.35].forEach(x => ball(.36, b, x, 2, .3, mole));
     mole.visible = false; scene.add(mole);
   }
+  // He wears his own name, and tapping it goes through to him
+  const badge = document.createElement('span'); badge.className = 'f exe'; badge.textContent = 'salami.exe'; badge.style.display = 'none'; labels.append(badge);
   const marr = window.makeMarr?.({ T, scene, mat, sat, calm, folders: dirs });
   const hop = { from: V(0, 0, 0), to: V(0, 0, 0), t: 1, dir: null, file: null };
   const topOf = (id, n) => { const f = D[id].files[n]; return V(D[id].d.at[0] + f.o.position.x, SLAB + f.h * f.toy, D[id].d.at[1] + f.o.position.z); };
 
   // ---- camera
-  const cur = { x: 0, y: 4, z: -40, dist: 150, yaw: 0, pitch: .4 };
-  let from = null, goal = null, flyT = 1, flyDur = 1.4, where = null, idle = true, aspect = 1, W = 1, H = 1;
-  const fit = w => w / 2 / (Math.tan(cam.fov * Math.PI / 360) * aspect);
-  // A phone on its side: the goal sits in a column on the left, so the camera comes closer and leaves that column free
-  const flat = matchMedia('(max-height:500px) and (min-width:560px)'), SIDE = 158;
-  const viewOf = id => {
-    if (!id) return { x: 0, y: aspect < 1 ? 10 : 9, z: -26, dist: clamp(fit(100) + 8, 88, 175), yaw: 0, pitch: aspect < 1 ? .5 : flat.matches ? .44 : .37 };
-    const [x, z] = D[id].d.at;
-    if (flat.matches) { const dist = 21, wide = 2 * dist * Math.tan(cam.fov * Math.PI / 360) * aspect; return { x: x - SIDE / 2 / W * wide, y: 2.6, z: z + 2, dist, yaw: 0, pitch: .72 }; }
-    return { x, y: aspect < 1 ? 2.6 : 3.5, z: z + (aspect < 1 ? 2.4 : 1), dist: clamp(fit(17) + 4, 25, 52), yaw: 0, pitch: aspect < 1 ? .74 : .62 };
+  // The picture fills its box, and the goal, the way back, the radio and the door camera float over it. So every view is framed inside
+  // the part they leave free. style.css says how much they take, in em, as "top right bottom left": --map on the map, --dir in a folder,
+  // --file in a folder with a file open.
+  // f = how long the lens is, in pixels. cx, cy = the spot on the picture the camera points at.
+  const cur = { x: 0, y: 4, z: -40, dist: 150, yaw: 0, pitch: .4, f: 500, cx: 0, cy: 0 };
+  let from = null, goal = null, flyT = 1, flyDur = 1.4, where = null, idle = true, aspect = 1, W = 1, H = 1, taken = { map: [0, 0, 0, 0], dir: [0, 0, 0, 0], file: [0, 0, 0, 0] };
+  const aside = { k: 0, to: 0, dist: 1, cx: 0, cy: 0 };   // k = how far the blocks have moved over to make room for an open file, 0 to 1
+  const TAN = Math.tan(cam.fov * Math.PI / 360);
+  const measure = () => { const s = getComputedStyle(box), em = parseFloat(s.fontSize) || 16; ['map', 'dir', 'file'].forEach(k => { const v = s.getPropertyValue('--' + k).trim().split(/\s+/).map(n => parseFloat(n) * em); taken[k] = v.length === 4 && v.every(isFinite) ? v : k === 'file' ? taken.dir : [0, 0, 0, 0]; }); };
+  const lens = (f, cx, cy) => { const h = 2 * f * TAN, w = h * aspect; cam.setViewOffset(w, h, w / 2 - cx, h / 2 - cy, W, H); };
+  const plain = () => { cam.clearViewOffset(); cam.aspect = aspect; cam.updateProjectionMatrix(); };   // the film, the flight and Marr's pen use the whole picture
+  const viewOf = (id, file) => {
+    const [t, r, b, l] = taken[id ? file ? 'file' : 'dir' : 'map'], w = Math.max(80, W - l - r), h = Math.max(80, H - t - b), a = w / h, cx = l + w / 2;
+    if (!id) return { x: 0, y: a < 1 ? 10 : 9, z: -26, dist: clamp(50 / (TAN * a) + 8, H < 400 ? 88 : 85, 175), yaw: 0, pitch: a < 1 ? .5 : H < 400 ? .44 : .37, f: h / 2 / TAN, cx, cy: t + h / 2 };
+    // In a folder: come as close as its rows of blocks and their names allow, and where the sausage hops about, leave room for his head. Whatever height is left over goes to the landmark behind them.
+    const [x, z] = D[id].d.at, tall = aspect < 1.05, pitch = tall ? clamp(.86 - (.62 - h / w), .74, .86) : .74, s = Math.sin(pitch), c = Math.cos(pitch), f = H * (tall ? 1.7 : 1.5);
+    const at = (d, y, z) => f * (y * c - z * s) / (d - y * s - z * c), rows = Math.max(1, ...Object.values(D[id].files).map(q => q.row)), near = rows * GAP - 3.2, head = id === 'playground' ? 5.9 : 3, half = (d, q) => f * q / (d - (near - .25) * c - s);
+    let d = 22; while (d < 90 && (half(d, rows < 2 ? 7.6 : 7) > w / 2 || at(d, head, -6.55) - at(d, 0, near) > h)) d += .25;
+    const top = at(d, head, -6.55), low = at(d, 0, near);
+    return { x, y: SLAB, z: z + 2.4, dist: d, yaw: 0, pitch, f, cx, cy: t + (h - top + low) * (tall || rows < 2 ? .62 : .8) + top };
   };
   const been = new Set();   // the second trip anywhere is quicker, and so is every trip back
   const go = (id, instant) => {
     where = id; idle = false; from = { ...cur }; goal = viewOf(id); flyT = instant || calm ? 1 : 0;
     flyDur = clamp(Math.hypot(goal.x - cur.x, goal.z - cur.z) / 60 + .7, .9, 1.7) * (id && !been.has(id) ? .85 : .6); been.add(id);
-    if (flyT === 1) Object.assign(cur, goal);
+    if (flyT === 1) Object.assign(cur, goal); aside.to = 0;
   };
+  const makeRoom = () => { if (!where) return; const a = viewOf(where), b = viewOf(where, true); aside.dist = b.dist / a.dist; aside.cx = b.cx - a.cx; aside.cy = b.cy - a.cy; };
   const place = () => {
-    const c = Math.cos(cur.pitch);
-    cam.position.set(cur.x + Math.sin(cur.yaw) * c * cur.dist, cur.y + Math.sin(cur.pitch) * cur.dist, cur.z + Math.cos(cur.yaw) * c * cur.dist);
-    cam.lookAt(cur.x, cur.y, cur.z);
+    const c = Math.cos(cur.pitch), k = ease(aside.k), dist = cur.dist * lerp(1, aside.dist, k);
+    cam.position.set(cur.x + Math.sin(cur.yaw) * c * dist, cur.y + Math.sin(cur.pitch) * dist, cur.z + Math.cos(cur.yaw) * c * dist);
+    cam.lookAt(cur.x, cur.y, cur.z); lens(cur.f, cur.cx + aside.cx * k, cur.cy + aside.cy * k);
     scene.fog.near = cur.dist + 60; scene.fog.far = cur.dist + 330;
     sun.target.position.set(cur.x, 0, cur.z); sun.position.set(cur.x - 50, 90, cur.z + 56);
   };
   const resize = () => {
     const w = Math.max(1, box.clientWidth), h = Math.max(1, box.clientHeight); if (w === W && h === H) return;
-    const old = viewOf(where); W = w; H = h; aspect = W / H;
+    const old = viewOf(where); W = w; H = h; aspect = W / H; measure(); worn++;
     R.setPixelRatio(Math.min(devicePixelRatio || 1, W > 900 ? 1.75 : 2)); R.setSize(W, H, false);
-    cam.aspect = aspect; cam.updateProjectionMatrix();
-    if (!run && !film) {
+    if (run || film) plain(); else {
       const v = viewOf(where);
-      if (flyT < 1) goal = v; else { ['x', 'y', 'z', 'pitch'].forEach(k => { cur[k] += v[k] - old[k]; }); cur.dist *= v.dist / old.dist; }
-      place();
+      if (flyT < 1) goal = v; else { ['x', 'y', 'z', 'pitch'].forEach(k => { cur[k] += v[k] - old[k]; }); cur.dist *= v.dist / old.dist; ['f', 'cx', 'cy'].forEach(k => { cur[k] = v[k]; }); }
+      makeRoom(); place();
     }
     R.render(scene, cam);
   };
@@ -266,7 +278,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     } else canvas.classList.toggle('hot', !!pick(e));
   });
   // A second click of a double-click lands while the camera is still flying: it must not press anything
-  box.addEventListener('pointerup', e => { if (lift(e)) return; const tap = down && moved <= 12 && e.target === canvas; down = null; if (run || !tap || !enabled || performance.now() - openAt < 350) return; const h = pick(e); if (!h) return; if (h.marr) { if (marr.spook()) onMarr?.(); } else if (h.file) { if (flyT >= .95) onFile(h.dir, h.file, h.mole); } else if (h.dir !== where) onDir(h.dir); });
+  box.addEventListener('pointerup', e => { if (lift(e)) return; const tap = down && moved <= 12 && e.target === canvas; down = null; if (run || !tap || !enabled || performance.now() - openAt < 350) return; const h = pick(e); if (!h || !h.marr && !h.file && h.dir === where) { onEmpty?.(); return; } if (h.marr) { if (marr.spook()) onMarr?.(); } else if (h.file) { if (flyT >= .95) onFile(h.dir, h.file, h.mole); } else if (h.dir !== where) onDir(h.dir); });
   box.addEventListener('pointercancel', e => { lift(e); down = null; });
   box.addEventListener('wheel', e => { if (!mine(e)) return; e.preventDefault(); if (!run && !film && flyT >= 1) zoom(1 + clamp(e.deltaY, -60, 60) * (e.ctrlKey ? .01 : .002)); }, { passive: false });
   let enabled = false;
@@ -302,7 +314,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     }
     scene.add(g); plane.visible = true;
     run = { g, rows, x: 0, aim: 0, z: -76, v: 0, key: 0, hurt: 0, shake: 0, cb, roll: 0, spin: 1, tilt: 0, loose: [], end: RUN1 + 6 }; grip = null;
-    down = null; where = 'doors'; canvas.style.cursor = 'none';
+    down = null; where = 'doors'; canvas.style.cursor = 'none'; plain();
   };
   const stopRun = () => { if (!run) return; scene.remove(run.g); run.g.traverse(o => o.geometry?.dispose()); run = null; where = null; plane.visible = false; canvas.style.cursor = ''; };
   const tickRun = dt => {
@@ -335,24 +347,22 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
   for (let i = 0; i < N; i++) { conf.setColorAt(i, new T.Color(Object.values(HUE)[i % 6])); bits.push([Math.random() * 60 - 30, Math.random() * 40, Math.random() * 40 - 20, Math.random() * 6, 5 + Math.random() * 6]); }
 
   // ---- labels sit on top of the canvas so they stay sharp and can be reached by keyboard
-  const pv = V(0, 0, 0), dirW = {};
-  const pin = (el, x, y, z, below, edge) => {
-    pv.set(x, y, z).project(cam);
-    const sx = (pv.x + 1) / 2 * W, sy = (1 - pv.y) / 2 * H, on = pv.z < 1 && sx > -40 && sx < W + 40 && sy > 0 && sy < H - 6;
-    el.style.visibility = on ? 'visible' : 'hidden';
-    if (on) { const hw = el.offsetWidth / 2; el.style.transform = `translate(${clamp(sx, hw + 5, W - hw - 5).toFixed(1)}px,${(edge ? Math.min(sy, H - el.offsetHeight - 5) : sy).toFixed(1)}px) translate(-50%,${below ? '0' : '-100%'})`; }
+  const pv = V(0, 0, 0); let worn = 0;   // worn goes up whenever every label has to be measured again
+  const spot = (x, y, z) => { pv.set(x, y, z).project(cam); return [(pv.x + 1) / 2 * W, (1 - pv.y) / 2 * H, pv.z]; };
+  // How big a label is. Reading that from the page is slow, so it is only read when something about the label changed
+  document.fonts?.ready.then(() => { worn++; });
+  const sizes = new Map(), sizeOf = (el, key) => { const k = worn + key, q = sizes.get(el); if (q?.k === k && q.w) return q; const n = { k, w: el.offsetWidth, h: el.offsetHeight }; sizes.set(el, n); return n; };
+  // (sx, sy) is where the middle of the label's top edge goes
+  const pin = (el, q, sx, sy, on, edge) => {
+    on = on && sx > -40 && sx < W + 40 && sy > -10 && sy < H - 6; const v = on ? 'visible' : 'hidden'; if (el.style.visibility !== v) el.style.visibility = v;
+    if (on) { const t = `translate(${clamp(sx - q.w / 2, 5, Math.max(5, W - q.w - 5)).toFixed(1)}px,${(edge ? Math.min(sy, H - q.h - 7) : sy).toFixed(1)}px)`; if (el.style.transform !== t) el.style.transform = t; }
   };
-  // Neighbouring labels share a row, so each one gets the space between two columns and no more
-  const a3 = new T.Vector3(), b3 = new T.Vector3();
-  const roomFor = id => {
-    const { d, files } = D[id], fs = Object.values(files), z = d.at[1] + Math.min(...fs.map(f => f.o.position.z)) + 1.6, xs = [...new Set(fs.map(f => Math.round(f.tx * 10) / 10))].sort((a, b) => a - b);
-    const gap = Math.min(...xs.slice(1).map((x, i) => x - xs[i])); if (!isFinite(gap)) return 112;
-    a3.set(d.at[0], SLAB, z).project(cam); b3.set(d.at[0] + gap, SLAB, z).project(cam);
-    return Math.round(clamp((b3.x - a3.x) * W / 2 - 4, 58, 112));
-  };
+  const flag = (f, name, v) => { if (!!f[name] !== v) { f[name] = v; f.el.toggleAttribute('data-' + name, v); } };
+  // Where the sausage stands, or is about to land, on the screen: left, top, right, bottom. Names under him step out of the way.
+  const shadowOf = () => { const p = hop.to, [l, b] = spot(p.x - 1.5, p.y, p.z + 1.6), [r] = spot(p.x + 1.5, p.y, p.z + 1.6), [, t] = spot(p.x, p.y + 4.35, p.z); return [l + 3, t + 3, r - 3, b + 8]; };
   // A giant block (hello, raisin) hides the names of the files right behind it. Otherwise tapping the giant would open those instead.
   const behind = (files, f, d) => {
-    const c = cam.position, ax = d.at[0] + f.o.position.x, ay = SLAB + .2, az = d.at[1] + f.o.position.z + 1.6;
+    const c = cam.position, ax = d.at[0] + f.o.position.x, ay = f.o.position.y + f.h * f.sy * .7, az = d.at[1] + f.o.position.z + 1.6;
     for (const n in files) {
       const g = files[n]; if (g === f || !(g.toy > 0) || g.h * g.sy < f.h + 5 || g.o.position.z <= f.o.position.z) continue;
       const gx = d.at[0] + g.o.position.x, gz = d.at[1] + g.o.position.z;
@@ -360,14 +370,29 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     }
     return false;
   };
+  // A file's name is a sticker on the front of its own block, just under the top edge. If the block in front hides that part, the
+  // sticker moves up a little, so a name is never on somebody else's block. The giant wears its name halfway up.
+  const sticker = (d, files, f) => {
+    const x = d.at[0] + f.o.position.x, z = d.at[1] + f.o.position.z, high = f.o.position.y + f.h * f.sy, big = f.h * f.sy > 6;
+    const at = big ? f.o.position.y + f.h * f.sy * .55 : high, [l] = spot(x - GAP / 2, at, z + 1.6), [r] = spot(x + GAP / 2, at, z + 1.6), room = Math.floor(clamp(r - l - (big ? 14 : 3), 56, 190) / 2) * 2;
+    if (f.room !== room) { f.room = room; f.el.style.maxWidth = room + 'px'; f.el.classList.toggle('slim', room < 84); }
+    const q = sizeOf(f.el, room + f.el.className), [mid, sy, sz] = spot(x, at, z + 1.6); let sx = mid, y = big ? sy - q.h / 2 : Math.min(sy + 2, spot(x, f.o.position.y, z + 1.6)[1] - q.h + 2);
+    for (const n in files) { const g = files[n]; if (g === f || !(g.toy > 0) || Math.abs(g.o.position.x - f.o.position.x) > 1 || g.row !== f.row + 1 || g.h * g.sy > 6) continue; y = Math.min(y, spot(d.at[0] + g.o.position.x, g.o.position.y + g.h * g.sy, d.at[1] + g.o.position.z - 1.5)[1] - q.h - 1); }
+    // ...and it steps aside, so that every bit of the giant can be pressed
+    if (!big) for (const n in files) { const g = files[n], side = Math.sign(g.o.position.x - f.o.position.x); if (!(g.toy > 0) || g.h * g.sy < 6 || !side || Math.abs(g.o.position.x - f.o.position.x) > GAP + 1) continue; const gx = d.at[0] + g.o.position.x - side * 1.7, gz = d.at[1] + g.o.position.z + 1.6, e = [g.o.position.y, g.o.position.y + g.h * g.sy].map(v => side * spot(gx, v, gz)[0]); sx = side * clamp(Math.min(...e) - q.w / 2 - 2, side * mid - 18, side * mid); }
+    pin(f.el, q, sx, y, sz < 1); return [sx - q.w / 2, y, sx + q.w / 2, y + q.h];
+  };
+  const show = (el, v) => { const k = v ? '' : 'none'; if (el.style.display !== k) el.style.display = k; };
   const tickLabels = () => {
-    const flying = flyT < .95 || !!film;
+    const flying = flyT < .95 || !!film, map = !where && !run && !flying;
     for (const id in D) {
-      const { d, el, files } = D[id], here = where === id && !run, room = here && !flying ? roomFor(id) : 0, busy = here && mole.visible && hop.dir === id;
-      const map = !where && !run && !flying;
-      el.style.display = map ? '' : 'none';
-      if (map) { if (id === 'doors') pin(el, 0, H < 440 ? 6 : 15, -104); else pin(el, d.at[0], 0, d.at[1] + 10.5, true, true); }
-      for (const n in files) { const f = files[n], show = here && !flying && f.toy > 0 && !behind(files, f, d); f.el.style.display = show ? '' : 'none'; if (show && f.room !== room) { f.room = room; f.el.style.maxWidth = room + 'px'; f.el.style.fontSize = room < 88 ? '12px' : ''; f.el.style.paddingInline = room < 88 ? '3px' : ''; f.el.style.letterSpacing = room < 74 ? '-.35px' : ''; } if (show && f.busy !== busy) { f.busy = busy; f.el.style.opacity = busy ? .55 : ''; } if (show) pin(f.el, d.at[0] + f.o.position.x, SLAB + .2, d.at[1] + f.o.position.z + 1.6, true, true); }
+      const { d, el, files } = D[id], here = where === id && !run && !flying, exe = here && mole.visible && hop.dir === id ? shadowOf() : null;
+      if (id === 'playground') { show(badge, !!exe); if (exe) { const q = sizeOf(badge, ''), [sx, sy, sz] = spot(mole.position.x, mole.position.y, mole.position.z + 1.6); pin(badge, q, sx, sy - q.h * .4, sz < 1); } }
+      show(el, map);
+      if (map) {   // a folder's name hangs on the front edge of its own mat
+        const doors = id === 'doors', q = sizeOf(el, el.className), [sx, sy, sz] = doors ? spot(0, H < 440 ? 6 : 15, -104) : spot(d.at[0], SLAB, d.at[1] + 9.8); pin(el, q, sx, doors ? sy - q.h : sy - q.h * .3, sz < 1, true);
+      }
+      for (const n in files) { const f = files[n], on = here && f.toy > 0 && !behind(files, f, d); show(f.el, on); if (on) { const b = sticker(d, files, f); flag(f, 'under', !!exe && b[0] < exe[2] && b[2] > exe[0] && b[1] < exe[3] && b[3] > exe[1]); } }
     }
   };
 
@@ -385,15 +410,15 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
       sky = [a, b]; scene.fog.color.set(b); lastHz = -1;
     }
     // The bottom of the sky meets the floor at the horizon, wherever the camera has put it
-    const hz = Math.round(50 - Math.tan(run ? .16 : cur.pitch) / Math.tan(cam.fov * Math.PI / 360) * 50);
+    const hz = Math.round(run || film ? 50 - Math.tan(run ? .16 : cur.pitch) / Math.tan(cam.fov * Math.PI / 360) * 50 : (cur.cy - Math.tan(cur.pitch) * cur.f) / H * 100);
     if (hz !== lastHz) { lastHz = hz; box.style.background = `linear-gradient(${sky[0]} ${hz - 46}%,${sky[1]} ${hz}%)`; }
     if (run) tickRun(dt);
     if (film) film(dt); else if (!run) {
       if (flyT < 1) {
         flyT = Math.min(1, flyT + dt / flyDur); const e = ease(flyT), up = Math.sin(e * Math.PI) * 14;
         for (const k in goal) cur[k] = lerp(from[k], goal[k], e);
-        cur.dist += up; place();
-      } else { if (idle && !calm) cur.yaw = Math.sin(time * .16) * .22; place(); }
+        cur.dist += up; aside.k = Math.max(0, aside.k - dt / .3); place();
+      } else { if (aside.k !== aside.to) aside.k = calm ? aside.to : clamp(aside.k + Math.sign(aside.to - aside.k) * dt / .3, 0, 1); if (idle && !calm) cur.yaw = Math.sin(time * .16) * .22; place(); }
     }
     for (const id in D) for (const n in D[id].files) {
       const f = D[id].files[n];
@@ -401,7 +426,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
       if (f.sy !== f.toy || f.pulse > 0 || f.glow !== f.toGlow) {
         f.sy = Math.abs(f.sy - f.toy) < .01 ? f.toy : lerp(f.sy, f.toy, Math.min(1, dt * 11)); f.pulse = Math.max(0, f.pulse - dt * 2.8);
         f.glow = Math.abs(f.glow - f.toGlow) < .01 ? f.toGlow : lerp(f.glow, f.toGlow, Math.min(1, dt * 11));
-        f.o.scale.set(1 + f.pulse * .14, Math.max(.001, f.sy * (1 + f.pulse * .5)), 1 + f.pulse * .14); f.o.visible = f.sy > .01; f.o.material.emissiveIntensity = Math.max(f.glow, f.pulse * .8);
+        f.o.scale.set(1 + f.pulse * .14, Math.max(.001, f.sy * (1 + f.pulse * .5)), 1 + f.pulse * .14); f.o.visible = f.sy > .01; f.o.material.emissiveIntensity = Math.max(f.glow, f.pulse * .8); if (f.pad) flag(f, 'hit', f.pulse > .02);
       }
     }
     if (hop.bye) { hop.bye[1] -= 40 * dt; ['x', 'y', 'z'].forEach((k, i) => { mole.position[k] += hop.bye[i] * dt; }); mole.rotation.z -= 13 * dt; if (mole.position.y < -6) { hop.bye = null; mole.visible = false; mole.rotation.z = 0; } }
@@ -413,7 +438,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
       cars.forEach(c => { c.at = (c.at + dt * .016) % 1; const p = c.at * 4, i = p | 0, a = loop[i], b = loop[(i + 1) % 4]; c.g.position.set(lerp(a[0], b[0], p - i), 0, lerp(a[1], b[1], p - i)); c.g.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); });
       floats.forEach(o => { o.position.x = o.userData.float + Math.sin(time + o.userData.float) * .3; }); clouds.forEach((c, i) => { c.position.x += dt * (.4 + i * .08); if (c.position.x > 170) c.position.x = -170; });
     }
-    if (marr) { const a = cur.pitch + cam.fov * Math.PI / 360 * .92, gone = !!run || !!film && !film.marr; marr.tick(dt, flyT > .45 ? where && D[where].d : marrIn, gone, { tall: aspect < 1, dist: cur.dist, bottom: cur.z + Math.cos(cur.pitch) * cur.dist - (cur.y + Math.sin(cur.pitch) * cur.dist) / Math.tan(Math.min(1.5, a)) }); if (flyT > .45) marrIn = where ? D[where].d : null; }
+    if (marr) { const a = cur.pitch + Math.atan(Math.max(20, H - taken[where ? 'dir' : 'map'][2] - cur.cy) / cur.f) * .92, gone = !!run || !!film && !film.marr; marr.tick(dt, flyT > .45 ? where && D[where].d : marrIn, gone, { tall: aspect < 1, dist: cur.dist, bottom: cur.z + Math.cos(cur.pitch) * cur.dist - (cur.y + Math.sin(cur.pitch) * cur.dist) / Math.tan(Math.min(1.5, a)) }); if (flyT > .45) marrIn = where ? D[where].d : null; }
     if (conf.visible) { const k = Math.min(1, cur.dist / 62); bits.forEach((b, i) => { b[1] -= b[4] * dt; if (b[1] < 0) b[1] = 34; dum.position.set(cur.x + b[0] * k * Math.min(1, aspect * 1.2), b[1] * k, cur.z + b[2] * k); dum.scale.setScalar(k); dum.rotation.set(time * 2 + b[3], time * 3 + b[3], 0); dum.updateMatrix(); conf.setMatrixAt(i, dum.matrix); }); conf.instanceMatrix.needsUpdate = true; }
     R.render(scene, cam); tickLabels();
   };
@@ -436,17 +461,21 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
       ORDER.forEach(id => { const v = all || fixed[id] ? 1 : D[id].sat.off, a = arches[id].userData.sat; D[id].sat.to = v; if (!now && !all && fixed[id] && a.to < 1 && (where || owed.includes(id))) { if (!owed.includes(id)) owed.push(id); return; } a.to = all || fixed[id] ? 1 : a.off; arches[id].material.emissiveIntensity = all || fixed[id] ? .22 : 0; });
       if (now) sats.forEach(s => { s.value = s.to; });
     },
-    status(id, cls, text) { const e = D[id].el; e.className = 'dir ' + cls; e.setAttribute('aria-label', `${D[id].d.name}, ${text}`); },
-    file(id, n, o) { const f = D[id].files[n]; if ('h' in o) f.toy = o.h; if ('glow' in o) f.toGlow = o.glow; if (o.pulse) f.pulse = 1; if ('star' in o) f.el.classList.toggle('star', o.star); if ('say' in o) f.el.setAttribute('aria-label', o.say); },
+    status(id, cls, text) { const e = D[id].el; if (e.className !== 'dir ' + cls) e.className = 'dir ' + cls; e.setAttribute('aria-label', `${D[id].d.name}, ${text}`); },
+    file(id, n, o) { const f = D[id].files[n]; if ('h' in o) f.toy = o.h; if ('glow' in o) f.toGlow = o.glow; if (o.pulse) f.pulse = 1; if ('lamp' in o && f.el.dataset.lamp !== o.lamp) f.el.dataset.lamp = o.lamp; if ('star' in o) f.el.classList.toggle('star', o.star); if ('say' in o) f.el.setAttribute('aria-label', o.say); },
     // Deal the blocks of one folder into new columns. `key` always moves, so tapping the same spot twice never works.
     shuffle(id, key, now) { const fs = Object.entries(D[id].files), xs = fs.map(([, f]) => f.tx), was = D[id].files[key].tx; let p; do p = [...xs].sort(() => Math.random() - .5); while (!now && p[fs.findIndex(([n]) => n === key)] === was); fs.forEach(([, f], i) => { f.fx = f.o.position.x; f.tx = p[i]; f.up = 1.5 + i * 2.6; f.slide = now || calm ? 1 : 0; if (f.slide) f.o.position.x = f.tx; }); },
     select(id, n) { for (const k in D) for (const m in D[k].files) D[k].files[m].el.classList.toggle('sel', k === id && m === n); },
+    // An open file takes the right-hand side of a wide picture, so the blocks move over
+    aside(v) { aside.to = v ? 1 : 0; if (v) makeRoom(); },
+    // The arrow over the one file to press next, or none
+    point(id, n) { for (const k in D) for (const m in D[k].files) flag(D[k].files[m], 'point', k === id && m === n); },
     ouch() { hop.ouch = 1; },
     bye() { hop.dir = hop.file = null; if (calm || !mole.visible) { mole.visible = false; return; } mole.scale.set(1, 1, 1); hop.bye = [mole.position.x < D.playground.d.at[0] ? 9 : -9, 24, 7]; },
     mole(id, n, now) { if (!n) { if (!hop.bye) mole.visible = false; hop.file = null; return; } if (hop.bye) { hop.bye = null; mole.rotation.z = 0; mole.visible = false; } hop.from.copy(mole.visible ? mole.position : topOf(id, n)); hop.to.copy(topOf(id, n)); hop.t = now || calm || !mole.visible ? 1 : 0; hop.dir = id; hop.file = n; mole.visible = true; },
     // The 3D intro borrows the scene. film(fn) hands it the camera, film(null) gives it back.
     stage: { T, scene, cam, sun, mat, sat, slab, put, ball, tube, canvasTex, HUE, ORDER, aspect: () => aspect },
-    film(fn) { film = fn; if (!fn) go(null, true); },
+    film(fn) { film = fn; if (fn) plain(); else go(null, true); },
     // light just some arches: how many are still on, counted from the top
     arches(n) { ORDER.forEach((id, i) => { const a = arches[id], s = a.userData.sat; s.to = i >= 6 - n ? 1 : s.off; a.material.emissiveIntensity = i >= 6 - n ? .22 : 0; }); world.to = lerp(world.off, 1, n / 6); ORDER.forEach(id => { D[id].sat.to = lerp(D[id].sat.off, 1, n / 6); }); },
     // Marr on the map: 'loose' while the fence is down, 'pen' behind it, or 'off'

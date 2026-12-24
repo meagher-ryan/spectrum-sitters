@@ -8,7 +8,7 @@ window.STORY = (() => {
   const dirs = [
     {
       id: 'snacks', path: '/snacks', hue: 'red', sys: true, name: 'Snack vault', at: [-32, 0],
-      goal: 'The snack vault is out of disk space. One of these files is hogging all the room. Find it and throw it away.',
+      goal: 'One file is hogging all the room. Find it and throw it away.',
       enter: ['al', 'The snack vault says it\'s full. It\'s a list of crackers, Billybob. In forty years, I have never seen a list get full.'],
       hints: ['The taller the block, the bigger the file. One of these is way too tall for what it says it is.', 'No raisin needs 48 gigabytes. Open one_raisin.txt and throw it away.'],
       fixed: ['al', 'Snacks are back! I may shed a single dignified tear.'],
@@ -26,7 +26,7 @@ window.STORY = (() => {
     },
     {
       id: 'naptime', path: '/naptime', hue: 'orange', sys: true, name: 'Nap lights', at: [0, 0],
-      goal: 'Turn off all the night-lights. Pressing one also flips the lights beside it, in front of it and behind it.',
+      goal: 'Turn off every light. Each press also flips the lights on all four sides.',
       tgoal: 'Turn off all the night-lights. "run moon.lamp" presses one, which also flips the lights to the left, right, above and below it:',
       thints: ['Pressing the same light twice cancels out, and the order doesn\'t matter.', 'Run each of these once:'],
       enter: ['al', 'Every light in the nap room is flickering. Nobody has napped. I haven\'t napped, and I\'m very good at it.'],
@@ -37,7 +37,7 @@ window.STORY = (() => {
     },
     {
       id: 'phones', path: '/phones', hue: 'yellow', sys: true, name: 'Phones', at: [32, 0],
-      goal: 'Salami put a password on switchboard.sh. Look for clues in Salami\'s folder, your own folder and the lost and found.',
+      goal: 'switchboard.sh needs a password. Three other folders have clues.',
       tgoal: 'Salami put a password on the switchboard. Type "run switchboard.sh PASSWORD" to unlock it. Look for clues in /staff/salami, /staff/sandyturds and /lost_and_found.',
       enter: ['al', 'I can\'t call a single parent. The phone laughed at me. I\'m wearing a tie, and it laughed at me.'],
       hints: ['There are three clues: one in Salami\'s folder, one in yours and one in the lost and found.', 'Read diary.txt in Salami\'s folder, tickets.txt in yours, and sticky_note.txt in the lost and found.', 'It\'s a lunch meat that starts with "{L}" and has {N} letters.'],
@@ -55,14 +55,14 @@ window.STORY = (() => {
     },
     {
       id: 'playground', path: '/playground', hue: 'green', sys: true, name: 'Playground gate', at: [-32, -36],
-      goal: 'salami.exe is jumping around in here. Click it five times to shut it down.',
+      goal: 'Click salami.exe five times to shut it down.',
       tgoal: 'salami.exe is jumping around in here. Type "kill salami.exe" five times to shut it down.',
       thints: ['Type "kill salami.exe" five times.'],
       enter: ['me', 'There\'s a sausage in my sandbox environment. It has a FACE.'],
       hints: ['Click the sausage itself, or the block it is standing on.', 'It hops away every time you hit it. Wait for it to land, then click it again.'],
       fixed: ['me', 'Marr is in, the gate is shut and the fence is back up. He\'s furious.'],
       // out: the sausage is gone, but Marr still has to be caught (pen.js)
-      outGoal: 'salami.exe is gone, but Marr is still on the loose. Click gate.lock to go and get him.',
+      outGoal: 'Marr is still loose. Click gate.lock to go and get him.',
       outTgoal: 'salami.exe is gone, but Marr is still on the loose. Type "toss snacks" to lead him back to his pen.',
       outHints: ['The sausage is gone. Open gate.lock when you\'re ready to catch Marr.'], outThints: ['Type "toss snacks" until Marr is back in his pen, then "flip red", and keep going in rainbow order.'],
       files: [
@@ -79,7 +79,7 @@ window.STORY = (() => {
     },
     {
       id: 'bubbles', path: '/bubbles', hue: 'blue', sys: true, name: 'Bubble machine', at: [32, -36],
-      goal: 'Open bubble_machine.sh to hear a tune, then play it back. There are three rounds.',
+      goal: 'Open bubble_machine.sh to hear a tune, then play it back. Three rounds.',
       tgoal: 'Type "run bubble_machine.sh" to hear a tune, then run the .wav files in the same order. There are three rounds.',
       thints: ['Start with "run bubble_machine.sh". It writes the tune out for you.', 'Then run each sound in that order, such as "run pop.wav". Each round adds one note.'],
       enter: ['al', 'The bubble machine is stuck on "maximum". There are bubbles in my beard, Billybob. In the BEARD.'],
@@ -95,7 +95,7 @@ window.STORY = (() => {
     },
     {
       id: 'sandyturds', path: '/staff/sandyturds', hue: 'sand', name: 'Your folder', at: [0, -36],
-      goal: 'This is your own folder. Billybob Sandyturds, founder and sandbox attendant.',
+      goal: 'Property of Billybob Sandyturds, founder and sandbox attendant.',
       enter: ['me', 'Home sweet home directory. This is where the vision lives.'],
       hints: ['There\'s something about the phone password in tickets.txt.'],
       files: [
@@ -109,7 +109,7 @@ window.STORY = (() => {
     },
     {
       id: 'salami', path: '/staff/salami', hue: 'salami', name: 'Salami\'s folder', at: [32, -72],
-      goal: 'This is Josh Salami\'s own folder. Go ahead and snoop.',
+      goal: 'Josh Salami\'s own folder. Go ahead and snoop.',
       enter: ['me', 'It smells like a deli in here. How does a folder smell?'],
       hints: ['There\'s something about the phone password in diary.txt.'],
       files: [
@@ -123,7 +123,7 @@ window.STORY = (() => {
     },
     {
       id: 'lost', path: '/lost_and_found', hue: 'teal', name: 'Lost and found', at: [-32, -72],
-      goal: 'This is the lost and found. Nobody has ever claimed a single thing in here.',
+      goal: 'Nobody has ever claimed a single thing in here.',
       enter: ['me', 'So many single mittens. Nobody is solving mittens at scale.'],
       hints: ['There\'s something about the phone password in sticky_note.txt.'],
       files: [
@@ -137,7 +137,7 @@ window.STORY = (() => {
     },
     {
       id: 'doors', path: '/doors', hue: 'violet', sys: true, name: 'Door locks', at: [0, -760],
-      goal: 'You made it! Lock all three doors, and read the file names carefully.',
+      goal: 'You made it! Lock all three doors. Read the names carefully.',
       enter: ['me', 'Three scripts, and only one of them locks the doors. Move slow and break nothing, Billybob.'],
       hints: ['Lock. L, O, C, K.'],
       fixed: ['al', 'CLICK. Forty years in child care, and that\'s the best sound I\'ve ever heard.'],

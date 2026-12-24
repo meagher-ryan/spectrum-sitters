@@ -16,23 +16,41 @@
 #reach p b{flex:none;font:800 13px/1 var(--toy);color:#fff;border-radius:8px;padding:7px 8px 4px;background:#1f7a78}
 @container (min-width:620px) and (min-height:420px){#reach p{font-size:18px;min-height:54px;padding-inline:10px}#reach p b{font-size:15px}}
 
-#b-reach{width:100%;min-height:44px}#b-treat,#b-reach{line-height:1.02}
-#b-reach[aria-disabled=true]{cursor:default;transform:none;filter:none;background:linear-gradient(90deg,#ffe07a var(--full,0%),#efe4d2 0);box-shadow:inset 0 0 0 2px #2b163740}
-#b-reach.full{opacity:.62;background:#efe4d2}
-#b-reach.urge{animation:urge .5s ease-in-out infinite alternate}#b-reach.no{animation:shake .35s}
-/* room for a second button: beside the camera, side by side, or stacked, whichever keeps the picture the same height */
-#cam:has(#b-reach:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#cam:has(#b-reach:not([hidden])) :is(#camera,#meter){grid-column:1/-1}#cam:has(#b-reach:not([hidden])) .key{font-size:13px;padding-inline:4px}
-@media(min-width:900px) and (min-height:621px){
-  #cam:has(#b-reach:not([hidden])){grid-template-columns:220px minmax(0,1fr);grid-template-rows:auto 44px 44px;align-content:space-between}#cam:has(#b-reach:not([hidden])) #camera{grid-column:1;grid-row:1/4}#cam:has(#b-reach:not([hidden])) #meter{grid-column:2}#cam:has(#b-reach:not([hidden])) .key{font-size:15px}
+/* the button: its place is there from the start, so Toss crackers never moves */
+#b-reach{min-height:44px;font-size:13.5px;line-height:1.02;padding-inline:3px;border-radius:11px;box-shadow:inset 0 -4px 0 #0000001f;letter-spacing:-.1px}#b-reach:active{box-shadow:none}
+#b-reach[aria-disabled=true]{cursor:default;transform:none;filter:none;color:#4a3558;background:linear-gradient(90deg,#ffe07a var(--full,0%),#cfc4d3 0)}
+#b-reach.full{background:#cfc4d3}#b-reach:disabled{opacity:1;background:#cfc4d3;color:#4a3558}
+#b-reach.urge{background:var(--yellow);animation:urge .5s ease-in-out infinite alternate}#b-reach.no{animation:shake .35s}
+:is([data-mode=pen],[data-mode=run],[data-mode=title],[data-mode=film]) #b-reach{display:none}
+/* under the picture: a bigger camera with the meter on it, and the two buttons beside it */
+[data-hud=under]:not([data-mode=pen]):not([data-mode=run]) #cam:has(#b-reach:not([hidden])){grid-template:44px 44px/clamp(96px,30vw,172px) minmax(0,1fr);grid-template-areas:"pic treat" "pic reach"}
+[data-hud=under] #cam #b-reach{grid-area:reach}
+[data-hud=under]:not([data-mode=pen]):not([data-mode=run]) #cam:has(#b-reach:not([hidden])) #meter{grid-area:pic;align-self:end;height:21px;margin:0 5px 5px;z-index:1;box-shadow:0 0 0 2px var(--type)}
+@media(min-width:560px){[data-hud=under]:not([data-mode=pen]):not([data-mode=run]) #cam:has(#b-reach:not([hidden])){grid-template-rows:48px 48px}[data-hud=under] #b-reach{font-size:17px}}
+@media(max-width:370px){#b-reach{font-size:13px;letter-spacing:-.35px}}
+/* a short, wider screen (a folded phone): the two buttons side by side, so the picture keeps its height */
+@media(min-width:430px) and (max-height:620px){[data-hud=under]:not([data-mode=pen]):not([data-mode=run]) #cam:has(#b-reach:not([hidden])){grid-template:19px 44px/clamp(84px,24vw,120px) minmax(0,1fr) minmax(0,1fr);grid-template-areas:"pic bar bar" "pic treat reach"}[data-hud=under]:not([data-mode=pen]):not([data-mode=run]) #cam:has(#b-reach:not([hidden])) #meter{grid-area:bar;align-self:stretch;height:auto;margin:0;box-shadow:none}}
+/* beside the picture: camera on the left, meter and reach stacked on its right */
+[data-hud=side]:not([data-mode=pen]):not([data-mode=run]) footer:has(#b-reach:not([hidden])){grid-template-rows:minmax(0,1fr) 74px 46px}
+[data-hud=side] #b-reach{grid-area:pic;justify-self:end;align-self:end;width:102px;font-size:14px;border-radius:14px;box-shadow:0 4px 0 #0000003d}
+[data-hud=side]:not([data-mode=pen]):not([data-mode=run]) footer:has(#b-reach:not([hidden])) #camera{width:calc(100% - 109px)}
+[data-hud=side]:not([data-mode=pen]):not([data-mode=run]) footer:has(#b-reach:not([hidden])) #meter{justify-self:end;align-self:start;width:96px;height:20px;margin:3px 3px 0 0;box-shadow:0 0 0 3px var(--type)}
+@media(min-height:501px){[data-hud=side]:not([data-mode=pen]):not([data-mode=run]) footer:has(#b-reach:not([hidden])){grid-template-rows:minmax(0,1fr) 100px 50px}[data-hud=side] #b-reach{min-height:58px;width:112px;font-size:16px}[data-hud=side]:not([data-mode=pen]):not([data-mode=run]) footer:has(#b-reach:not([hidden])) #camera{width:calc(100% - 119px)}[data-hud=side]:not([data-mode=pen]):not([data-mode=run]) footer:has(#b-reach:not([hidden])) #meter{width:106px;height:28px}}
+/* over the picture: one more row in the monitor, and Josh's face and bubble grow with it */
+[data-hud=float] #b-reach{grid-area:reach;font-size:max(15px,1em)}
+@media(min-width:1561px) and (min-height:821px){
+  [data-hud=float]:not([data-3d=off]) #shell{bottom:12.8em;height:min(31em,calc(100% - 13.8em))}
+  [data-hud=float]:not([data-mode=pen]):not([data-mode=run]) #cam:has(#b-reach:not([hidden])){grid-template-rows:1.75em max(44px,2.9em) max(44px,2.9em);grid-template-areas:"bar pic" "treat pic" "reach pic"}
+  [data-hud=float]:not([data-mode=pen]) #screen{--map:3.6 1 10 1}
+  [data-hud=float]:not([data-mode=pen]):not([data-mode=run]):not([data-mode=title]) footer:has(#b-reach:not([hidden])) [data-who=salami] #face{height:calc(2.55em + 2*max(44px,2.9em))}
+  [data-hud=float][data-at=dir]:not([data-shell=on]):not(:has(#file:not([hidden]))) footer:has(#b-reach:not([hidden])) [data-who=salami] #speech{bottom:calc(6.4em + 2*max(44px,2.9em))}
 }
-@media(min-width:900px) and (max-width:1150px) and (min-height:621px){#cam:has(#b-reach:not([hidden])){grid-template-columns:180px minmax(0,1fr)}#cam:has(#b-reach:not([hidden])) .key{font-size:14px}}
-@media(min-width:900px) and (min-height:621px) and (max-height:640px){#cam:has(#b-reach:not([hidden])){grid-template-rows:44px 44px;align-content:start}#cam:has(#b-reach:not([hidden])) #camera{grid-row:1/3;align-self:start}#cam:has(#b-reach:not([hidden])) #meter{grid-column:1;grid-row:1/3;align-self:end}#cam:has(#b-reach:not([hidden])) .key{grid-column:2}}
-@media(max-width:760px) and (min-width:521px) and (min-height:621px){
-  footer:has(#b-reach:not([hidden])){grid-template-columns:minmax(0,1fr) 270px}#cam:has(#b-reach:not([hidden])){grid-template-columns:132px minmax(0,1fr);grid-template-rows:44px auto auto;min-height:151px}
-  #cam:has(#b-reach:not([hidden])) #camera{grid-column:1;grid-row:1/3}#cam:has(#b-reach:not([hidden])) #meter{grid-column:1;grid-row:3}#cam:has(#b-reach:not([hidden])) #b-treat{grid-column:2;grid-row:1}#cam:has(#b-reach:not([hidden])) #b-reach{grid-column:2;grid-row:2/4}
+/* a small window: the two buttons side by side, so the monitor stays as low as it was */
+@media(max-width:1560px),(max-height:820px){
+  [data-hud=float]:not([data-mode=pen]):not([data-mode=run]) #cam:has(#b-reach:not([hidden])){width:20em!important;grid-template:1.75em max(46px,3.2em)/minmax(0,1fr) minmax(0,1fr) 5.4em!important;grid-template-areas:"bar bar pic" "treat reach pic"!important}
+  [data-hud=float]:not([data-mode=pen]):not([data-mode=run]) footer:has(#b-reach:not([hidden])) :is(#b-treat,#b-reach){font-size:14px;padding-inline:2px}
+  [data-hud=float]:not([data-mode=pen]):not([data-mode=run]):not([data-mode=title]) footer:has(#b-reach:not([hidden])) [data-who=salami] #face{width:5.4em!important;height:calc(2.15em + max(46px,3.2em))}
+  [data-hud=float]:not([data-mode=pen]) #screen{--dir:5 19.6 5.6 18.4}
 }
-@media(max-width:520px){
-  #cam:has(#b-reach:not([hidden])){grid-template-columns:minmax(0,1fr);gap:5px}#cam:has(#b-reach:not([hidden])) #meter{margin-top:-21px;box-shadow:0 0 0 2px var(--case-lo)}
-  #cam:has(#b-reach:not([hidden])) .key{padding-inline:2px}
-}
-@media(max-width:520px) and (max-height:620px){#cam:has(#b-reach:not([hidden])) #camera{height:54px}}
+[data-hud=float][data-at=dir]:is([data-shell=on],:has(#file:not([hidden]))):not([data-mode=pen]):not([data-mode=run]):not([data-mode=title]) footer:has(#b-reach:not([hidden])) [data-who=salami] #face{width:7em!important;height:6em}
+[data-hud=float] #screen:has(#reach:not([hidden])){z-index:2}
