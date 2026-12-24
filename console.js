@@ -234,7 +234,7 @@ window.makeConsole = h => {
     if (id === 'phones') return s.fixed.phones ? '' : [0, 1, 2].every(i => s.clues[i]) ? 'run switchboard.sh' : 'grep password';
     if (id === 'playground') return s.fixed.playground ? '' : s.out ? s.lured < 3 || W() ? 'toss snacks' : 'hint' : W() ? 'cat gate.lock' : 'kill salami.exe';
     if (s.fixed[id]) return '';
-    return { snacks: 'cat vault.sh', naptime: 'run moon.lamp', bubbles: 'run bubble_machine.sh', sandyturds: 'cat tickets.txt', salami: 'cat diary.txt', lost: 'cat sticky_note.txt', doors: 'ls -l' }[id] || '';
+    return { snacks: s.gone['snacks/one_raisin.txt'] ? 'ls -l' : 'cat vault.sh', naptime: 'run moon.lamp', bubbles: 'run bubble_machine.sh', sandyturds: 'cat tickets.txt', salami: 'cat diary.txt', lost: 'cat sticky_note.txt', doors: 'ls -l' }[id] || '';
   };
   // The way back has a fixed place at the left, and Run at the right. The rest keeps its place too when somebody starts to type, and scrolls between them.
   let rowed = '', rowAt = '';
@@ -435,7 +435,7 @@ window.makeConsole = h => {
     const eat = s.treatT > 0; return ['USER\tPID\t%CPU\tCOMMAND', 'uncal\t1\t99\thold_door --both', `jsalami\t13\t80\t${off ? 'sulk --loudly' : 'salami.exe'}`, `raptors\t201\t100\t${eat ? 'chew' : 'push_door'}`, `raptors\t202\t100\t${eat ? 'chew --open-mouth' : 'push_door --harder'}`, 'raptors\t203\t2\tlick_window', `marr\t65\t65\t${s.fence === 'down' ? 'escape --with-spoon' : 'nap --angrily'}`, 'bsandytu\t404\t1\tlook_busy'].join('\n');
   };
   const top = () => `load average: loud, louder, loudest\n30 toddlers: 29 running, 1 in a sleeve\n\n${ps(['aux']).split('\n').map(l => l.split('\t')).sort((a, b) => a[0] === 'USER' ? -1 : b[0] === 'USER' ? 1 : b[2] - a[2]).slice(0, 5).map(r => r.join('\t')).join('\n')}`;
-  const df = () => { const s = S(); return `Mounted on\tSize\tUse%\tFull of\n/snacks\t48G\t${s.fixed.snacks ? '0%\tnothing, since the smashing' : '100%\tsomething enormous'}\n/naptime\t30 cots\t${s.fixed.naptime ? '100%\tmostly pillows' : '3%\tUnc Al'}\n/sandbox\t2 tons\t110%\tsand, and shoes\n/uncal\t40 yrs\t94%\tpatience`; };
+  const df = () => { const s = S(); return `Mounted on\tSize\tUse%\tFull of\n/snacks\t48G\t${s.fixed.snacks ? '0%\tnothing, since the smashing' : s.gone['snacks/one_raisin.txt'] ? '100%\tsomething that isn\'t a snack' : '100%\tsomething enormous'}\n/naptime\t30 cots\t${s.fixed.naptime ? '100%\tmostly pillows' : '3%\tUnc Al'}\n/sandbox\t2 tons\t110%\tsand, and shoes\n/uncal\t40 yrs\t94%\tpatience`; };
   const cal = () => { const d = [...Array(2).fill('   '), ...Array.from({ length: 30 }, (_, i) => i === 10 ? '[!]' : 'nap')], rows = []; for (let i = 0; i < d.length; i += 7) rows.push(d.slice(i, i + 7).join(' ')); return `        June 1993\nSun Mon Tue Wed Thu Fri Sat\n${rows.join('\n')}\n[!] is today. It was going to be nap.`; };
   const date = () => `Fri Jun 11 ${hhmm(true)} NAP 1993`;
   const status = () => {

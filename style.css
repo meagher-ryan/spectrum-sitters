@@ -201,9 +201,6 @@ h1{font:900 clamp(34px,6vw,50px)/1 var(--toy);padding-top:6px}
 #reel .key{background:#efe4d2}#intro:focus{outline:none;box-shadow:none}
 #b-back,#b-on{min-width:76px}#reel .ready{background:var(--go);color:#fff;animation:nudge 1.6s ease-in-out infinite}
 @keyframes nudge{0%,70%,100%{transform:none}80%{transform:translateY(-5px)}90%{transform:translateY(1px)}}
-#styles{gap:7px}#styles span{font:800 15px/1.2 var(--toy);flex:1 0 100%;margin-bottom:-3px;padding-top:2px}[data-hud=side] #styles span{flex:none;margin:0 3px 0 0}
-#styles button{font:800 14px/1 var(--toy);color:var(--type);background:#efe4d2;border:0;border-radius:11px;min-height:44px;padding:3px 12px 0;cursor:pointer}
-#styles button[aria-pressed=true]{background:var(--type);color:#fff}
 #loading{position:absolute;inset:0;display:grid;place-items:center;font:800 20px var(--toy);color:var(--type);background:#9fd4f0;z-index:8}
 
 /* ---------- the radio: a comic, one bubble at a time. --s is the speaker's color, --b the paper, --t the words */

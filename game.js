@@ -13,7 +13,12 @@
   // The password: any lunch meat but the one from the last game played.
   let lastMeat = store.get('ss-meat');
   const pickMeat = () => { const ok = meats.map((_, i) => i).filter(i => String(i) !== lastMeat); return ok[Math.random() * ok.length | 0]; };
-  const fresh = () => ({ take: Math.random() * 2 | 0 /* door tunes: version A or B for this game */, mode: 'title', relaxed: false, door: 100, t: 0, fixed: {}, treats: 3, reach: { n: 0, rest: 0, on: false } /* reach */, treatT: 0, oops: 0, cwd: null, gone: {}, seen: {}, clues: {}, hint: {}, meat: pickMeat(), lamps: null, sol: null, star: false, pops: 0, locks: 0, song: 0, hits: 0, out: false, lured: 0, flipped: 0, fence: 'down', round: 0, tune: null, doorSaid: 0, arrived: false, grep: false, losses: 0 });
+  // Snack vault: two of the snacks are fakes, picked anew for each game. Until the vault is open, a fake has Josh's text and Josh's name on it
+  const RAISIN = 'one_raisin.txt', VAULT = dirOf('snacks'), CAN = VAULT.files.filter(f => f.fake), pickFakes = () => CAN.map(f => [Math.random(), f.n]).sort((a, b) => a[0] - b[0]).slice(0, 2).map(x => x[1]);
+  const giant = () => !S.gone['snacks/' + RAISIN], fakesLeft = () => S.fakes.filter(n => !S.gone['snacks/' + n]);
+  CAN.forEach(f => { const { t, m, o } = f, josh = fileOf('snacks', RAISIN), is = () => S.fakes.includes(f.n) && !S.fixed.snacks, live = (k, a, b) => Object.defineProperty(f, k, { get: () => is() ? a : b, enumerable: true }); live('t', f.fake.t, t); live('m', josh.m, m); live('o', josh.o, o); live('virus', true, false); });
+  { const f = fileOf('snacks', 'vault.sh'), { t, run } = f; Object.defineProperty(f, 't', { get: () => giant() ? t : f.still, enumerable: true }); Object.defineProperty(f, 'run', { get: () => giant() ? run : f.stillRun, enumerable: true }); }
+  const fresh = () => ({ fakes: pickFakes(), take: Math.random() * 2 | 0 /* door tunes: version A or B for this game */, mode: 'title', relaxed: false, door: 100, t: 0, fixed: {}, treats: 3, reach: { n: 0, rest: 0, on: false } /* reach */, treatT: 0, oops: 0, cwd: null, gone: {}, seen: {}, clues: {}, hint: {}, meat: pickMeat(), lamps: null, sol: null, star: false, pops: 0, locks: 0, song: 0, hits: 0, out: false, lured: 0, flipped: 0, fence: 'down', round: 0, tune: null, doorSaid: 0, arrived: false, grep: false, losses: 0 });
   let S = fresh(), W = null, open = null, mole = { file: null, t: 0 }, simon = { on: false, step: 0, id: 0 };
 
   // Five phrases from the game's own song (music.js), four pads each
@@ -133,7 +138,7 @@
     el.dataset.key = key; el.hidden = !all; el.innerHTML = Array.from({ length: all }, (x, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('');
   };
   const count = () => FIVE.filter(id => S.fixed[id]).length;
-  const goalOf = id => !id ? mapGoal() : id === 'playground' && S.out && !S.fixed[id] ? (W ? dirOf(id).outGoal : dirOf(id).outTgoal) : S.fixed[id] ? 'Fixed, and working again.' : id === 'phones' && known() > 2 && W ? 'You have all 3 clues. Click switchboard.sh and type the password.' : clueGoal(id) || !W && dirOf(id).tgoal || dirOf(id).goal;
+  const goalOf = id => !id ? mapGoal() : id === 'playground' && S.out && !S.fixed[id] ? (W ? dirOf(id).outGoal : dirOf(id).outTgoal) : S.fixed[id] ? 'Fixed, and working again.' : id === 'snacks' && !giant() ? VAULT.goals[fakesLeft().length] : id === 'phones' && known() > 2 && W ? 'You have all 3 clues. Click switchboard.sh and type the password.' : clueGoal(id) || !W && dirOf(id).tgoal || dirOf(id).goal;
   // While the phones need a password, the three folders with a clue say so
   const known = () => [0, 1, 2].filter(i => S.clues[i]).length, clueIn = id => dirOf(id).files.find(f => f.clue !== undefined)?.clue;
   const clueGoal = id => { const i = clueIn(id); return i === undefined || S.fixed.phones ? '' : S.clues[i] ? known() > 2 ? 'Got it! That\'s all 3 phone clues.' : `Got it! That\'s ${known()} of 3 phone clues.` : S.seen.phones ? 'There\'s a phone clue in one of these files.' : ''; };
@@ -199,8 +204,16 @@
   const focusFile = o => { if (o && kb) focusNext = () => W?.label(o.id, o.n) || W?.label(o.id); };
   const trash = (id, n) => {
     const f = fileOf(id, n);
-    if (f.virus && !S.fixed[id]) { S.gone[id + '/' + n] = true; closeFile(); W?.file(id, n, { h: 0 }); fix(id); return `removed ${n} (${SIZE(f.kb)} freed)`; }
-    closeFile(); focusFile({ id, n }); nudge(-4); fx.bad(); const t = f.o === 'jsalami' ? 'That\'s evidence! Leave it right where it is.' : 'Hey! That one\'s real, and somebody needs it. Put it back.'; say(['al', t]); local = true; return `rm: ${n}: ${t}`;
+    if (f.virus && !S.fixed[id]) {
+      const out = `removed ${n} (${SIZE(f.kb)} freed)`, F = f.fake; S.gone[id + '/' + n] = true; closeFile(); W?.file(id, n, { h: 0 }); const left = fakesLeft().length;
+      if (!left && !giant()) { fix(id, '', F && ['al', F.al]); return F ? `${out}\nIt was ${F.was}!` : out; }
+      // One down, but the vault is still full. The door gets a little back for all the reading
+      unstick(); tone(660, .14, 'triangle', .14, .08); tone(990, .3, 'triangle', .14, .2); if (!S.relaxed) S.door = Math.min(100, S.door + 4); focusFile({ id, n }); goal(goalOf(id)); paint();
+      const more = giant() ? 'Something huge is still in here.' : `${left === 1 ? 'One fake' : 'Two fakes'} left.`; if (F) popUp('<em>!</em>', 'red', F.head, `It was ${F.was}. ${more}`, 2600);
+      if (F) say(['al', F.al]); else { setTimeout(fx.laugh, 500); say(['salami', VAULT.josh[left]], ['al', VAULT.al]); }
+      return `${out}\n${F ? `It was ${F.was}! ` : 'The vault is still full. '}${F ? more : VAULT.goals[left].replace('Still full! ', '')}`;
+    }
+    closeFile(); focusFile({ id, n }); nudge(-4); fx.bad(); const t = !S.fixed[id] && f.nope || f.o === 'jsalami' && 'That\'s evidence! Leave it right where it is.' || 'Hey! That one\'s real, and somebody needs it. Put it back.'; say(['al', t]); local = true; return `rm: ${n}: ${t}`;
   };
   $('f-trash').onclick = () => { if (open) trash(open.id, open.n); };
 
@@ -253,7 +266,7 @@
   // Push puzzle state into the world, used on arrival and after a reload
   const sync = () => {
     if (S.lamps) dirOf('naptime').files.forEach((f, i) => W?.file('naptime', f.n, { lamp: S.fixed.naptime ? '' : S.lamps[i] ? 'on' : 'off', h: S.lamps[i] ? 1 : .3, glow: S.lamps[i] ? .62 : 0, star: S.star && !!S.sol[i] && !S.fixed.naptime, say: `${f.n}, ${S.lamps[i] ? 'on' : 'off'}${S.star && S.sol[i] && !S.fixed.naptime ? ', marked with a star' : ''}` }));
-    if (S.gone['snacks/one_raisin.txt']) W?.file('snacks', 'one_raisin.txt', { h: 0 });
+    VAULT.files.forEach(f => { if (!alive('snacks', f.n)) W?.file('snacks', f.n, { h: 0 }); });
     if (S.fixed.playground || S.out || S.mode === 'title') W?.mole(null); else W?.mole('playground', mole.file = mole.file || 'sandbox.cfg', true);
   };
 
@@ -264,10 +277,10 @@
   };
   // In a folder the card grows out of the way back and stays until the player leaves. After a moment it shrinks, so the blocks can be seen.
   // On the map it takes the place of the goal for a moment.
-  const popUp = (pic, hue, head, text) => {
+  const popUp = (pic, hue, head, text, ms = 5600) => {
     const c = $('cheer'), at = S.cwd; $('way').className = 'card'; c.dataset.hue = hue; c.innerHTML = `<i>${pic}</i><p><b>${head}</b> <span>${text}</span></p>`; c.hidden = false;
     if (!calm) $('way').animate?.([{ transform: 'translateY(45%) scale(.6)', opacity: 0 }, { transform: 'translateY(-5%) scale(1.06)', opacity: 1, offset: .6 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'ease-out' });
-    clearTimeout(cheerOff); cheerOff = setTimeout(() => { if (at && S.cwd === at && S.mode === 'play') $('way').classList.add('small'); else uncheer(); }, at ? 5600 : 3800);
+    clearTimeout(cheerOff); cheerOff = setTimeout(() => { if (at && S.cwd === at && S.mode === 'play') $('way').classList.add('small'); else uncheer(); }, at ? ms : 3800);
   };
   const uncheer = () => { clearTimeout(cheerOff); $('cheer').hidden = true; $('way').className = ''; };
   const showBand = () => {
@@ -275,10 +288,10 @@
     ask({ pic: ART.al, tint: '#268988', title: 'The rainbow band', html: `<p>Every system you fix brings back one color of the rainbow and one instrument.</p><ul class="band"><li class="on box"><i>${icon('box')}</i><b>Music box</b><span>Never stopped</span></li>${SIX.map(id => { const on = intact || S.fixed[id]; return `<li class="${on ? 'on' : ''}" style="--c:var(--${dirOf(id).hue})"><i>${icon(id)}</i><b>${id === 'doors' ? 'Violet' : BAND[id].name}</b><span>${on ? id === 'doors' ? 'Doors locked' : 'Playing' : id === 'doors' ? 'Lock the doors last' : 'Fix: ' + dirOf(id).name}</span></li>`; }).join('')}</ul>`, buttons: [['Close', shut, 'big']] });
   };
   $('b-band').onclick = () => { fx.tap(); showBand(); };
-  const fix = (id, line) => {
+  const fix = (id, line, first) => {
     S.fixed[id] = true; S.star = false; unstick(); fx.good(); if (id === 'playground') { S.fence = 'up'; print('The Marr containment fence is back up.', true); } if (!S.relaxed) S.door = Math.min(100, S.door + 12);
     goal(id === 'doors' ? '' : goalOf(id)); paint(); sync(); upAt = performance.now(); const at = S.cwd; clearTimeout(cheerOff); cheerOff = setTimeout(() => { if (S.cwd === at && S.fixed[id] && S.mode === 'play') cheer(id); }, calm ? 0 : 550);   /* first the player sees what changed, then the card */ W?.party(true); setTimeout(() => { if (S.mode !== 'won') W?.party(false); }, 2400); if (kb && S.cwd === id && $('shell').hidden) $('b-up').focus();
-    const n = count(), taunt = n === 5 ? gloats.last : id === 'phones' && !S.clues[0] ? gloats.lucky : gloats[id]; setTimeout(fx.laugh, 650); say(['salami', line || taunt], dirOf(id).fixed, ...(n === 5 ? [['al', 'That is everything but the locks! Go, Billybob! Hold on to your juice boxes!']] : []));
+    const n = count(), taunt = n === 5 ? gloats.last : id === 'phones' && !S.clues[0] ? gloats.lucky : gloats[id]; setTimeout(fx.laugh, 650); say(...(first ? [first] : []), ['salami', line || taunt], dirOf(id).fixed, ...(n === 5 ? [['al', 'That is everything but the locks! Go, Billybob! Hold on to your juice boxes!']] : []));
     print(`${dirOf(id).name}: working again.${BAND[id].back ? ` ${BAND[id].color} is back! ${BAND[id].back}` : ''}`, true);
   };
 
@@ -384,9 +397,8 @@
     } });
   };
 
-  // ---------- the intro film, in whichever style is picked on the title card
-  let style = 'book', intro = null;   // the picture book, unless somebody picks the film
-  const styleKeys = () => $('styles').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.v === style); b.onclick = () => { style = b.dataset.v; fx.tap(); styleKeys(); }; });
+  // ---------- the intro
+  let style = 'book', intro = null;   // the picture book. 'film' is the 3D film, which is hidden for now
 
   // ---------- start, lose, win
   const start = () => {
@@ -454,6 +466,7 @@
     const cb = $('camera'); cb.querySelectorAll('.fish').forEach(e => e.remove()); for (let i = 0; i < 7; i++) { const e = document.createElement('i'); e.className = 'fish'; e.style.animationDelay = i * 70 + 'ms'; e.style.setProperty('--x', 50 + i * 4 % 17 + 'px'); cb.append(e); }
     say(['al', S.spare ? treats[1] : treats[3 - S.treats]], ...(S.treats === 1 && !S.spare ? [['al', window.STORY.reachTip]] : []) /* reach */); S.treats--; S.treatT = 12; S.door = Math.min(100, S.door + 12); fx.good(); const had = document.activeElement === $('b-treat'); paint(); if (had && !S.treats) $('b-hint').focus(); };
   const hints = () => {
+    if (S.cwd === 'snacks' && !S.fixed.snacks && !giant()) return ['fakes', VAULT[W ? 'fakeHints' : 'fakeThints'].map(t => t.replace('{F}', fakesLeft()[0]))];
     const k = S.cwd || (count() < 5 ? 'map' : 'last'), next = FIVE.find(i => !S.fixed[i]) || 'doors', list = k === 'playground' && S.out && !S.fixed[k] ? dirOf(k)[W ? 'outHints' : 'outThints'] : k === 'map' ? [`Anything ${W ? 'with a red light' : 'marked DOWN'} is broken, and you can fix them in any order. Try this one next: ${dirOf(next).name}.`, `Still down: ${FIVE.filter(i => !S.fixed[i]).map(i => dirOf(i).name).join(', ')}.`] : k === 'last' ? [W ? 'Click "Door locks", under the rainbow.' : 'Type "cd /doors".'] : S.fixed[k] || (!dirOf(k).sys && S.fixed.phones) ? [W ? 'Nothing left to do in here. Head back to the map.' : 'Nothing left to do in here. Type "ls /" to see what\'s still down.'] : !W && dirOf(k).thints || dirOf(k).hints;
     return [k, list];
   };
@@ -533,7 +546,7 @@
   // ---------- boot, with the game put back if the page reloads
   const boot = data => {
     try { W = window.makeWorld({ canvas: $('gl'), box: $('screen'), labels: $('labels'), dirs, calm, onDir: id => cd(id), onFile: (d, n, m) => d === 'doors' && performance.now() < settle ? '' : use(d, n, m), onMarr: () => caught(), onEmpty: () => { if (open) { closeFile(); fx.tap(); } }, onArch: id => [0, 4, 7, 12].forEach((k, n) => tone([392, 440, 494, 523, 587][FIVE.indexOf(id)] * 2 ** (k / 12), .35, 'triangle', .12, n * .08)) }); } catch (e) { W = null; console.error(e); }
-    intro = window.makeIntro({ el: $('intro'), tone, calm, band: n => { filmBand = n; }, renderers: { book: () => window.makeBook?.({ box: $('stage'), ART, calm }), film: () => W && window.makeFilm?.({ W, calm }) } }); styleKeys();
+    intro = window.makeIntro({ el: $('intro'), tone, calm, band: n => { filmBand = n; }, renderers: { book: () => window.makeBook?.({ box: $('stage'), ART, calm }), film: () => W && window.makeFilm?.({ W, calm }) } });
     pen = W && window.makePen?.({ W, box: $('screen'), el: $('pen'), calm, tone, fx, roar: rawwwr, goal, say, relaxed: () => S.relaxed }) || null;
     reach = window.makeReach?.({ box: $('screen'), button: $('b-reach'), ART, calm, tone, paint, print: (...l) => { print(...l); $('log').scrollTop = 1e6; }, state: () => S, busy: () => dlg.open, words: () => !W });   // reach
     hack = window.makeHack?.({ box: app, ART, calm, tone, fx, finger: finger.matches, door: () => S.door, sag: d => { if (!S.relaxed) S.door = Math.min(100, Math.max(5, S.door - d)); }, busy: () => dlg.open }) || null;   // hack
