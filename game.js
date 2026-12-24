@@ -39,13 +39,13 @@
     // Darker tunes as the door gives way. The flight, the intros, the title and the ending keep the original.
     if (tunes.door) { tunes.door(S.relaxed || ['title', 'intro', 'film', 'run', 'won'].includes(S.mode) ? 100 : S.door); tunes.take(S.take); }
     if (!tunes.playing) tunes.play();
-    const n = S.mode === 'film' ? Math.max(0, filmBand) : S.mode === 'title' || S.mode === 'won' ? 5 : FIVE.filter(id => S.fixed[id]).length, hurry = !S.relaxed && S.mode === 'play' && S.door < 25;
-    const t = performance.now(), full = [1.5, 1.25, 1.05, .9, .8, .7][n] * (t > duck[0] && t < duck[1] ? .3 : 1);   // fewer parts playing, so each one is turned up
+    const n = S.mode === 'film' ? Math.max(0, filmBand) : S.mode === 'title' || S.mode === 'won' ? 5 : FIVE.filter(id => S.fixed[id]).length, hb = S.mode === 'hack' ? hack.beat : 0 /* hack: faster with each beat, nearly silent for the giant key, then everything */, hurry = !S.relaxed && (S.mode === 'play' || S.mode === 'hack') && S.door < 25 || hb === 2 || hb === 4;
+    const t = performance.now(), full = [1.5, 1.25, 1.05, .9, .8, .7][n] * (t > duck[0] && t < duck[1] ? .3 : 1) * (hb === 3 ? .14 : 1);   // fewer parts playing, so each one is turned up
     const quiet = performance.now() < hush || (S.mode === 'film' && filmBand < 0) ? 0 : S.mode === 'film' ? full : S.cwd === 'bubbles' && !S.fixed.bubbles && S.tune ? 0 : S.mode === 'lost' ? full * .4 : dlg.open && S.mode !== 'won' ? full * .6 : full;
     // In play, each repaired system brings back its own instrument. The music box never stops.
     const all = S.mode === 'film' || S.mode === 'title' || S.mode === 'won', parts = [0, 1, 2, 3, 4, 5].map(i => all ? i <= n : !i || FIVE.some(id => BAND[id].part === i && S.fixed[id]));
-    const now = [parts, S.mode === 'run', hurry, quiet, S.mode === 'won'].join(); if (now === mood) return; mood = now;
-    parts.forEach((v, i) => { if (v !== heard[i]) tunes.part(i, v); }); heard = parts; tunes.volume(quiet); tunes.feel(S.mode === 'run' ? { bpm: 148, key: 2, rush: true } : { bpm: S.mode === 'won' ? 132 : hurry ? 138 : 104 + n * 4, key: 0, rush: hurry });
+    const now = [parts, S.mode === 'run', hurry, quiet, S.mode === 'won', hb].join(); if (now === mood) return; mood = now;
+    parts.forEach((v, i) => { if (v !== heard[i]) tunes.part(i, v); }); heard = parts; tunes.volume(quiet); tunes.feel(S.mode === 'run' ? { bpm: 148, key: 2, rush: true } : { bpm: S.mode === 'won' ? 132 : hb ? [0, hurry ? 138 : 130, 138, 138, 148][hb] : hurry ? 138 : 104 + n * 4, key: 0, rush: hurry });
   };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && snd.ctx) wake(); music(); });
   const wake = () => { try {
@@ -221,7 +221,7 @@
     if (f.act === 'machine' && !S.fixed.bubbles) return playTune();
     if (f.act === 'lock') {
       unstick(); if (++S.locks >= 3) { win(); return 'CLICK. All three doors are locked.'; }
-      fx.thump(); tone(330 + S.locks * 110, .22, 'triangle', .16, .05); W?.file(id, n, { pulse: true }); goal(S.locks === 1 ? 'CLICK! 1 of 3 doors locked. Hey, the blocks are moving!' : 'CLICK! 2 of 3 doors locked. One more!'); shuffle(); return `CLICK. ${S.locks} of 3 doors locked.`;
+      fx.thump(); tone(330 + S.locks * 110, .22, 'triangle', .16, .05); W?.file(id, n, { pulse: true }); goal(S.locks === 1 ? 'CLICK! 1 of 3 doors locked. Hey, the blocks are moving!' : 'CLICK! 2 of 3 doors locked. One more!'); if (S.quote && S.mode === 'play') { say(['al', S.quote]); S.quote = ''; } /* hack */ shuffle(); return `CLICK. ${S.locks} of 3 doors locked.`;
     }
     if (f.act === 'unlock') { S.locks = Math.max(0, S.locks - 1); nudge(-10); fx.bad(); goal(`${S.locks} of 3 doors locked. Read the names!`); shuffle(); if (S.mode === 'play') say(['al', 'WHY did it just get EASIER for them? Billybob! The OTHER one!']); return 'All doors unlocked. Oh no.'; }
     if (f.act === 'lick') { nudge(-5); fx.bad(); shuffle(); if (S.mode === 'play') say(['al', 'Something just licked the door. I thought that was the toddlers\' job.']); return 'Doors licked. Tastes like doors.'; }
@@ -236,6 +236,7 @@
     if (id === 'doors' && count() < 5) { fx.laugh(); const n = 5 - count(); say(['salami', `Nope! ${n} thing${n > 1 ? 's' : ''} to fix first. I built it that way on purpose. It's terrible design.`]); return; }
     if (id === 'doors' && !S.arrived && W) { ready(); return; }
     if (id === 'doors') { S.arrived = true; shuffle(true); }
+    if (id === 'doors' && !S.hacked && hack) S.seen.doors = true;   // hack: Billybob's line about the three scripts comes after it
     due = null; closeFile(); upAt = performance.now(); stuck.bad = 0; if (id && !S.seen[id]) unstick(); simon.on = false; simon.id++; if (id && !S.cwd && S.fence === 'up') S.fence = 'gone'; S.cwd = id; fx.whoosh(); W?.go(id, now);
     goal(goalOf(id));
     if (id === 'snacks' && !S.seen.snacks && !S.fixed.snacks && !now && !calm) { const n = 'one_raisin.txt'; W?.file(id, n, { h: .16 }); setTimeout(() => { if (S.cwd === id && !S.gone[id + '/' + n]) tone(140, .5, 'triangle', .14, 0, 720); if (!S.gone[id + '/' + n]) W?.file(id, n, { h: 1, pulse: true }); }, 2000); }
@@ -243,6 +244,7 @@
     if (kb && !$('shell').contains(document.activeElement)) focusNext = () => id ? W?.label(id) : W?.label(was in FOLDERS ? was : 'snacks', null, true);
     uncheer(); W?.party(false); hideMarr(); if (!id && !now) { clearTimeout(rawrWait); rawrWait = setTimeout(rawr, 1500); }
     paint(); sync(); if (!calm && !now) $('sign').animate?.([{ transform: 'translateY(-70%)', opacity: 0 }, { transform: 'translateY(5%) scale(1.05)', opacity: 1, offset: .3 }, { transform: 'scale(1.05)', offset: .85 }, { transform: 'none' }], { duration: id ? 1900 : 700, easing: 'ease-out' });
+    if (id === 'doors' && !S.hacked) breakIn();   // hack
   };
   // The second tap of a double tap often lands on a Back button that has only just appeared. That one doesn't count.
   let upAt = -1e4;
@@ -372,6 +374,16 @@
     });
   };
 
+  // ---------- hack: on arrival at the locks, once per game, Billybob types anything at all while Unc Al holds the door. hack.js plays it
+  let hack = null;
+  const breakIn = () => {
+    if (!hack) return; if (W) toggleShell(false); hideMarr(); focusNext = null; S.mode = app.dataset.mode = 'hack'; W?.enable(false); W?.go('doors', true); paint(); goal('');
+    hack.play({ done: () => {
+      S.hacked = true; S.mode = app.dataset.mode = 'play'; W?.enable(true); shuffle(true); S.quote = hack.read; paint(); goal(goalOf('doors')); say(dirOf('doors').enter); W?.party(true); setTimeout(() => { if (S.mode !== 'won') W?.party(false); }, 2400);
+      print('$ cat what_i_typed.js\n' + (hack.typed.slice(W ? -24 : -9).join('\n').trim() || '// nothing at all')); if (!W) { print('ACCESS GRANTED. The three locks are in here: "ls" lists them, "run" runs one.', true); $('log').scrollTop = 1e6; } $('sign').tabIndex = -1; if (W && kb) focusNext = () => $('sign') /* Enter does nothing there */; else if (!W && !finger.matches) $('line').focus();
+    } });
+  };
+
   // ---------- the intro film, in whichever style is picked on the title card
   let style = store.get('ss-intro') || 'book', intro = null;
   const styleKeys = () => $('styles').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.v === style); b.onclick = () => { style = b.dataset.v; store.set('ss-intro', style); fx.tap(); styleKeys(); }; });
@@ -413,7 +425,7 @@
     ask({ pic: ART.caught, tint: '#7cc6ee', title: 'The daycare is safe', html: `<p>Josh Salami only made it as far as the sandbox, where a toddler in a raptor suit and a tutu was waiting with a juice box. Marr found the keys to the crypto wallets in the diaper cream and traded them for a rainbow poptart.</p><p>Billybob promised to make Josh some new snacks and not to smash these ones. Nobody believes it.</p><p>Billybob is now <b>${ranks[r][1]}</b>, and Unc Al is finally asleep.${S.grep ? ' You used grep, which is a lot faster than flying.' : ''}</p><dl><div><dt>Time</dt><dd>${clock(S.t)}</dd></div><div><dt>Goofs</dt><dd>${S.oops}</dd></div><div><dt>Crackers left</dt><dd>${S.treats}</dd></div></dl>${S.record ? '<p>That is your best time on this device.</p>' : ''}`,
       buttons: [['Play again', home, 'big']] });
   };
-  const home = () => { shut(); pen?.stop(); W?.stopRun(); hideMarr(); closeFile(); uncheer(); simon.on = false; simon.id++; hush = 0; focusNext = null; S = fresh(); goal(''); app.dataset.mode = 'title'; W?.party(false); W?.enable(false); W?.go(null, true); W?.mole(null); dirs.forEach(d => d.files.forEach(f => W?.file(d.id, f.n, { h: 1, glow: 0, star: false }))); toggleShell(false); shown = -1; meter(); paint(true); greet(); $('b-start').focus(); };
+  const home = () => { shut(); hack?.stop(); /* hack */ pen?.stop(); W?.stopRun(); hideMarr(); closeFile(); uncheer(); simon.on = false; simon.id++; hush = 0; focusNext = null; S = fresh(); goal(''); app.dataset.mode = 'title'; W?.party(false); W?.enable(false); W?.go(null, true); W?.mole(null); dirs.forEach(d => d.files.forEach(f => W?.file(d.id, f.n, { h: 1, glow: 0, star: false }))); toggleShell(false); shown = -1; meter(); paint(true); greet(); $('b-start').focus(); };
   const greet = () => { const b = +store.get('ss-best'); $('best').hidden = !b; if (b) $('best').textContent = `Your best time: ${clock(b)}`; say(['al', 'Unc Al here. Everybody\'s asleep and nothing\'s on fire. I might even close my own eyes for a minute.']); };
   $('b-start').onclick = start;
 
@@ -567,6 +579,7 @@
       const x = (held.has('r') ? 1 : 0) - (held.has('l') ? 1 : 0), z = (held.has('n') ? 1 : 0) - (held.has('u') ? 1 : 0);
       if (S.mode === 'run') W?.steer(x); else if (x || z) W?.pan(x * dt * 26, z * dt * 26);
     }
+    if (S.mode === 'hack' && !dlg.open) hack.tick(dt);   // hack
     if (S.mode === 'lost') S.door = 0;
     if (queue.length > 1 && !dlg.open && !open && S.mode === 'play' && performance.now() - saidAt > 1800 + queue[0][1].length * 45) { queue.shift(); showLine(); }
     // A bubble on top of the picture leaves once it has been read. Pressing the portrait brings it back.
@@ -575,7 +588,7 @@
     if (focusNext && !dlg.open) { const f = focusNext(); if (f === null || f === undefined) focusNext = null; else if (f !== false) { focusNext = null; f.focus({ preventScroll: true }); } }
     if (S.mode === 'film') intro.tick(dt);
     reach?.tick(dt);   // reach
-    meter(); music(); W?.tick(dlg.open && ['run', 'pen'].includes(S.mode) ? 0 : dt);
+    meter(); music(); if (S.mode !== 'hack') /* hack: it covers the picture */ W?.tick(dlg.open && ['run', 'pen'].includes(S.mode) ? 0 : dt);
   };
 
   // ---------- boot, with the game put back if the page reloads
@@ -584,11 +597,12 @@
     intro = window.makeIntro({ el: $('intro'), tone, calm, band: n => { filmBand = n; }, renderers: { book: () => window.makeBook?.({ box: $('stage'), ART, calm }), film: () => W && window.makeFilm?.({ W, calm }) } }); styleKeys();
     pen = W && window.makePen?.({ W, box: $('screen'), el: $('pen'), calm, tone, fx, roar: rawwwr, goal, say, relaxed: () => S.relaxed }) || null;
     reach = window.makeReach?.({ box: $('screen'), button: $('b-reach'), ART, calm, tone, paint, print: (...l) => { print(...l); $('log').scrollTop = 1e6; }, state: () => S, busy: () => dlg.open, words: () => !W });   // reach
+    hack = window.makeHack?.({ box: app, ART, calm, tone, fx, finger: finger.matches, door: () => S.door, sag: d => { if (!S.relaxed) S.door = Math.min(100, Math.max(5, S.door - d)); }, busy: () => dlg.open }) || null;   // hack
     app.dataset['3d'] = W ? 'on' : 'off'; $('loading').remove(); soundKey();
     const old = data?.S;
     const title = () => { S = fresh(); app.dataset.mode = 'title'; greet(); paint(true); sync(); };
     if (old?.mode === 'won') { S = Object.assign(fresh(), old); app.dataset.mode = 'play'; paint(true); goal('Doors locked.'); say(dirOf('doors').fixed); result(); }
-    else if (old && old.lamps && ['play', 'run', 'lost', 'pen'].includes(old.mode)) try {
+    else if (old && old.lamps && ['play', 'run', 'lost', 'pen', 'hack'].includes(old.mode)) try {
       S = Object.assign(fresh(), old); if (!FOLDERS[S.cwd]) S.cwd = null; if (S.sol?.length !== 9 || S.lamps.length !== 9) newLamps(); if (S.mode === 'run') S.cwd = null; if (S.mode === 'lost') S.door = 65; S.mode = app.dataset.mode = 'play'; mole.file = 'sandbox.cfg';
       W?.enable(true); paint(true); sync(); const id = S.cwd; S.cwd = 'x'; cd(id, true); say(['al', 'The lights flickered for a second there, but you\'re right where you left off.']); if (!W) toggleShell(true);
     } catch (e) { console.error(e); title(); }
@@ -596,6 +610,6 @@
     meter(); requestAnimationFrame(frame);
   };
   const hot = window.claude?.hot; hot?.snapshot?.(() => ({ S }));
-  window.game = { get S() { return S; }, get W() { return W; }, get intro() { return intro; }, get pen() { return pen; }, get mole() { return mole.file; }, use, cd };   // handy in the browser console
+  window.game = { get S() { return S; }, get W() { return W; }, get intro() { return intro; }, get pen() { return pen; }, get hack() { return hack; }, get mole() { return mole.file; }, use, cd };   // handy in the browser console
   if (hot?.ready) hot.ready(boot); else boot(hot?.data ?? {});
 }

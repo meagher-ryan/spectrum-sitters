@@ -1,0 +1,127 @@
+/* The big hack (hack.js). It fills everything under the header and looks like the same computer as #shell.
+   data-fit: stack = one above the other (phones), split = sideways phones, half a keyboard at each thumb, wide = code beside the room */
+[data-mode=hack] footer{display:none}
+[data-mode=hack][data-hud=side] header{grid-column:1/-1}
+#hack{grid-area:2/1/-1/-1;position:relative;z-index:8;margin:6px 6px 4px;border-radius:22px;background:#231129;color:#fbe9cf;color-scheme:dark;box-shadow:0 0 0 4px var(--case-lo),0 0 0 7px var(--case-hi);overflow:hidden;isolation:isolate;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;--lift:0px}
+#hack *{touch-action:none;-webkit-user-select:none;user-select:none}
+[data-hud=float]>#hack{border-radius:28px;margin:7px 8px 8px;box-shadow:0 0 0 5px var(--case-lo),0 0 0 9px var(--case-hi)}
+.hk-in{position:absolute;inset:0;display:grid;gap:8px;padding:0 9px 9px;grid-template:44px 32px minmax(0,1fr) clamp(96px,19%,190px) clamp(142px,30%,290px)/minmax(0,1fr);grid-template-areas:"top" "aim" "code" "room" "keys"}
+.hk-pad{position:absolute;inset:0;border-radius:inherit;outline:0;cursor:text}
+.hk-pad:focus-visible{outline:0;box-shadow:inset 0 0 0 2px #ffce1f66}
+#hack canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:7}
+.hk-hear{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* the title bar */
+.hk-top{grid-area:top;display:flex;align-items:center;gap:9px;margin:0 -9px;padding:3px 90px 0 14px;background:#3a2044;font:800 17px/1 var(--toy);color:#fff;white-space:nowrap}
+.hk-top b{font:700 17px/1 var(--mono);color:#231129;background:#8df0d2;border-radius:7px;padding:4px 6px;margin-top:-3px}.hk-top em{font:500 15px/1 var(--mono);color:#d9c3e0}.hk-top span{padding-top:2px}
+#hack .hk-skip{position:absolute;right:8px;top:0;z-index:8;min-height:44px;font-size:15px;background:none;box-shadow:none;color:#fff;padding:4px 12px 0;visibility:hidden;text-decoration:underline;text-underline-offset:4px}
+#hack .hk-skip.on{visibility:visible}#hack .hk-skip:focus-visible{outline:3px solid #ffce1f;outline-offset:-5px;box-shadow:none}
+
+/* what is being broken into, and how far along it is */
+.hk-aim{grid-area:aim;display:flex;gap:8px;align-items:stretch}
+.hk-bar{flex:1;position:relative;border-radius:10px;background:#ffffff1f;overflow:hidden;display:grid;align-items:center}
+.hk-bar u{position:absolute;inset:0;background:#1c7a34;transform:scaleX(0);transform-origin:0 0;transition:transform .12s ease-out;border-right:3px solid #8df0d2}
+.hk-bar span{position:relative;font:800 15px/1 var(--toy);color:#fff;padding:4px 10px 0;white-space:nowrap}
+.hk-aim.ask .hk-bar,.hk-aim.last .hk-bar{background:#ffce1f}.hk-aim.ask span,.hk-aim.last span{color:#2b1637;font-size:18px;text-align:center}.hk-aim.last u{display:none}
+.hk-aim.ask .hk-bar{animation:hk-ask .55s ease-in-out infinite alternate}@keyframes hk-ask{to{background:#fff3c4}}
+.hk-aim.josh u{background:#b02e3e;border-color:#ff9d94}.hk-aim.won u{background:linear-gradient(90deg,#c9222b,#b85c00,#8a6d00,#1c7a34,#1a62ad,#7b46c9);border:0}.hk-aim.won span{text-align:center}
+.hk-heat{flex:none;display:grid;place-items:center;font:800 15px/1 var(--toy);padding:4px 10px 0;border-radius:10px;background:#ffffff1f;color:#fff}
+.hk-heat:empty{display:none}[data-heat="2"] .hk-heat{background:#ff8a1f;color:#2b1637}[data-heat="3"] .hk-heat{background:#ffce1f;color:#2b1637;animation:hk-hot .1s linear infinite alternate}@keyframes hk-hot{from{transform:rotate(-2deg)}to{transform:rotate(2deg) scale(1.05)}}
+
+/* the code */
+.hk-code{grid-area:code;position:relative;min-height:0}
+.hk-code pre{position:absolute;inset:0 0 var(--lift);overflow:hidden;font:500 14px/1.5 var(--mono);white-space:pre;padding:2px 4px;margin:0;background:none;border:0;border-radius:0;color:inherit}
+.hk-code pre div{min-height:1.5em}
+.hk-code .c{color:#c3a9cf}.hk-code .s{color:#ffe08a}.hk-code .n{color:#ffb070}.hk-code .k{color:#ff9d94}.hk-code .f{color:#8fd0ff}.hk-code .u{color:#8df0d2}
+.hk-code .note{color:#8df0d2;font-weight:700}.hk-code .bad{color:#ff9d94}
+.hk-code .at::after{content:"";display:inline-block;width:.62em;height:1.12em;margin:0 0 -.2em 2px;background:#ffce1f;box-shadow:0 0 12px #ffce1f99}
+[data-heat="3"] .hk-code .at{text-shadow:0 0 9px #fff9}
+.final .hk-code pre div:not(.at,.note){opacity:.3}
+
+@media(max-width:380px){.hk-code pre{letter-spacing:-.35px}}
+
+/* Josh's windows */
+.hk-pops{position:absolute;inset:0;z-index:3}
+.hk-win{position:absolute;display:flex;flex-direction:column;background:#fffaf0;color:#2b1637;border-radius:12px;box-shadow:0 0 0 3px #8a2433,0 9px 0 3px #0006;transform:rotate(var(--r));animation:hk-pop .16s ease-out}
+@keyframes hk-pop{from{transform:scale(.4) rotate(var(--r))}70%{transform:scale(1.08) rotate(var(--r))}}
+.hk-win>b{display:flex;justify-content:space-between;align-items:center;font:700 14px/1 var(--mono);color:#fff;background:#b02e3e;border-radius:10px 10px 0 0;padding:6px 8px}
+.hk-win i{width:14px;height:14px;background:linear-gradient(45deg,#0000 42%,#fff 42% 58%,#0000 58%),linear-gradient(-45deg,#0000 42%,#fff 42% 58%,#0000 58%)}
+.hk-win p{flex:1;min-height:0;position:relative;display:flex;gap:8px;align-items:center;padding:7px 10px 6px;font:800 16px/1.15 var(--toy)}.hk-win p svg{flex:none;width:52px;height:52px}
+/* the small ones on a phone carry Josh's face in the title bar, so the words get the whole width */
+.hk-win u{display:none}.hk-win.slim>b{justify-content:flex-start;padding:0 6px 0 3px;gap:5px;min-height:22px;font-size:14px}.hk-win.slim i{margin-left:auto;flex:none}.hk-win.slim u{display:block;height:20px}.hk-win.slim u svg{width:20px;height:20px;display:block}
+.hk-win.slim p{padding:3px 8px 1px;font-size:17px;line-height:1.06}.hk-win.slim p svg{display:none}.hk-win.slim span{text-wrap:balance}
+.hk-win.gone{transition:transform .12s ease-out,opacity .12s;transform:scale(1.25) rotate(var(--r));opacity:0}
+.hk-win.big>b{position:relative;z-index:1}.hk-win.big span{background:#fffaf0;border-radius:9px;box-shadow:0 0 0 5px #fffaf0}
+.hk-win.big{inset:3px 6px calc(9px + var(--lift));margin:auto;max-width:600px;max-height:330px;display:flex;flex-direction:column;--r:0deg}
+.hk-win.big p{font-size:20px;gap:14px;padding:6px 16px}.hk-win.big p svg{width:clamp(70px,32%,170px);height:auto;max-height:100%}
+.crack{position:absolute;inset:0;width:100%;height:100%}.crack path{fill:none;stroke:#2b1637;stroke-width:3.5;vector-effect:non-scaling-stroke;opacity:0}.crack .on{opacity:1}
+.low .hk-win.big>b{padding:3px 8px}.low .hk-win.big p{font-size:18px}.low .hk-win.big p svg{width:60px;height:60px}.low .hk-win.big{inset:0 6px calc(4px + var(--lift))}
+
+/* the room */
+.hk-room{grid-area:room;position:relative;z-index:5}.hk-room>svg{position:absolute;inset:0;width:100%;height:100%;border-radius:13px;overflow:hidden}
+.hk-room .bob{animation-duration:.24s}.hk-room .bob.b{animation-duration:.2s}.hk-room .bob.c{animation-duration:.28s}
+.hk-door{position:absolute;right:6px;bottom:6px;width:min-content;text-align:center;font:800 14px/1 var(--toy);color:#fff;background:#231129;border-radius:8px;padding:5px 8px 2px}
+.hk-door.gained{background:#1c7a34;animation:hk-gain .4s ease-out}@keyframes hk-gain{40%{transform:scale(1.35)}}
+/* bubbles sit on the room and may reach up into the code, which moves out of their way */
+.hk-say{position:absolute;z-index:5;left:0;bottom:80%;width:max-content;max-width:min(300px,72%);padding:9px 12px 6px;background:#fffaf0;color:#2b1637;border-radius:14px;box-shadow:0 0 0 3px var(--w);font:700 16px/1.2 Andika,"Trebuchet MS",sans-serif;visibility:hidden;transform-origin:30% 100%}
+.hk-say b{position:absolute;left:10px;top:-13px;font:800 14px/1 var(--toy);color:#fff;background:var(--w);border-radius:7px;padding:4px 8px 2px}
+.hk-say::after{content:"";position:absolute;left:var(--tip,24%);bottom:-13px;border:solid #0000;border-width:13px 9px 0;border-top-color:var(--w)}
+.hk-say[data-who=al]{--w:var(--al)}.hk-say[data-who=me]{--w:var(--me)}
+[data-talk] .hk-say{visibility:visible}
+
+/* the toy keyboard */
+.hk-keys{grid-area:keys;display:grid;grid-template-rows:1fr 1fr 1fr 1fr;gap:7px;padding:2px 0 5px;transition:transform .25s ease-in}
+.hk-keys div{display:flex;gap:5px;justify-content:center}
+.hk-keys i{flex:0 1 10%;border-radius:10px;background:#5b4166;box-shadow:0 5px 0 #150a19,inset 0 -3px 0 var(--h);display:grid;place-items:center;color:#fff;font-style:normal}
+.hk-keys b{font:800 18px/1 var(--toy);padding-top:4px}.hk-keys .w{flex-basis:21%}.hk-keys .w b{font-size:15px}.hk-keys .www{flex-basis:52%}
+.hk-keys .lit{background:var(--h);color:#2b1637;transform:translateY(4px);box-shadow:0 1px 0 #150a19,0 0 18px var(--h)}
+/* before the first press two keys go up and down like two thumbs */
+.wait .hk-keys :is([data-k=D],[data-k=K]){background:var(--h);color:#2b1637;animation:hk-thumb .8s ease-in-out infinite}.wait .hk-keys [data-k=K]{animation-delay:-.4s}
+@keyframes hk-thumb{0%,55%,100%{transform:translateY(-7px);box-shadow:0 12px 0 #150a19,0 0 18px var(--h)}25%{transform:translateY(4px);box-shadow:0 1px 0 #150a19,0 0 24px var(--h)}}
+[data-heat="3"] .hk-keys i{box-shadow:0 5px 0 #150a19,inset 0 0 0 2px var(--h)}[data-heat="3"] .hk-keys .lit{box-shadow:0 1px 0 #150a19,0 0 26px 3px var(--h)}
+
+/* one giant ENTER key */
+.hk-enter{position:absolute;z-index:6;left:9px;right:9px;bottom:9px;height:calc(clamp(142px,30%,290px) + 4px);border:0;padding:0 0 18px;border-radius:26px;background:#0f4f20;cursor:pointer;animation:hk-drop .4s cubic-bezier(.3,1.5,.6,1)}
+@keyframes hk-drop{from{transform:translateY(-130%) rotate(-7deg)}60%{transform:translateY(5%) rotate(1deg)}}
+.hk-enter span{height:100%;display:flex;align-items:center;justify-content:center;gap:14px;border-radius:24px;background:#1c7a34;box-shadow:inset 0 6px 0 #ffffff3d,inset 0 -6px 0 #0003;color:#fff;font:900 clamp(44px,13vw,72px)/1 var(--toy);padding-top:10px}
+.hk-enter svg{width:1em;margin-top:-10px}.hk-enter path{fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.hk-enter.up span{animation:hk-ask2 .4s ease-in-out infinite alternate}@keyframes hk-ask2{to{background:#2fa04c;transform:translateY(-6px)}}
+.hk-enter:focus-visible{outline:4px solid #ffce1f;outline-offset:-2px;box-shadow:none}
+.hk-enter.down span{animation:none;transform:translateY(17px);background:#2fa04c;box-shadow:inset 0 3px 0 #ffffff3d,0 0 60px #5fd077}
+[data-fit=stack].final:not(.won) .hk-keys{transform:translateY(120%)}[data-fit=stack].won .hk-enter{animation:hk-off .35s .28s ease-in both}@keyframes hk-off{to{transform:translateY(125%)}}
+
+/* access granted: the lights run across the rainbow */
+.hk-won{grid-area:code;position:relative;z-index:4;display:none;border-radius:16px;overflow:hidden;background:#231129}
+.won .hk-won{display:block}.hk-won>svg{position:absolute;inset:0;width:100%;height:100%}
+.hk-won path{fill:none;stroke-width:21;stroke-dasharray:100;animation:hk-arch .5s calc(.1s + var(--n)*.07s) ease-out backwards,hk-run .5s calc(.7s + var(--n)*.1s) ease-in-out infinite alternate}
+@keyframes hk-arch{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}@keyframes hk-run{to{filter:brightness(1.45)}}
+.hk-won p{position:absolute;inset:0 0 var(--lift);display:grid;place-content:center;justify-items:center;font:900 clamp(40px,12.4vw,64px)/.92 var(--toy);color:#fff;text-align:center;-webkit-text-stroke:9px #231129;paint-order:stroke fill;padding-top:6px}.low .hk-won p{font-size:42px}
+.hk-won b{animation:hk-word .34s .14s cubic-bezier(.3,1.6,.6,1) backwards}.hk-won b+b{animation-delay:.3s}@keyframes hk-word{from{transform:scale(2.6);opacity:0}}
+#hack.out{pointer-events:none}
+
+/* sideways phones */
+[data-fit=split] .hk-in{grid-template:44px minmax(0,1fr) clamp(104px,41%,150px)/minmax(0,1fr) minmax(0,236px) minmax(0,1fr);grid-template-areas:"aim aim aim" "code code code" "kl room kr"}
+[data-fit=split] .hk-top{display:none}[data-fit=split] .hk-aim{padding:7px 78px 0 0}[data-fit=split] .hk-skip{right:4px;top:2px}
+[data-fit=split] .hk-keys{grid-area:3/1/4/4;gap:5px;padding-bottom:3px}[data-fit=split] .hk-keys div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 244px repeat(5,minmax(0,1fr))}[data-fit=split] .hk-keys i:nth-child(n+6){grid-column:auto}
+[data-fit=split] .hk-keys i:nth-child(6){grid-column:7}[data-fit=split] .hk-keys{grid-template-rows:1fr 1fr 1fr}[data-fit=split] .hk-keys div:last-child{display:none!important}[data-fit=split] .hk-door{right:auto;left:5px;bottom:4px;width:auto}
+[data-fit=split] .hk-keys b{font-size:17px}[data-fit=split] .hk-keys i{border-radius:7px;box-shadow:0 3px 0 #150a19,inset 0 -2px 0 var(--h)}
+[data-fit=split] .hk-code pre{line-height:1.36}
+[data-fit=split] .hk-enter{height:auto;top:48px;bottom:calc(clamp(104px,41%,150px) + 26px);left:12%;right:12%;padding-bottom:12px}[data-fit=split] .hk-enter span{font-size:50px}[data-fit=split] .hk-enter.down{display:none}
+[data-fit=split] .hk-won p{font-size:50px;grid-auto-flow:column;gap:16px;padding-top:9px}
+[data-fit=split] .hk-say{max-width:none}
+
+/* computers and tablets on their side */
+[data-fit=wide] .hk-in{gap:14px;padding:0 18px 18px;grid-template:52px 44px minmax(0,1.15fr) minmax(0,1fr)/minmax(0,1.45fr) minmax(0,1fr);grid-template-areas:"top top" "aim aim" "code room" "code keys"}
+[data-fit=wide] .hk-top{margin:0 -18px;padding-left:20px;font-size:20px}[data-fit=wide] .hk-top :is(b,em){font-size:18px}[data-fit=wide] .hk-skip{font-size:17px!important;top:4px;right:14px}
+[data-fit=wide] .hk-bar span{font-size:20px;padding-left:16px}[data-fit=wide] .hk-aim:is(.ask,.last) span{font-size:23px}[data-fit=wide] .hk-heat{font-size:20px;padding-inline:18px}
+[data-fit=wide] .hk-code pre{font-size:clamp(18px,1.6vw,27px)}
+[data-fit=wide] .hk-win p{font-size:21px}[data-fit=wide] .hk-win:not(.big) p svg{width:66px;height:66px}[data-fit=wide] .hk-win.big p{font-size:clamp(26px,2.4vw,38px)}[data-fit=wide] .hk-win>b{font-size:16px}
+[data-fit=wide] .hk-say{font-size:19px;max-width:min(360px,80%)}[data-fit=wide] .hk-say b{font-size:16px;top:-15px}[data-fit=wide] .hk-door{font-size:17px;width:auto;bottom:10px;right:10px}
+[data-fit=wide] .hk-keys{gap:10px;padding:0 0 6px}[data-fit=wide] .hk-keys div{gap:8px}[data-fit=wide] .hk-keys b{font-size:clamp(18px,1.6vw,26px)}[data-fit=wide] .hk-keys .w b{font-size:clamp(16px,1.3vw,22px)}[data-fit=wide] .hk-win.big{max-width:min(92%,820px);max-height:max(330px,46%)}
+[data-fit=wide] .hk-enter{left:18px;right:auto;bottom:auto;top:calc(50% + 48px);width:calc((100% - 50px)*.5918);height:46%;translate:0 -50%;margin-left:0}[data-fit=wide] .hk-enter{max-width:620px;margin-left:max(0px,calc(((100% - 50px)*.5918 - 620px)/2))}[data-fit=wide] .hk-enter span{font-size:clamp(70px,7vw,110px)}
+[data-fit=wide].won .hk-enter{animation:hk-gone .2s .1s ease-in both}@keyframes hk-gone{to{transform:scale(.5);opacity:0}}
+[data-fit=wide] .hk-won p{font-size:clamp(64px,8vw,130px)}
+/* reduced motion switches every animation off (style.css), so what an animation would have carried away has to go by itself */
+@media(prefers-reduced-motion:reduce){.won .hk-enter{display:none}.hk-code .at{text-shadow:none!important}}
+/* the parts that move get their own layers, so shaking the console does not redraw the code */
+#hack:not([hidden]) :is(.hk-in,.hk-room>svg,.hk-pops,canvas){will-change:transform}
