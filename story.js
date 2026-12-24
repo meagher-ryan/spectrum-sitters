@@ -40,7 +40,7 @@ window.STORY = (() => {
       goal: 'switchboard.sh needs a password. Three other folders have clues.',
       tgoal: 'Salami put a password on the switchboard. Type "run switchboard.sh PASSWORD" to unlock it. Look for clues in /staff/salami, /staff/sandyturds and /lost_and_found.',
       enter: ['al', 'I can\'t call a single parent. The phone laughed at me. I\'m wearing a tie, and it laughed at me.'],
-      hints: ['There are three clues: one in Salami\'s folder, one in yours and one in the lost and found.', 'Read diary.txt in Salami\'s folder, tickets.txt in yours, and sticky_note.txt in the lost and found.', 'It\'s a lunch meat that starts with "{L}" and has {N} letters.'],
+      hints: ['There are three clues: one in Salami\'s folder, one in yours and one in the lost and found.', 'Read diary.txt in Salami\'s folder, tickets.txt in yours, and sticky_note.txt in the lost and found. Or type "grep password" in the terminal, which finds all three.' /* console */, 'It\'s a lunch meat that starts with "{L}" and has {N} letters.'],
       fixed: ['al', 'We have a dial tone! And eleven voicemails from the same grandma.'],
       files: [
         { n: 'voicemail_1.txt', kb: 16, m: OLD, o: 'uncal', t: '"Hi, it\'s Grandma. Is this the fax?"' },
@@ -204,7 +204,7 @@ window.STORY = (() => {
       [20, 'One of them has me by the beard! Billybob! THE BEARD!'],
     ],
     treats: ['Crackers away! They\'re eating them off the floor. That buys us a moment.', 'They fell for it again. They\'re clever, but they\'re hungry.', 'That was the last box. Type faster, Billybob!'],
-    opening: ['The toddlers want in, and I\'m all that\'s holding this door. It keeps slipping.', 'Toss them some crackers, and they\'ll stop to eat. That buys us time.', 'If we run low, I can reach for more. The door slips a little while I do.'],   // reach
+    opening: ['The toddlers want in, and I\'m all that\'s holding this door. It keeps slipping.', 'Toss them some crackers, and they\'ll stop to eat. That buys us time.', 'If we run low, I can reach for more. The door slips a little while I do.', 'Try the terminal up top. While you type, the door slips half as fast.'],   // reach, and the last one is about the terminal (console)
     reachTip: 'Well, the last one I can reach with my hands.',   // reach
     spare: 'I found one more box under the rug. Don\'t ask me how old it is.',
     ranks: [

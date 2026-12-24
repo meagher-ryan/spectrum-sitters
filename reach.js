@@ -273,12 +273,13 @@ window.makeReach = ({ box, button, ART, calm, tone, print, paint, state, busy, w
   };
   // ---------- the opening: once per new game Unc Al shows how the door works, before it starts to slip
   // Three short lines, and the player turns them. Every line lights up the piece of the real door panel it is about
-  const OPENING = window.STORY.opening, SHOW = ['meter', 'b-treat', 'b-reach'];
+  const OPENING = window.STORY.opening, SHOW = ['meter', 'b-treat', 'b-reach', 'b-shell'], TYPED = 'cd /snacks';
+  const mini = $('div', 'mini', pic); mini.hidden = true; mini.setAttribute('aria-hidden', 'true'); $('b', '', mini, '>_'); const typed = $('span', '', mini);   // a little terminal on his camera
   const foot = $('div', 'foot', set); foot.hidden = true; const next = $('button', 'on', foot), away = $('button', 'away', set, 'Skip'); next.type = away.type = 'button'; away.hidden = true;
   let show = null;
   const light = i => SHOW.forEach((id, k) => document.getElementById(id).classList.toggle('look', k === i));
-  const turn = i => { show.i = i; show.t = 0; show.heard = 0; line.textContent = OPENING[i]; next.textContent = i < OPENING.length - 1 ? 'Next' : 'Got it'; light(i); label = ''; if (i === 1) hear('yay'); };
-  const ended = fast => { if (!show) return; const done = show.done; show = null; label = ''; light(-1); quiet(false); cap.append(line); foot.hidden = away.hidden = true; tip.hidden = skip.hidden = false; close(fast); if (!fast) done(); };
+  const turn = i => { show.i = i; show.t = 0; show.heard = 0; line.textContent = OPENING[i]; next.textContent = i < OPENING.length - 1 ? 'Next' : 'Got it'; light(i); label = ''; if (i === 1) hear('yay'); mini.hidden = i !== 3; typed.textContent = calm ? TYPED : ''; if (i === 3) show.S.heardShell = true; };
+  const ended = fast => { if (!show) return; const done = show.done; show = null; mini.hidden = true; label = ''; light(-1); quiet(false); cap.append(line); foot.hidden = away.hidden = true; tip.hidden = skip.hidden = false; close(fast); if (!fast) done(); };
   // nothing behind it can be pressed meanwhile, except Home and Sound
   const quiet = on => ['cam', 'talk', 'b-hint', 'b-shell'].forEach(id => { const e = document.getElementById(id); if (e) e.inert = on; });
   const opening = done => {
@@ -290,7 +291,9 @@ window.makeReach = ({ box, button, ART, calm, tone, print, paint, state, busy, w
     const L = show, s = SCENES[0]; L.t += dt; let t, low = .25;
     if (L.i === 0) { t = calm ? s.calm[0] : .38 + .14 * Math.sin(L.t * 2.6); low = Math.min(.8, .25 + L.t * .16); if (!calm && L.t > 1.5 && !L.heard) { L.heard = 1; hear('creak'); } }      // he leans, and it slips
     else if (L.i === 1) { t = calm ? s.calm[0] : .38 + .07 * Math.sin(L.t * 2); low = .12; }      // they stop for a bite
-    else { t = calm ? s.calm[Math.min(s.calm.length - 1, L.t / STILL | 0)] : Math.min(L.t + .4, s.secs); if (calm) low = .3; else while (s.hear[L.heard]?.[0] <= t) hear(s.hear[L.heard++][1]); }      // the reach itself
+    else if (L.i === 3) {      // they stop to listen to the keys
+      t = calm ? s.calm[0] : .38 + .05 * Math.sin(L.t * 1.6); low = .12; const n = calm ? TYPED.length : Math.max(0, Math.min(TYPED.length, (L.t % 4.2 - .5) / .13 | 0)); if (typed.textContent.length !== n) { typed.textContent = TYPED.slice(0, n); if (n && L.t < 4.2) tone(1500 + 90 * (n % 4), .03, 'square', .025); }
+    } else { t = calm ? s.calm[Math.min(s.calm.length - 1, L.t / STILL | 0)] : Math.min(L.t + .4, s.secs); if (calm) low = .3; else while (s.hear[L.heard]?.[0] <= t) hear(s.hear[L.heard++][1]); }      // the reach itself
     L.low += (low - L.low) * Math.min(1, dt * 5); film.draw(0, t, calm, L.low, L.i === 1);
   };
   next.addEventListener('click', () => { if (!show) return; tone(520, .07, 'triangle', .1, 0, 700); if (show.i < OPENING.length - 1) turn(show.i + 1); else ended(); }); away.addEventListener('click', () => ended());

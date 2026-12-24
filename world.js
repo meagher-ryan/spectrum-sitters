@@ -205,6 +205,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     flyDur = clamp(Math.hypot(goal.x - cur.x, goal.z - cur.z) / 60 + .7, .9, 1.7) * (id && !been.has(id) ? .85 : .6); been.add(id);
     if (flyT === 1) Object.assign(cur, goal); aside.to = 0;
   };
+  const refit = () => { measure(); worn++; if (!run && !film) go(where); };   // console: the free part of the picture has changed
   const makeRoom = () => { if (!where) return; const a = viewOf(where), b = viewOf(where, true); aside.dist = b.dist / a.dist; aside.cx = b.cx - a.cx; aside.cy = b.cy - a.cy; };
   const place = () => {
     const c = Math.cos(cur.pitch), k = ease(aside.k), dist = cur.dist * lerp(1, aside.dist, k);
@@ -449,7 +450,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
 
   return {
     tick, go, startRun, stopRun,
-    enable(v) { enabled = v; openAt = performance.now(); },
+    enable(v) { enabled = v; openAt = performance.now(); }, refit /* console */,
     // The label to focus: a folder's first file, one file, or (map) the folder itself. false = not on screen yet.
     label(id, n, map) { const d = D[id]; if (!d) return null; const f = n && d.files[n]?.toy > 0 ? d.files[n] : Object.values(d.files).find(x => x.toy > 0), e = map ? d.el : f?.el; return !e ? null : e.style.display === 'none' || e.style.visibility === 'hidden' ? false : e; },
     steer(k) { if (run) run.key = k; },

@@ -178,26 +178,14 @@ nav{display:flex;gap:7px}nav .key{padding-inline:11px}
 #file{border-top:9px solid var(--c)}#file .key{box-shadow:0 4px 0 #0000003d,inset 0 0 0 2px #2b163726}
 #f-meta{font-size:14px;line-height:1.35}
 pre{white-space:pre-wrap;overflow:auto;font:500 14px/1.5 var(--mono);background:#efe4d2;border-radius:12px;padding:12px 14px;overflow-wrap:anywhere}
-#shell{position:absolute;left:9px;right:9px;bottom:9px;height:min(470px,calc(100% - 84px));display:flex;flex-direction:column;background:#231129;color:#fbe9cf;border-radius:20px;padding:14px;gap:10px;font:500 14px/1.6 var(--mono);color-scheme:dark;z-index:5;box-shadow:0 6px 0 #0000004d}
-#log{flex:1;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:#ffffff4d transparent;padding-right:8px}
-#log>*{margin:0 0 10px}#log .note{color:#ffce1f}
-#log .cmd{color:#ffce1f;margin-top:20px;padding-top:16px;border-top:1px solid #ffffff24}
-#log .alert{display:table;background:var(--alarm);color:#fff;border-radius:8px;padding:4px 11px}
-#log table{border-collapse:collapse}#log td{padding:3px 16px 3px 0;vertical-align:top}#log td:last-child{padding-right:0}
-#log td:first-child{color:#8df0d2}#log td:first-child:not(.lit,.dim){white-space:nowrap}#log .gap{height:10px}
-#log td.down{color:#ff9d94}#log td.lit{color:#ffce1f}#log td.dim{color:#fbe9cf99}
-#cmd{display:flex;gap:9px;align-items:center}
-#cmd input{flex:1;font:500 16px/1 var(--mono);color:inherit;background:#ffffff17;border:0;border-radius:10px;height:44px;padding:0 12px}
-#cmd input::placeholder{color:#fbe9cf99}
+/* console: the terminal has its own file, console.css */
 /* on a computer both sit above the door monitor, on the right, so the blocks can still be seen */
 [data-hud=float] #file{left:auto;right:1em;bottom:9.6em;width:min(24em,calc(100% - 2em));max-height:calc(100% - 15em);padding:1em 1.1em 1.2em;gap:.6em;border-top-width:.7em}
 [data-hud=float] #file h2{font-size:1.4em}[data-hud=float] #f-meta{font-size:max(14px,.82em)}[data-hud=float] #f-text{font-size:max(16px,.95em)}[data-hud=float] #file .key{font-size:max(16px,1em);min-height:max(48px,2.7em);padding-inline:1.2em}
-[data-hud=float] #shell{left:auto;right:1em;bottom:9.6em;width:min(38em,calc(100% - 2em));height:min(31em,calc(100% - 10.6em));font-size:15px;padding:18px 18px 16px;gap:14px}[data-hud=float] #log td{padding-right:26px}
-[data-hud=float][data-shell=on][data-3d=on] #where{right:40em;min-width:16em;flex-direction:column;align-items:stretch}[data-hud=float][data-shell=on][data-3d=on] :is(#sign,#fence){position:relative;flex:none;max-width:none}
-[data-hud=side] #shell{inset:9px;height:auto;padding:12px;gap:8px}[data-hud=side] #file{padding:12px;gap:7px}[data-hud=side] pre{padding:9px 11px;line-height:1.36}
-[data-3d=off] #shell{inset:10px!important;width:auto!important;height:auto!important}
+[data-hud=float][data-shell=on][data-3d=on] #where{flex-direction:column;align-items:stretch}[data-hud=float][data-shell=on][data-3d=on] :is(#sign,#fence){position:relative;flex:none;max-width:none}
+[data-hud=side] #file{padding:12px;gap:7px}[data-hud=side] pre{padding:9px 11px;line-height:1.36}
 /* on phones an open file has the picture to itself */
-[data-hud]:not([data-hud=float]) #screen:has(#file:not([hidden])) :is(#where,#way),[data-shell=on]:not([data-hud=float]) #way{visibility:hidden}
+[data-hud]:not([data-hud=float]) #screen:has(#file:not([hidden])) :is(#where,#way){visibility:hidden}
 /* ---------- the title card and the intro */
 #title{position:absolute;left:clamp(16px,4vw,44px);bottom:clamp(16px,4vw,38px);width:min(500px,calc(100% - 32px));background:var(--paper);color:var(--type);border-radius:26px;padding:26px 26px 24px;display:grid;gap:12px;max-height:calc(100% - clamp(16px,4vw,38px) - 10px);overflow:auto;box-shadow:0 8px 0 #0000003d;z-index:6;font-size:16px}
 #title,#file,#intro,dialog,#speech{color-scheme:light}

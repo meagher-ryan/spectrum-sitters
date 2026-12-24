@@ -20,10 +20,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Grandstander:wght@600;800;900&family=Red+Hat+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="style.css?v=e1dc0200">
+<link rel="stylesheet" href="style.css?v=e27c6cca">
 <link rel="stylesheet" href="pen.css?v=1162a6b4">
-<link rel="stylesheet" href="reach.css?v=4885716d"><!-- reach -->
+<link rel="stylesheet" href="reach.css?v=207494ea"><!-- reach -->
 <link rel="stylesheet" href="hack.css?v=df3b5185"><!-- hack -->
+<link rel="stylesheet" href="console.css?v=c44b3a21"><!-- console -->
 </head>
 <body>
 <div id="app" data-mode="title" data-hud="under" data-at="map">
@@ -57,9 +58,11 @@
       <pre id="f-text" tabindex="0"></pre>
       <div class="row"><button id="f-close" class="key">Close</button><button id="f-trash" class="key bad">Throw away</button></div>
     </section>
-    <section id="shell" hidden aria-label="Terminal">
-      <div id="log" role="log" tabindex="0"></div>
-      <form id="cmd"><label for="line">$</label><input id="line" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Type a command" placeholder="Type a command"><button class="key">Run</button></form>
+    <section id="shell" hidden aria-label="Terminal"><!-- console -->
+      <div id="sh-bar"><i aria-hidden="true">&gt;_</i><b>Terminal</b><span id="sh-at">/</span><span id="sh-door"></span><button id="sh-tall" class="key" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15.500 12 8.500l7 7"/></svg></button><button id="sh-min" class="key" type="button" aria-label="Minimize the terminal" title="Minimize"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18h14"/></svg></button><button id="sh-x" class="key" type="button" aria-label="Close the terminal" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div id="tty" tabindex="0" role="group" aria-label="Terminal output"><div id="log" role="log"></div>
+        <form id="cmd"><label for="line" id="ps1"></label><span id="typed"><input id="line" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Type a command"><i id="caret" aria-hidden="true"></i></span></form></div>
+      <div id="sh-keys" role="group" aria-label="Commands to press"></div>
     </section>
     <section id="intro" hidden aria-label="Intro" tabindex="-1">
       <div id="stage"></div>
@@ -76,6 +79,7 @@
     </section>
     <p id="loading">Unpacking the toy blocks</p>
   </main>
+  <button id="sh-tab" type="button" hidden title="Open the terminal"><i aria-hidden="true">&gt;_</i><b>Terminal</b><span id="sh-last"></span></button><!-- console -->
 
   <footer>
     <section id="talk" aria-label="Radio">
@@ -88,6 +92,7 @@
     <button id="b-hint" class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="glass" d="M12 2a7 7 0 0 0-4 12.700V17h8v-2.300A7 7 0 0 0 12 2z"/><path d="M9 20h6M10.500 22.500h3"/></svg><b>Hint</b><span id="left" aria-hidden="true"></span></button>
     <section id="cam">
       <div id="camera"></div>
+      <div id="sh-slow" role="status" hidden>Half speed</div><!-- console -->
       <div id="meter" role="meter" aria-label="Door strength" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i></i><span></span></div>
       <button id="b-treat" class="key">Toss crackers (3)</button>
       <button id="b-reach" class="key" type="button" hidden>Reach for crackers</button><!-- reach -->
@@ -98,7 +103,7 @@
 <dialog id="dlg"><div id="d-pic"></div><div id="d-body"></div></dialog>
 
 <script src="three.min.js?v=9274bbce"></script>
-<script src="story.js?v=d30e952e"></script>
+<script src="story.js?v=c7eeb632"></script>
 <script src="art.js?v=fc3e48ed"></script>
 <script src="music.js?v=67d19ea6"></script>
 <script src="dread-a.js?v=6b2fb418"></script>
@@ -107,12 +112,14 @@
 <script src="rawr.js?v=b2218442"></script>
 <script src="marr.js?v=4023c653"></script>
 <script src="pen.js?v=d60af653"></script>
-<script src="reach.js?v=bdf68a7d"></script><!-- reach -->
+<script src="reach.js?v=6ade92ea"></script><!-- reach -->
 <script src="hack.js?v=8a2533c9"></script><!-- hack -->
-<script src="world.js?v=949a9654"></script>
+<script src="world.js?v=b4b9887a"></script>
 <script src="book.js?v=d2001590"></script>
 <script src="film.js?v=6a088f6d"></script>
 <script src="intro.js?v=c507679f"></script>
-<script src="game.js?v=5ba61612"></script>
+<script src="console-story.js?v=ed874144"></script><!-- console -->
+<script src="console.js?v=7ca1d941"></script><!-- console -->
+<script src="game.js?v=c835cc73"></script>
 </body>
 </html>

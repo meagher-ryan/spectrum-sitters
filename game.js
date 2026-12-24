@@ -401,7 +401,7 @@
   };
   const begin = () => { shut(); if (S.mode !== 'intro') return; paint(); if (!reach?.opening(work)) work(); };   // reach: first Unc Al explains the door
   const work = () => {
-    if (S.mode !== 'intro') return; S.mode = 'play'; unstick(); paint(); goal(mapGoal()); W?.enable(true); [0, .32, .64].forEach(at => { tone(740, .15, 'square', .06, at); tone(554, .15, 'square', .06, at + .16); }); print('Spectrum Sitters UNIX, 1993. Type "help" for a list of commands.', true); print('The Marr containment fence is down!', 'alert'); rawrT = -1e6; clearTimeout(rawrWait); rawrWait = setTimeout(rawr, 3500);
+    if (S.mode !== 'intro') return; S.mode = 'play'; unstick(); paint(); goal(mapGoal()); W?.enable(true); [0, .32, .64].forEach(at => { tone(740, .15, 'square', .06, at); tone(554, .15, 'square', .06, at + .16); }); print('The Marr containment fence is down!', 'alert') /* console: it says hello by itself */; rawrT = -1e6; clearTimeout(rawrWait); rawrWait = setTimeout(rawr, 3500);
     say(['me', 'It\'s a UNIX system! I know this! ...Okay, I don\'t know this. I\'m more in the sand space.'], ['al', W ? 'Buildings are folders. Click one with a red light, and fix what\'s inside.' : 'Every folder is a building, Billybob. Type "ls" to see what\'s down, "cd" to go there, and "help" if you get lost.']);
     if (kb) focusNext = () => W?.label('snacks', null, true);
     if (!W) { toggleShell(true); print('No 3D on this device, so you get the terminal. Real UNIX people prefer it.', true); }
@@ -422,7 +422,7 @@
   const result = () => {
     if (S.mode !== 'won') return;
     const r = S.losses ? 3 : S.oops > 6 ? 2 : S.oops > 2 || S.t > 420 ? 1 : 0;
-    ask({ pic: ART.caught, tint: '#7cc6ee', title: 'The daycare is safe', html: `<p>Josh Salami only made it as far as the sandbox, where a toddler in a raptor suit and a tutu was waiting with a juice box. Marr found the keys to the crypto wallets in the diaper cream and traded them for a rainbow poptart.</p><p>Billybob promised to make Josh some new snacks and not to smash these ones. Nobody believes it.</p><p>Billybob is now <b>${ranks[r][1]}</b>, and Unc Al is finally asleep.${S.grep ? ' You used grep, which is a lot faster than flying.' : ''}</p><dl><div><dt>Time</dt><dd>${clock(S.t)}</dd></div><div><dt>Goofs</dt><dd>${S.oops}</dd></div><div><dt>Crackers left</dt><dd>${S.treats}</dd></div></dl>${S.record ? '<p>That is your best time on this device.</p>' : ''}`,
+    ask({ pic: ART.caught, tint: '#7cc6ee', title: 'The daycare is safe', html: `<p>Josh Salami only made it as far as the sandbox, where a toddler in a raptor suit and a tutu was waiting with a juice box. Marr found the keys to the crypto wallets in the diaper cream and traded them for a rainbow poptart.</p><p>Billybob promised to make Josh some new snacks and not to smash these ones. Nobody believes it.</p><p>Billybob is now <b>${ranks[r][1]}</b>, and Unc Al is finally asleep.${S.grep ? ' You used grep, which is a lot faster than flying.' : ''}</p>${con.found ? `<p>Console secrets found: ${con.found} of ${con.total}.</p>` /* console */ : ''}<dl><div><dt>Time</dt><dd>${clock(S.t)}</dd></div><div><dt>Goofs</dt><dd>${S.oops}</dd></div><div><dt>Crackers left</dt><dd>${S.treats}</dd></div></dl>${S.record ? '<p>That is your best time on this device.</p>' : ''}`,
       buttons: [['Play again', home, 'big']] });
   };
   const home = () => { shut(); hack?.stop(); /* hack */ pen?.stop(); W?.stopRun(); hideMarr(); closeFile(); uncheer(); simon.on = false; simon.id++; hush = 0; focusNext = null; S = fresh(); goal(''); app.dataset.mode = 'title'; W?.party(false); W?.enable(false); W?.go(null, true); W?.mole(null); dirs.forEach(d => d.files.forEach(f => W?.file(d.id, f.n, { h: 1, glow: 0, star: false }))); toggleShell(false); shown = -1; meter(); paint(true); greet(); $('b-start').focus(); };
@@ -435,9 +435,10 @@
   const rawr = now => {
     if (S.fence !== 'down' || S.mode !== 'play' || S.cwd || (now === true ? !$('marr').hidden : performance.now() - rawrT < 22000)) return;
     if (now !== true && (queue.length > 1 || reading() || dlg.open)) { clearTimeout(rawrWait); rawrWait = setTimeout(rawr, 500); return; }   // he waits for a gap in the conversation
-    rawrT = performance.now(); if (now !== true) say(pops[S.pops++ % pops.length]); W?.marrAway(now === true ? 2.3 : 3.4, now === true); const r = $('marr'); r.innerHTML = ART.marr; r.hidden = true; void r.offsetWidth; r.hidden = false; clearTimeout(rawrOff); rawrOff = setTimeout(hideMarr, calm ? 3200 : 2600);
+    rawrT = performance.now(); if (now !== true) say(pops[S.pops++ % pops.length]); W?.marrAway(now === true ? 2.3 : 3.4, now === true); stomp();   // console
     [.3, .68, 1].forEach(at => tone(78, .3, 'sine', .42, at, 30)); rawwwr(calm ? .1 : .98);   // boom, boom, boom, RAWWWWR as the jaws open
   };
+  const stomp = () => { const r = $('marr'); r.innerHTML = ART.marr; r.hidden = true; void r.offsetWidth; r.hidden = false; clearTimeout(rawrOff); rawrOff = setTimeout(hideMarr, calm ? 3200 : 2600); };   // console: shared with the terminal
   const hideMarr = () => { clearTimeout(rawrOff); $('marr').hidden = true; $('marr').innerHTML = ''; };
 
   $('fence').onclick = () => { wake(); if (S.fence === 'down') rawr(true); else if (!W || W.marrAt?.spook()) caught(); };
@@ -468,89 +469,27 @@
   $('b-sound').onclick = () => { snd.on = !snd.on; store.set('ss-sound', snd.on ? 'on' : 'off'); soundKey(); wake(); fx.tap(); music(); paint(); };
   const soundKey = () => { $('b-sound').title = snd.on ? 'Sound is on' : 'Sound is off'; $('b-sound').setAttribute('aria-pressed', snd.on); };
 
-  // ---------- terminal
-  // kind: true = a highlighted line, 'cmd' = what the player typed, 'alert' = the fence sign.
-  // Lines with tabs in them become a table, so columns line up at any width. A blank line between two of those is a gap.
-  let asked = null;
-  const print = (text, kind) => {
-    const log = $('log'), add = (tag, cls, to = log) => { const e = document.createElement(tag); if (cls) e.className = cls; to.append(e); return e; };
-    const lines = text.split('\n'), tab = l => l !== undefined && l.includes('\t'); let plain = [], table = null;
-    const flush = () => { if (plain.length) add('div', kind === true ? 'note' : kind || 'out').textContent = plain.join('\n'); plain = []; };
-    lines.forEach((l, i) => {
-      if (tab(l)) {
-        flush(); table = table || add('table'); const tr = add('tr', '', table);
-        l.split('\t').forEach(c => { const td = add('td', /DOWN$/.test(c) ? 'down' : c === 'working' || / ON\b/.test(c) ? 'lit' : / off\b/.test(c) ? 'dim' : '', tr); td.textContent = c; });
-      } else if (!l && table && tab(lines[i + 1])) add('tr', 'gap', table);
-      else { table = null; plain.push(l); }
-    });
-    flush(); if (kind === 'cmd') asked = log.lastElementChild;
-    // Show the newest lines, but never scroll past the command that asked for them
-    log.scrollTop = Math.min(log.scrollHeight, asked?.isConnected ? asked.offsetTop - log.offsetTop + 15 : 1e6);
-  };
-  const toggleShell = v => { if (!W && !v && S.mode === 'play') return; const inside = $('shell').contains(document.activeElement); $('shell').hidden = !v; app.dataset.shell = v ? 'on' : 'off'; $('b-shell').setAttribute('aria-expanded', v); if (v) { if (!$('log').childNodes.length) print('Spectrum Sitters UNIX, 1993. Type "help" for a list of commands.', true); if (!finger.matches) $('line').focus(); } else if (inside && kb) $('b-shell').focus(); };
+  // ---------- terminal: everything about it is in console.js, and this is what it may use (console)
+  const con = window.makeConsole({
+    $, app, dlg, calm, dirs, dirOf, say, fx, tone, SIZE, alive, count, state, goalOf, done, guess, off, cd, use, fix, nudge, hint, trash, read, paint, lampMap, catchMarr: () => catchMarr(), five: FIVE,
+    S: () => S, W: () => W, mole: () => mole.file, whack: () => whack(mole.file, true), wrong: () => wrong[S.oops % wrong.length], clueText: i => clueText[i](), peek: (id, f) => fill(S.fixed[id] && f.ok || f.t),
+    far: d => d.id === 'doors' && !S.arrived && (count() < 5 || !!W), idle: () => queue.length < 2 && !dlg.open && performance.now() - saidAt > Math.max(4500, 1500 + (queue[0]?.[1].length || 0) * 45),
+    clues: () => { unstick(); paint(); if (!S.cwd) goal(mapGoal()); if (S.fixed.phones) return; tone(660, .14, 'triangle', .14, .08); tone(990, .3, 'triangle', .14, .2); if ([0, 1, 2].every(i => S.clues[i])) say(['me', 'All three phone clues at once! I love this grep person. Back to the phones!']); },
+    party: () => { W?.party(true); setTimeout(() => { if (S.mode !== 'won') W?.party(false); }, 2400); if (S.cwd) dirOf(S.cwd).files.forEach((f, i) => [0, 9].forEach(k => setTimeout(() => { if (alive(S.cwd, f.n)) W?.file(S.cwd, f.n, { pulse: true }); }, (i + k) * 130))); },
+    rawr: loose => { if (loose && !S.cwd) { rawr(true); return; } rawwwr(calm ? .1 : loose ? .98 : .1, loose ? 1.15 : .5); if (loose) stomp(); },
+    extra: { reach: () => { const no = reach?.why() ?? 'Not right now.'; if (!no) reach.start(); return no; } },   // commands from other parts of the game (reach)
+  }), { print, toggle: toggleShell } = con;
   $('b-home').onclick = () => {
     fx.tap(); if (S.mode === 'film') { intro.quit(); home(); return; }
     if (S.mode === 'pen' && !ENDING.includes(pen?.stage)) { ask({ pic: ART.me, tint: '#7cc6ee', title: 'Leave Marr for now?', html: '<p>You can go back to the map and catch him later. He\'ll wait. Probably.</p><p>Going to the title screen ends this game.</p>', buttons: [['Keep playing', shut, 'big'], ['Back to the map', leaveMarr], ['Title screen', home]], esc: shut }); return; }
     ask({ pic: ART.me, tint: '#7cc6ee', title: 'Back to the title screen?', html: '<p>This game will end, and anything you\'ve fixed will be broken again.</p>', buttons: [['Keep playing', shut, 'big'], ['Title screen', home]], esc: shut });
   };
-  $('b-shell').onclick = () => { fx.tap(); toggleShell($('shell').hidden); };
-  const pathOf = p => {
-    const base = S.cwd ? dirOf(S.cwd).path : '/'; const out = (p.startsWith('/') || p.startsWith('~') ? [] : base.split('/')).filter(Boolean);
-    p.replace(/^~/, '/staff/sandyturds').split('/').forEach(x => { if (x === '..') out.pop(); else if (x && x !== '.') out.push(x); }); return '/' + out.join('/');
-  };
-  const find = p => { const full = pathOf(p), d = dirs.find(x => x.path === full); if (d) return { d }; if (full === '/' || full === '/staff') return { top: full }; const i = full.lastIndexOf('/'), e = dirs.find(x => x.path === full.slice(0, i)), f = e?.files.find(x => x.n === full.slice(i + 1) && alive(e.id, x.n)); return f ? { d: e, f } : {}; };
-  const far = d => d.id === 'doors' && !S.arrived && (count() < 5 || W);
-  const run = (d, n, args) => {
-    if (far(d)) return count() < 5 ? 'doors: locked until everything else works' : 'Too far away. Type "cd /doors" to go there.';
-    if (S.cwd !== d.id) cd(d.id); const f = fileOf(d.id, n);
-    if (f.act === 'password' && !S.fixed.phones && args.length) { if (guess(args.join(''))) { fix('phones'); return ''; } fx.laugh(); nudge(-4); return wrong[S.oops % wrong.length]; }
-    if (f.act === 'password' && !S.fixed.phones && !W) return 'usage: run switchboard.sh PASSWORD';
-    if (f.run && (S.fixed.playground || d.id !== 'playground')) return S.fixed.snacks && d.id === 'snacks' ? 'The snack vault is already open.' : f.run;
-    if (!f.act && (d.id !== 'playground' || S.fixed.playground || S.out && f.o !== 'jsalami')) return `${n}: that is not a program. Try "cat ${n}".`;
-    return use(d.id, n);
-  };
-  const CMDS = {
-    help: () => 'ls\tsee what\'s in this folder\ncd FOLDER\tgo to a folder\ncd /\tgo back to the map\n\ncat FILE\tread a file\ngrep WORD\tsearch every file for a word\n\nrun FILE\trun a program or press a switch\nrm FILE\tthrow a file away\nkill NAME\tshut down a program\n\nreach\tsend Unc Al\'s foot after another box of crackers\nhint\task Unc Al for help\nclear\tclear this window',
-    ls: ([p = '.']) => { const r = find(p); if (r.top) return dirs.filter(d => r.top === '/' || d.path.startsWith('/staff')).map(d => d.path + '\t' + (d.sys ? state(d).replace('down', 'DOWN') : '')).join('\n'); if (!r.d) return `ls: ${p}: no such folder`; if (r.d.id === 'naptime' && !r.f && !S.fixed.naptime) return lampMap(); const fs = r.f ? [r.f] : r.d.files.filter(f => alive(r.d.id, f.n)); return fs.map(f => f.n + '\t' + SIZE(f.kb) + '\t' + f.o + (r.d.id === 'playground' && !S.out && !S.fixed.playground && mole.file === f.n ? '\tsalami.exe is here!' : '')).join('\n'); },
-    cd: ([p = '/']) => { const r = find(p); if (r.top) { cd(null); return r.top === '/staff' ? 'Two folders in /staff: /staff/sandyturds and /staff/salami' : ''; } if (!r.d || r.f) return `cd: ${p}: no such folder`; if (r.d.id === 'doors' && count() < 5) { cd('doors'); return 'doors: locked until everything else works'; } cd(r.d.id); return S.cwd !== r.d.id ? '' : S.fixed[r.d.id] ? goalOf(r.d.id) : (r.d.tgoal || r.d.goal) + (r.d.id === 'naptime' ? '\n' + lampMap() : ''); },
-    cat: ([p]) => { if (!p) return 'cat: which file?'; const r = find(p); if (r.d && far(r.d)) return `cat: ${p}: too far away to read`; return r.f ? read(r.d.id, r.f) : `cat: ${p}: ${r.d || r.top ? 'that is a folder' : 'no such file'}`; },
-    grep: a => { const q = (a.length > 1 ? a.filter((x, i) => !i || !/^[/.~]/.test(x)) : a).join(' ').toLowerCase(); if (!q) return 'grep: search for what?'; S.grep = true; const hits = []; dirs.forEach(d => { if (!far(d)) d.files.forEach(f => { if (alive(d.id, f.n)) fill(S.fixed[d.id] && f.ok || f.t).split('\n').forEach(l => { if (l.toLowerCase().includes(q)) { hits.push(`${d.path}/${f.n}: ${l.trim()}`); if (f.clue !== undefined) S.clues[f.clue] = true; } }); }); }); return hits.length ? hits.join('\n') : `grep: no "${q}" anywhere`; },
-    run: ([p, ...a]) => { if (!p) return 'run: which file?'; const r = find(p); return r.f ? run(r.d, r.f.n, a) : `run: ${p}: no such file here`; },
-    rm: a => { const p = a.filter(x => x[0] !== '-')[0]; if (!p) return 'rm: which file?'; const r = find(p); if (!r.f) return r.d || r.top ? 'rm: absolutely not. Unc Al would faint.' : `rm: ${p}: no such file`; if (far(r.d)) return `rm: ${p}: too far away`; return trash(r.d.id, r.f.n); },
-    kill: ([p = '']) => { if (S.fixed.playground || S.out) return 'kill: salami.exe is not running'; if (!/salami/i.test(p)) return 'kill: which program? The only one misbehaving is salami.exe'; if (S.cwd !== 'playground') cd('playground'); return whack(mole.file, true); },
-    // The text version of catching Marr, for devices with no 3D
-    toss: () => {
-      if (!S.out || S.fixed.playground) return 'You toss a snack. A toddler eats it off the floor. Nothing else happens.';
-      if (W) { catchMarr(); return ''; } if (S.lured >= 3) return 'Marr is already in his pen. Flip the breakers, in rainbow order.';
-      if (S.cwd !== 'playground') cd('playground'); S.lured++; fx.tap();
-      return ['Marr sniffs the air and stomps halfway across the playground. Toss another one.', 'Chomp. He can see the pen from here. One more.', 'Marr is in the pen! Now get the power back on.\nThere are six breakers, one for each color. Flip them in rainbow order, starting with "flip red".'][S.lured - 1];
-    },
-    flip: ([c = '']) => {
-      if (!S.out || S.fixed.playground) return 'flip: every breaker is already on'; if (W) { catchMarr(); return ''; } if (S.lured < 3) return 'flip: not while Marr is out. Type "toss snacks" first.';
-      const order = ['red', 'orange', 'yellow', 'green', 'blue', 'violet'], want = order[S.flipped], v = c.toLowerCase() === 'purple' ? 'violet' : c.toLowerCase();
-      if (v !== want) { nudge(-2); return `Bzzt. That isn't next. ${S.flipped ? `The last one you flipped was ${order[S.flipped - 1]}.` : 'Rainbows start with red.'}`; }
-      fx.pad(S.flipped % 4); if (++S.flipped < 6) return `${v}: on. ${6 - S.flipped} to go.`; print('violet: on\n\nThe fence hums back to life.'); fix('playground'); return '';
-    },
-    reach: () => { const no = reach?.why() ?? 'Not right now.'; if (!no) reach.start(); return no; },   // reach
-    ps: () => S.fixed.playground || S.out ? 'toddlers.exe\trunning, running, running' : 'salami.exe\thopping around /playground\ntoddlers.exe\trunning, running, running',
-    pwd: () => S.cwd ? dirOf(S.cwd).path : '/', whoami: () => 'bsandyturds (founder, sandbox attendant, acting head of IT)', hint, clear: () => { $('log').textContent = ''; return ''; },
-    please: () => 'You are very polite. It will not help.', sudo: () => 'bsandyturds is not in the sudoers file. bsandyturds is in the sandbox.', exit: () => { toggleShell(false); return W ? '' : 'There is nowhere to exit to. The toddlers are out there.'; },
-  };
-  Object.assign(CMDS, { man: CMDS.help, dir: CMDS.ls, sh: CMDS.run, open: a => find(a[0] || '').f?.act ? CMDS.run(a) : CMDS.cat(a), find: CMDS.grep, less: CMDS.cat, more: CMDS.cat });
-  const past = []; let at = 0;
-  $('cmd').onsubmit = e => {
-    e.preventDefault(); const v = $('line').value.trim(); if (!v || S.mode !== 'play') return; $('line').value = ''; past.push(v); at = past.length; print('$ ' + v, 'cmd');
-    let [c, ...a] = v.replace(/["'`]/g, '').split(/\s+/).filter((x, i) => !i || !/^-/.test(x)); c = c.toLowerCase(); let out;
-    if (Object.hasOwn(CMDS, c)) out = CMDS[c](a); else { const r = c.startsWith('./') || find(c).f ? find(v.split(/\s+/)[0]) : {}; out = r.f ? run(r.d, r.f.n, a) : `${c}: command not found. Try "help".`; }
-    if (out) print(out);
-  };
-  $('line').onkeydown = e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); at = Math.max(0, Math.min(past.length, at + (e.key === 'ArrowUp' ? -1 : 1))); $('line').value = past[at] || ''; } };
 
   // ---------- keyboard
   const held = new Set(), KEY = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'u', w: 'u', ArrowDown: 'n', s: 'n' }, keyOf = e => KEY[e.key?.length === 1 ? e.key.toLowerCase() : e.key];
   addEventListener('keydown', e => {
     if (e.key === 'Escape' && !dlg.open && S.mode === 'play') {   // close the innermost thing first
-      if (!$('shell').hidden && (W || !open) && ($('shell').contains(e.target) || !open)) toggleShell(false); else if (open) { const o = open; closeFile(); focusFile(o); } else if (S.cwd && W) cd(null);
+      if (con.esc(e.target, open)) { /* console: it folded */ } else if (open) { const o = open; closeFile(); focusFile(o); } else if (S.cwd && W) cd(null);
       return;
     }
     if (e.key === 'Escape' && S.mode === 'pen' && !dlg.open) { e.preventDefault(); $('b-home').click(); return; }
@@ -570,7 +509,7 @@
     if (!dlg.open && (S.mode === 'play' || S.mode === 'run')) {
       S.t += dt; if (S.mode === 'play') stuck.t += dt; S.treatT = Math.max(0, S.treatT - dt);
       if (S.mode === 'play' && !S.relaxed && !S.treatT) {
-        S.door -= 100 / HOLD * dt * (open ? .5 : 1);
+        S.door -= 100 / HOLD * dt * Math.min(open ? .5 : 1, con.pace());   // console: slower while the player types
         const d = DOOR[S.doorSaid]; if (d && S.door < d[0] && queue.length < 2 && performance.now() - saidAt > 7000) { while (DOOR[S.doorSaid + 1] && S.door < DOOR[S.doorSaid + 1][0]) S.doorSaid++; say(['al', DOOR[S.doorSaid++][1]], ...(S.treats === 3 && !S.tip ? [['al', tip]] : [])); S.tip = true; }
         if ((thump += dt) > .6 + S.door / 18) { thump = 0; fx.thump(1 - S.door / 100); if (!calm) { const k = $('camera'); k.classList.remove('knock'); void k.offsetWidth; k.classList.add('knock'); } }
         if (S.door <= 0) lose();
@@ -587,6 +526,7 @@
     const wave = S.mode === 'play' && (stuck.t > 40 || stuck.bad > 1); if (wave !== waving) { waving = wave; $('b-hint').classList.toggle('wave', wave); }
     if (focusNext && !dlg.open) { const f = focusNext(); if (f === null || f === undefined) focusNext = null; else if (f !== false) { focusNext = null; f.focus({ preventScroll: true }); } }
     if (S.mode === 'film') intro.tick(dt);
+    con.tick(dt);   // console
     reach?.tick(dt);   // reach
     meter(); music(); if (S.mode !== 'hack') /* hack: it covers the picture */ W?.tick(dlg.open && ['run', 'pen'].includes(S.mode) ? 0 : dt);
   };
