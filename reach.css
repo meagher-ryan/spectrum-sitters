@@ -53,4 +53,19 @@
   [data-hud=float]:not([data-mode=pen]) #screen{--dir:5 19.6 5.6 18.4}
 }
 [data-hud=float][data-at=dir]:is([data-shell=on],:has(#file:not([hidden]))):not([data-mode=pen]):not([data-mode=run]):not([data-mode=title]) footer:has(#b-reach:not([hidden])) [data-who=salami] #face{width:7em!important;height:6em}
-[data-hud=float] #screen:has(#reach:not([hidden])){z-index:2}
+/* a small window has Unc Al's bubble on the left in a folder, so the pop-up goes to the right */
+@media(max-width:1120px){[data-hud=float][data-at=dir] #reach{justify-items:end}}
+
+/* ---------- the opening: the same monitor, with what Unc Al says and a Next button under the picture */
+#reach.opening .rec{top:21px}#reach.opening{pointer-events:auto}#reach.opening p{display:none}
+#reach.opening .tv{width:min(100cqw,(100cqh - 102px)*1.6 + 18px,max(560px,46cqw))}
+#reach .foot{position:relative;display:flex;gap:10px;align-items:center;min-height:86px;padding:8px 4px 8px 6px;font-size:16px;line-height:1.28}#reach .foot[hidden]{display:none}
+#reach .foot span{flex:1}
+#reach .foot::before{content:"Unc Al";position:absolute;left:8px;top:-22px;font:800 14px/1 var(--toy);color:#fff;border-radius:9px;padding:8px 10px 5px;background:#1f7a78;box-shadow:0 0 0 3px #2b1637;z-index:1}
+#reach .set button{position:static;inset:auto;border-radius:14px;font:800 16px/1 var(--toy);color:#2b1637;padding:4px 14px 0;min-height:46px;min-width:76px;background:#fff8e9;box-shadow:inset 0 -4px 0 #0000001f}#reach .set button.on{background:var(--yellow)}
+#reach .set button.away{position:absolute;left:84px;top:14px;min-width:64px;min-height:44px;background:#2b1637e6;color:#fff;box-shadow:inset 0 0 0 2px #ffffff40}#reach .set button[hidden]{display:none}
+@container (min-width:620px) and (min-height:420px){#reach .foot{font-size:20px}#reach .foot::before{font-size:16px;top:-25px}#reach .set button{font-size:19px;min-width:104px;min-height:52px}#reach.opening .tv{width:min(100cqw,(100cqh - 112px)*1.6 + 18px,max(560px,50cqw))}}
+/* the piece of the door panel he is talking about */
+.look{outline:4px solid #fff;outline-offset:1px;animation:look .7s ease-in-out infinite alternate;z-index:3}#cam :is(#b-treat,#b-reach).look:disabled{background:var(--yellow);color:var(--type);opacity:1}
+@keyframes look{to{outline-color:var(--yellow);transform:scale(1.035)}}@media(prefers-reduced-motion:reduce){.look{animation:none;outline-color:var(--yellow)}}
+#app:has(#reach.opening:not([hidden])) #speech{visibility:hidden}/* what he said before the trouble started is out of date */

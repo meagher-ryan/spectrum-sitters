@@ -387,8 +387,9 @@
     S.mode = 'intro'; app.dataset.mode = 'play'; W?.go(null, true); fx.down(); paint(); sync(); meter(); setTimeout(fx.laugh, 900);
     ask({ pic: ART.salami, title: 'Nuh-uh-uh!', html: '<div class="quote"><p>"You smashed my snacks, Sandyturds, so I smashed your daycare. The lights, the phones, all of it. I even took your colors."</p><p>"By the time you fix it, I\'ll be across the street with the keys to the daycare\'s crypto wallets. You\'ll never catch Josh Salami!"</p></div>', buttons: [['Get to work', begin, 'big']] });
   };
-  const begin = () => {
-    shut(); if (S.mode !== 'intro') return; S.mode = 'play'; unstick(); paint(); goal(mapGoal()); W?.enable(true); [0, .32, .64].forEach(at => { tone(740, .15, 'square', .06, at); tone(554, .15, 'square', .06, at + .16); }); print('Spectrum Sitters UNIX, 1993. Type "help" for a list of commands.', true); print('The Marr containment fence is down!', 'alert'); rawrT = -1e6; clearTimeout(rawrWait); rawrWait = setTimeout(rawr, 3500);
+  const begin = () => { shut(); if (S.mode !== 'intro') return; paint(); if (!reach?.opening(work)) work(); };   // reach: first Unc Al explains the door
+  const work = () => {
+    if (S.mode !== 'intro') return; S.mode = 'play'; unstick(); paint(); goal(mapGoal()); W?.enable(true); [0, .32, .64].forEach(at => { tone(740, .15, 'square', .06, at); tone(554, .15, 'square', .06, at + .16); }); print('Spectrum Sitters UNIX, 1993. Type "help" for a list of commands.', true); print('The Marr containment fence is down!', 'alert'); rawrT = -1e6; clearTimeout(rawrWait); rawrWait = setTimeout(rawr, 3500);
     say(['me', 'It\'s a UNIX system! I know this! ...Okay, I don\'t know this. I\'m more in the sand space.'], ['al', W ? 'Buildings are folders. Click one with a red light, and fix what\'s inside.' : 'Every folder is a building, Billybob. Type "ls" to see what\'s down, "cd" to go there, and "help" if you get lost.']);
     if (kb) focusNext = () => W?.label('snacks', null, true);
     if (!W) { toggleShell(true); print('No 3D on this device, so you get the terminal. Real UNIX people prefer it.', true); }

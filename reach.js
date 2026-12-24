@@ -271,20 +271,45 @@ window.makeReach = ({ box, button, ART, calm, tone, print, paint, state, busy, w
     if (S.reach.on && L.t >= land) { settle(S, L.early); if (text) print(S.relaxed ? 'One more box for the shelf.' : `The box is yours. Boxes of crackers: ${S.treats}`, true); }
     if (L.t >= total) close();
   };
+  // ---------- the opening: once per new game Unc Al shows how the door works, before it starts to slip
+  // Three short lines, and the player turns them. Every line lights up the piece of the real door panel it is about
+  const OPENING = window.STORY.opening, SHOW = ['meter', 'b-treat', 'b-reach'];
+  const foot = $('div', 'foot', set); foot.hidden = true; const next = $('button', 'on', foot), away = $('button', 'away', set, 'Skip'); next.type = away.type = 'button'; away.hidden = true;
+  let show = null;
+  const light = i => SHOW.forEach((id, k) => document.getElementById(id).classList.toggle('look', k === i));
+  const turn = i => { show.i = i; show.t = 0; show.heard = 0; line.textContent = OPENING[i]; next.textContent = i < OPENING.length - 1 ? 'Next' : 'Got it'; light(i); label = ''; if (i === 1) hear('yay'); };
+  const ended = fast => { if (!show) return; const done = show.done; show = null; label = ''; light(-1); quiet(false); cap.append(line); foot.hidden = away.hidden = true; tip.hidden = skip.hidden = false; close(fast); if (!fast) done(); };
+  // nothing behind it can be pressed meanwhile, except Home and Sound
+  const quiet = on => ['cam', 'talk', 'b-hint', 'b-shell'].forEach(id => { const e = document.getElementById(id); if (e) e.inert = on; });
+  const opening = done => {
+    if (words() || state().relaxed) return false;
+    try { film = film || window.makeReachFilm(ART); if (!film.el.parentNode) pic.append(film.el); } catch (e) { console.error(e); return false; }
+    clearTimeout(off); show = { S: state(), done, i: 0, t: 0, heard: 0, low: .25 }; foot.prepend(line); foot.hidden = away.hidden = false; tip.hidden = skip.hidden = true; tv.classList.remove('flip'); quiet(true); el.className = 'opening'; el.hidden = false; turn(0); play(0); next.focus({ preventScroll: true }); return true;
+  };
+  const play = dt => {
+    const L = show, s = SCENES[0]; L.t += dt; let t, low = .25;
+    if (L.i === 0) { t = calm ? s.calm[0] : .38 + .14 * Math.sin(L.t * 2.6); low = Math.min(.8, .25 + L.t * .16); if (!calm && L.t > 1.5 && !L.heard) { L.heard = 1; hear('creak'); } }      // he leans, and it slips
+    else if (L.i === 1) { t = calm ? s.calm[0] : .38 + .07 * Math.sin(L.t * 2); low = .12; }      // they stop for a bite
+    else { t = calm ? s.calm[Math.min(s.calm.length - 1, L.t / STILL | 0)] : Math.min(L.t + .4, s.secs); if (calm) low = .3; else while (s.hear[L.heard]?.[0] <= t) hear(s.hear[L.heard++][1]); }      // the reach itself
+    L.low += (low - L.low) * Math.min(1, dt * 5); film.draw(0, t, calm, L.low, L.i === 1);
+  };
+  next.addEventListener('click', () => { if (!show) return; tone(520, .07, 'triangle', .1, 0, 700); if (show.i < OPENING.length - 1) turn(show.i + 1); else ended(); }); away.addEventListener('click', () => ended());
+  addEventListener('keydown', e => { if (e.key === 'Escape' && show && !busy()) { e.preventDefault(); e.stopImmediatePropagation(); ended(); } }, true);
+
   const go = () => { if (start()) return; if (!calm) { button.classList.remove('no'); void button.offsetWidth; button.classList.add('no'); } };
   button.addEventListener('click', go); skip.addEventListener('click', () => { if (live && live.t > .45) finale(); });
   tv.addEventListener('pointerdown', e => e.stopPropagation()); tv.addEventListener('wheel', e => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
   addEventListener('keydown', e => { if (e.key === 'Escape' && live && !el.hidden && !busy()) { e.preventDefault(); e.stopImmediatePropagation(); finale(); } }, true);
 
   return {
-    get live() { return !!live; }, start, why: () => why(state()),
+    get live() { return !!live; }, start, opening, why: () => why(state()),
     tick(dt) {      // once per frame, in every mode
-      const S = state(), R = S.reach;
+      const S = state(), R = S.reach; if (show) { if (show.S !== S || S.mode !== 'intro') ended(true); else if (!busy()) play(dt); }
       if (live && (live.S !== S || S.mode !== 'play')) close(true);
       if (R.on && !live) settle(S);
       if (!busy()) { if (R.rest > 0 && !R.on && ['play', 'run'].includes(S.mode)) R.rest = Math.max(0, R.rest - dt); if (live) step(dt); }
       // the button
-      const wait = Math.ceil(R.rest), full = S.treats > 2 && !live && !S.relaxed, key = [S.mode, full, R.on, wait, S.treats, S.door < 40].join(); if (key === label) return; label = key;
+      const wait = Math.ceil(R.rest), full = S.treats > 2 && !live && !show && !S.relaxed, key = [S.mode, full, R.on, wait, S.treats, S.door < 40].join(); if (key === label) return; label = key;
       button.disabled = S.mode !== 'play'; button.setAttribute('aria-disabled', full || R.on || !!live || wait > 0); button.textContent = R.on ? 'Reaching...' : full ? 'Crackers full' : wait ? `Next box in ${wait}` : 'Reach for crackers';
       button.classList.toggle('full', full && !R.on); button.style.setProperty('--full', `${wait ? 100 - Math.min(1, wait / (R.full || 40)) * 100 : 100}%`); button.classList.toggle('urge', !R.on && !live && !wait && !S.relaxed && S.mode === 'play' && !S.treats && S.door < 40);
     },

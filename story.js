@@ -204,6 +204,7 @@ window.STORY = (() => {
       [20, 'One of them has me by the beard! Billybob! THE BEARD!'],
     ],
     treats: ['Crackers away! They\'re eating them off the floor. That buys us a moment.', 'They fell for it again. They\'re clever, but they\'re hungry.', 'That was the last box. Type faster, Billybob!'],
+    opening: ['The toddlers want in, and I\'m all that\'s holding this door. It keeps slipping.', 'Toss them some crackers, and they\'ll stop to eat. That buys us time.', 'If we run low, I can reach for more. The door slips a little while I do.'],   // reach
     reachTip: 'Well, the last one I can reach with my hands.',   // reach
     spare: 'I found one more box under the rug. Don\'t ask me how old it is.',
     ranks: [
