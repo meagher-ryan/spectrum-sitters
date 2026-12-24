@@ -8,19 +8,19 @@ window.STORY = (() => {
   const dirs = [
     {
       id: 'snacks', path: '/snacks', hue: 'red', sys: true, name: 'Snack vault', at: [-32, 0],
-      goal: 'The snack vault is out of disk space. Taller blocks are bigger files, so find the one hogging all the room and throw it away.',
+      goal: 'The snack vault is out of disk space. One of these files is hogging all the room. Find it and throw it away.',
       enter: ['al', 'The snack vault says it\'s full. It\'s a list of crackers, Billybob. In forty years, I have never seen a list get full.'],
       hints: ['The taller the block, the bigger the file. One of these is way too tall for what it says it is.', 'No raisin needs 48 gigabytes. Open one_raisin.txt and throw it away.'],
       fixed: ['al', 'Snacks are back! I may shed a single dignified tear.'],
       files: [
         { n: 'crackers.inv', kb: 14, m: OLD, o: 'uncal', t: 'Fish-shaped crackers in stock: 4,112\nCrackers still shaped like a fish: 3' },
-        { n: 'one_raisin.txt', kb: 48000000, m: NOW, o: 'jsalami', virus: true, t: 'raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin\n\n(continues for 48 gigabytes)' },
+        { n: 'picky_list.txt', kb: 27, m: OLD, o: 'uncal', t: 'Mon: only eats beige\nTue: only eats circles\nWed: eats anything, if it was on the floor first' },
         { n: 'apples.inv', kb: 9, m: OLD, o: 'uncal', t: 'Status: brown.\nSliced: nine seconds ago.' },
         { n: 'cheese.cfg', kb: 31, m: OLD, o: 'uncal', t: 'string = true\npeel = true\nbite_straight_through = false   # we are not animals' },
         { n: 'juice.inv', kb: 22, m: OLD, o: 'uncal', t: 'Apple: 40 boxes\nGrape: 38 boxes\nMystery: 1 box\n\nDo not open the mystery box.' },
         { n: 'crumbs.log', kb: 120, m: OLD, o: 'uncal', t: '09:14 crumbs\n09:15 crumbs\n09:16 crumbs\n09:17 a whole waffle, under the rug\n09:18 crumbs' },
         { n: 'sippy_cups.inv', kb: 18, m: OLD, o: 'uncal', t: 'Cups: 30\nLids: 30\nLids that fit those cups: 4' },
-        { n: 'picky_list.txt', kb: 27, m: OLD, o: 'uncal', t: 'Mon: only eats beige\nTue: only eats circles\nWed: eats anything, if it was on the floor first' },
+        { n: 'one_raisin.txt', kb: 48000000, m: NOW, o: 'jsalami', virus: true, t: 'raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin raisin\n\n(continues for 48 gigabytes)' },
         { n: 'vault.sh', kb: 40, m: OLD, o: 'uncal', t: '#!/bin/sh\n# Opens the snack vault.\n# ERROR: No space left on device.\n# Something in this folder is enormous.', ok: '#!/bin/sh\n# Opens the snack vault.\n# Status: open. Crackers for everyone.', run: 'vault.sh: No space left on device. Something in here is enormous.' },
       ],
     },
@@ -60,7 +60,11 @@ window.STORY = (() => {
       thints: ['Type "kill salami.exe" five times.'],
       enter: ['me', 'There\'s a sausage in my sandbox environment. It has a FACE.'],
       hints: ['Click the sausage itself, or the block it is standing on.', 'It hops away every time you hit it. Wait for it to land, then click it again.'],
-      fixed: ['me', 'The sausage is gone, the gate is shut and the fence is back up. Marr is furious.'],
+      fixed: ['me', 'Marr is in, the gate is shut and the fence is back up. He\'s furious.'],
+      // out: the sausage is gone, but Marr still has to be caught (pen.js)
+      outGoal: 'salami.exe is gone, but Marr is still on the loose. Click gate.lock to go and get him.',
+      outTgoal: 'salami.exe is gone, but Marr is still on the loose. Type "toss snacks" to lead him back to his pen.',
+      outHints: ['The sausage is gone. Open gate.lock when you\'re ready to catch Marr.'], outThints: ['Type "toss snacks" until Marr is back in his pen, then "flip red", and keep going in rainbow order.'],
       files: [
         { n: 'slide.cfg', kb: 20, m: OLD, o: 'uncal', t: 'direction = down\nactual_direction = up, somehow, always' },
         { n: 'swings.cfg', kb: 44, m: OLD, o: 'uncal', t: 'higher = true\nhigher = true\nhigher = true' },
@@ -96,7 +100,7 @@ window.STORY = (() => {
       hints: ['There\'s something about the phone password in tickets.txt.'],
       files: [
         { n: 'resume.txt', kb: 11, m: OLD, o: 'bsandyturds', t: 'BILLYBOB SANDYTURDS\nFounder. Visionary. Sandbox attendant.\n\nExperience: 11 years in sandbox environments\nSkills: raking at scale, sifting, finding what they buried\nComputers: have seen one' },
-        { n: 'tickets.txt', kb: 38, m: NOW, o: 'bsandyturds', clue: 1, t: 'IT TICKET #1\nFrom: B. Sandyturds\n"May I please have the phone password?"\n\nReply from J. Salami:\n"No. It starts with {L}, and that\'s all you\'re getting."' },
+        { n: 'tickets.txt', kb: 38, m: NOW, o: 'bsandyturds', clue: 1, t: 'IT TICKET #1\n"May I please have the phone password?"\n\nReply from J. Salami:\n"No. It starts with {L}, and that\'s all you\'re getting."' },
         { n: 'sandlog.txt', kb: 64, m: OLD, o: 'bsandyturds', t: 'Found today:\n- 3 spoons\n- 1 remote control\n- a very calm toad (it was in my beard)\n- somebody\'s car keys (returned, sandy)\n\nSmashed today:\n- Josh\'s snacks (on purpose)' },
         { n: 'family_name.txt', kb: 15, m: OLD, o: 'bsandyturds', t: 'Q: Is it pronounced "Sandy-turds"?\nA: Yes.\nQ: Is there another way to pronounce it?\nA: We have looked into it. No.' },
         { n: 'promotion.txt', kb: 13, m: NOW, o: 'uncal', t: 'Billybob,\n\nYour resume says you have eleven years in sandbox environments. Impressive! You are now Head of IT.\n\nYour uncle in spirit,\nUnc Al' },
@@ -109,7 +113,7 @@ window.STORY = (() => {
       enter: ['me', 'It smells like a deli in here. How does a folder smell?'],
       hints: ['There\'s something about the phone password in diary.txt.'],
       files: [
-        { n: 'diary.txt', kb: 48, m: NOW, o: 'jsalami', clue: 0, t: 'Dear diary,\n\nBillybob looked me in the eye and smashed my snacks. On PURPOSE.\n\nSo now nobody gets phones. They\'ll all guess that my password is "salami". Fools! It\'s a DIFFERENT lunch meat.\n\n{T}' },
+        { n: 'diary.txt', kb: 48, m: NOW, o: 'jsalami', clue: 0, t: 'Dear diary,\nThey\'ll all guess that my password is "salami". Fools! It\'s a DIFFERENT lunch meat.\n{T}\n\nBillybob looked me in the eye and smashed my snacks. On PURPOSE. So now nobody gets phones.' },
         { n: 'evil_plan.txt', kb: 57, m: NOW, o: 'jsalami', t: '1. Avenge the snacks\n2. Break everything at nap time\n3. Hide the keys to the daycare\'s crypto wallets in a hollow tub of diaper cream\n4. Sell them to Tiny Geniuses, across the street\n5. Learn which way the parking lot is' },
         { n: 'complaint.txt', kb: 29, m: OLD, o: 'jsalami', t: 'I run this ENTIRE daycare with six thousand lines of code, and I get paid in graham crackers.\n\nThey\'re not even the cinnamon ones.' },
         { n: 'code_review.txt', kb: 8, m: OLD, o: 'jsalami', t: 'Reviewed by: Josh Salami\nApproved by: Josh Salami\nComments: "Wow. Great work, Josh Salami."' },
@@ -133,13 +137,13 @@ window.STORY = (() => {
     },
     {
       id: 'doors', path: '/doors', hue: 'violet', sys: true, name: 'Door locks', at: [0, -760],
-      goal: 'You made it! Now lock the doors, and read the file names carefully.',
+      goal: 'You made it! Lock all three doors, and read the file names carefully.',
       enter: ['me', 'Three scripts, and only one of them locks the doors. Move slow and break nothing, Billybob.'],
       hints: ['Lock. L, O, C, K.'],
       fixed: ['al', 'CLICK. Forty years in child care, and that\'s the best sound I\'ve ever heard.'],
       files: [
         { n: 'unlock_doors.sh', kb: 40, m: NOW, o: 'jsalami', act: 'unlock', g: [0, 1], t: 'Opens every door in the building.' },
-        { n: 'lock_doors.sh', kb: 40, m: OLD, o: 'uncal', act: 'lock', g: [1, 1], t: 'Locks every door in the building.' },
+        { n: 'lock_doors.sh', kb: 40, m: OLD, o: 'uncal', act: 'lock', g: [1, 1], t: 'Locks one door each time you run it.\nDoors: 3' },
         { n: 'lick_doors.sh', kb: 40, m: NOW, o: 'jsalami', act: 'lick', g: [2, 1], t: 'Why is this a script?' },
       ],
     },
@@ -166,14 +170,31 @@ window.STORY = (() => {
       { words: ['bologna', 'baloney'], tease: 'Hint for me: nobody can spell it, but everybody thinks they can.' },
       { words: ['pastrami'], tease: 'Hint for me: it goes on rye, but it deserves better than rye.' },
       { words: ['liverwurst'], tease: 'Hint for me: nobody has ever traded for it at lunch. Not once.' },
+      { words: ['pepperoni'], tease: 'Hint for me: it already has a job on pizza. This is its second job.' },
+      { words: ['mortadella'], tease: 'Hint for me: it wears polka dots. Fancy, fancy polka dots.' },
+      { words: ['prosciutto'], tease: 'Hint for me: sliced so thin you can read this through it.' },
+      { words: ['capicola', 'capocollo', 'gabagool'], tease: 'Hint for me: my uncle says it differently, and a lot louder.' },
+      { words: ['turkey'], tease: 'Hint for me: gobble gobble. Wait, that\'s too easy. Erase that.' },
     ],
     // Salami pops up after each repair
-    gloats: [
-      'Fine, keep that one. You still owe me snacks.',
-      'Lucky guess, beanie person.',
-      'Those snacks had SEVEN LAYERS, Sandyturds! They had a little FLAG!',
-      'Stop fixing things! That\'s so rude!',
-      'You\'ll never reach the doors. I put salami in the way. So much salami.',
+    gloats: {
+      snacks: 'That was my BEST raisin!',
+      naptime: 'I needed those lights to count my snacks! I have ZERO snacks!',
+      phones: 'You read my DIARY? That was between me and the diary!',
+      lucky: 'Lucky guess, beanie person.',
+      playground: 'Stop fixing things! That\'s so rude!',
+      bubbles: 'You copied my song! I\'m telling a lawyer! I\'m telling a MOM!',
+      last: 'You\'ll never reach the doors. I put salami in the way. So much salami.',
+    },
+    yelps: ['Hey!', 'Ow! My casing!', 'I\'m telling Josh!', 'JOSH!', 'NOOO! That sausage was my INTERN!'],
+    fly: ['Those snacks had SEVEN LAYERS, Sandyturds! They had a little FLAG!', 'You STILL owe me snacks!', 'I\'m almost out! Which way is the parking lot?'],
+    ouch: ['Ow! Peppercorns!', 'Right in the deli!', 'Who stacks meat like this?', 'I smell like a sandwich now.', 'My beanie is full of mustard.'],
+    tip: 'Toss the toddlers some crackers, Billybob. That\'ll buy us a moment.',
+    pops: [
+      ['al', 'My juice is rippling. Billybob, WHY is my juice rippling?'],
+      ['me', 'Nobody move! Marr can only see you if you have snacks.'],
+      ['al', 'Marr has been testing the fence for weak spots. With a spoon.'],
+      ['al', 'Marr ate the field trip forms. We live here now.'],
     ],
     wrong: ['Nuh-uh-uh!', 'Nope! Nope! Nope!', 'Not even close to lunch!', 'You didn\'t say the magic word!'],
     door: [
@@ -183,6 +204,7 @@ window.STORY = (() => {
       [20, 'One of them has me by the beard! Billybob! THE BEARD!'],
     ],
     treats: ['Crackers away! They\'re eating them off the floor. That buys us a moment.', 'They fell for it again. They\'re clever, but they\'re hungry.', 'That was the last box. Type faster, Billybob!'],
+    reachTip: 'Well, the last one I can reach with my hands.',   // reach
     spare: 'I found one more box under the rug. Don\'t ask me how old it is.',
     ranks: [
       [0, 'Chief Information Sandyturds'],

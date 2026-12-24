@@ -1,7 +1,7 @@
 // The 3D toy-block file system. Knows how to draw and move things; game.js decides what they mean.
 // makeWorld returns null when 3D is unavailable, and the game then runs in the terminal alone.
 
-window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, calm }) => {
+window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, calm }) => {
   const T = window.THREE;
   if (!T) return null;
   let R;
@@ -143,18 +143,18 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, calm }) 
     const lm = new T.Group(); lm.position.set(0, SLAB, -10.5); g.add(lm); landmark[d.id](lm, m);
     lm.traverse(o => { if (o.isMesh) { o.userData.dir = d.id; dirHit.push(o); } });
     const el = document.createElement('button');
-    el.className = 'dir'; el.style.setProperty('--c', HUE[d.hue]); el.textContent = d.name; el.onclick = e => { if (!e.detail || moved <= 8) onDir(d.id); }; labels.append(el);
+    el.className = 'dir'; el.style.setProperty('--c', HUE[d.hue]); el.textContent = d.name; el.onclick = e => { if (!e.detail || moved <= 12) onDir(d.id); }; labels.append(el);
     const files = {};
     d.files.forEach((f, i) => {
       const [c, r] = f.g || [i % 3, i / 3 | 0], h = f.act === 'lamp' ? 2.6 : f.act === 'pad' ? 1.8 : clamp(.5 + 1.12 * Math.log10(f.kb + 1), 1.2, 9.2);
       const col = f.tint ? new T.Color(f.tint) : i % 2 ? new T.Color('#f2d3a0') : hue.clone().lerp(new T.Color('#ffffff'), .42);
-      const mt = m(col), o = put(slab(3.1, h, 3.1, .45), mt, (c - 1) * GAP, SLAB, (r - 1) * GAP + 2.4, g);
+      const mt = f.act === 'pad' ? mat(col, sat(1)) : m(col), o = put(slab(3.1, h, 3.1, .45), mt, (c - 1) * GAP, SLAB, (r - 1) * GAP + 2.4, g);
       mt.emissive = new T.Color(f.tint || '#ffb52e'); mt.emissiveIntensity = 0;
       o.userData.dir = d.id; o.userData.file = f.n; fileHit.push(o);
-      const b = document.createElement('button'); b.className = 'f'; b.onclick = e => { if (e.detail && moved > 8) return; const h = e.detail ? pick(e) : null; if (h?.mole) onFile(h.dir, h.file, true); else onFile(d.id, f.n); };
+      const b = document.createElement('button'); b.className = 'f'; b.onclick = e => { if (e.detail && (moved > 12 || quick)) return; const h = e.detail ? pick(e) : null; if (h?.mole) onFile(h.dir, h.file, true); else onFile(d.id, f.n); };
       f.n.split(/(?<=[_.])|(?<=voice|switch|sand)(?=mail|board|box)/).forEach((part, k) => { if (k) b.append(document.createElement('wbr')); b.append(part); });
       labels.append(b);
-      files[f.n] = { o, h, el: b, sy: 1, toy: 1, glow: 0, toGlow: 0, pulse: 0, col: c, row: r };
+      files[f.n] = { o, h, tx: o.position.x, slide: 1, el: b, sy: 1, toy: 1, glow: 0, toGlow: 0, pulse: 0, col: c, row: r };
     });
     D[d.id] = { d, g, el, files, sat: s };
   });
@@ -187,9 +187,10 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, calm }) 
     if (flat.matches) { const dist = 21, wide = 2 * dist * Math.tan(cam.fov * Math.PI / 360) * aspect; return { x: x - SIDE / 2 / W * wide, y: 2.6, z: z + 2, dist, yaw: 0, pitch: .72 }; }
     return { x, y: aspect < 1 ? 2.6 : 3.5, z: z + (aspect < 1 ? 2.4 : 1), dist: clamp(fit(17) + 4, 25, 52), yaw: 0, pitch: aspect < 1 ? .74 : .62 };
   };
+  const been = new Set();   // the second trip anywhere is quicker, and so is every trip back
   const go = (id, instant) => {
     where = id; idle = false; from = { ...cur }; goal = viewOf(id); flyT = instant || calm ? 1 : 0;
-    flyDur = clamp(Math.hypot(goal.x - cur.x, goal.z - cur.z) / 60 + .7, .9, 1.7);
+    flyDur = clamp(Math.hypot(goal.x - cur.x, goal.z - cur.z) / 60 + .7, .9, 1.7) * (id && !been.has(id) ? .85 : .6); been.add(id);
     if (flyT === 1) Object.assign(cur, goal);
   };
   const place = () => {
@@ -214,7 +215,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, calm }) 
 
   // ---- pointer: drag to look around, wheel or pinch to zoom, click to open
   const ray = new T.Raycaster(), P = new T.Vector2();
-  let down = null, moved = 0, openAt = 0;
+  let down = null, moved = 0, openAt = 0, start = [0, 0], quick = false;
   const mine = e => e.target === canvas || labels.contains(e.target);
   const aimAt = e => { const r = canvas.getBoundingClientRect(); run.aim = ((e.clientX - r.left) / r.width * 2 - 1) * 13; };
   const pick = e => {
@@ -248,23 +249,32 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, calm }) 
   box.addEventListener('pointerdown', e => {
     if (!mine(e)) return;
     if (e.pointerType === 'touch') { if (e.isPrimary) fingers.clear(); fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 2 && !run) { pinch = span(); moved = 99; return; } if (fingers.size > 2) return; }
-    down = [e.clientX, e.clientY]; moved = 0; if (e.target === canvas) hold(e); if (run) aimAt(e); });
+    down = start = [e.clientX, e.clientY]; moved = 0; quick = false; if (e.target === canvas) hold(e);
+    if (!run && enabled && flyT >= .95 && (where === 'playground' || where === 'bubbles') && D[where].sat.to < 1) {   // moving targets count when the finger lands, not when it lifts
+      const h = pick(e), b = e.target !== canvas && Object.keys(D[where].files).find(n => D[where].files[n].el === e.target), n = h?.mole ? h.file : b || h?.file;
+      if (n && (where === 'bubbles' || h?.mole || n === hop.file)) { quick = true; down = null; onFile(where, n, !!h?.mole); return; }
+    } if (run && e.pointerType === 'mouse') aimAt(e); });
   box.addEventListener('pointermove', e => {
     if (!mine(e)) return;
     if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.clientX, e.clientY]);
     if (pinch) { if (fingers.size === 2) pinchTo(); return; }
-    if (run) { if (down || e.pointerType === 'mouse') aimAt(e); return; }
+    if (run) { if (e.pointerType === 'mouse') aimAt(e); return; }
     if (down) {
-      const dx = e.clientX - down[0], dy = e.clientY - down[1]; moved += Math.abs(dx) + Math.abs(dy); down = [e.clientX, e.clientY];
-      if (moved > 8 && e.target !== canvas) hold(e);
-      if (moved > 8 && flyT >= 1 && !film) { cur.yaw = clamp(cur.yaw - dx * .005, -1.1, 1.1); cur.pitch = clamp(cur.pitch + dy * .004, .14, 1.35); }
+      const dx = e.clientX - down[0], dy = e.clientY - down[1]; moved = Math.max(moved, Math.hypot(e.clientX - start[0], e.clientY - start[1])); down = [e.clientX, e.clientY];
+      if (moved > 12 && e.target !== canvas) hold(e);
+      if (moved > 12 && flyT >= 1 && !film) { cur.yaw = clamp(cur.yaw - dx * .005, -1.1, 1.1); cur.pitch = clamp(cur.pitch + dy * .004, .14, 1.35); }
     } else canvas.classList.toggle('hot', !!pick(e));
   });
   // A second click of a double-click lands while the camera is still flying: it must not press anything
-  box.addEventListener('pointerup', e => { if (lift(e)) return; const tap = down && moved <= 8 && e.target === canvas; down = null; if (run || !tap || !enabled || performance.now() - openAt < 350) return; const h = pick(e); if (!h) return; if (h.marr) { if (marr.spook()) onMarr?.(); } else if (h.file) { if (flyT >= .75) onFile(h.dir, h.file, h.mole); } else if (h.dir !== where) onDir(h.dir); });
+  box.addEventListener('pointerup', e => { if (lift(e)) return; const tap = down && moved <= 12 && e.target === canvas; down = null; if (run || !tap || !enabled || performance.now() - openAt < 350) return; const h = pick(e); if (!h) return; if (h.marr) { if (marr.spook()) onMarr?.(); } else if (h.file) { if (flyT >= .95) onFile(h.dir, h.file, h.mole); } else if (h.dir !== where) onDir(h.dir); });
   box.addEventListener('pointercancel', e => { lift(e); down = null; });
   box.addEventListener('wheel', e => { if (!mine(e)) return; e.preventDefault(); if (!run && !film && flyT >= 1) zoom(1 + clamp(e.deltaY, -60, 60) * (e.ctrlKey ? .01 : .002)); }, { passive: false });
   let enabled = false;
+  // The flight listens to the whole window, so a thumb can rest anywhere. It steers by how far the thumb slides, not by where it is.
+  let grip = null;
+  addEventListener('pointerdown', e => { if (run && e.pointerType !== 'mouse' && !e.target.closest('button')) grip = [e.pointerId, e.clientX]; }, true);
+  addEventListener('pointermove', e => { if (!run || e.pointerType === 'mouse') return; if (!grip) grip = [e.pointerId, e.clientX]; if (grip[0] !== e.pointerId) return; run.aim = clamp(run.aim + (e.clientX - grip[1]) / Math.min(W, 420) * 35, -12, 12); grip[1] = e.clientX; }, true);
+  ['pointerup', 'pointercancel'].forEach(n => addEventListener(n, e => { if (grip?.[0] === e.pointerId) grip = null; }, true));
 
   // ---- the salami run
   let run = null, film = null;
@@ -280,34 +290,37 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, calm }) 
     const skin = [mat('#a92f41', own), mat('#c9505c', own), mat('#8a2433', own)], end = mat('#e58a93', own), fat = mat('#f8dcd3', own), box = mat('#7b46c9', own), white = mat('#ffffff', own);
     let open = 2, n = 0;
     for (let z = RUN0 - 34; z > RUN1 + 50; z -= 23, n++) {
-      open = clamp(open + [1, -1, 1, 1, -1, -1, 0, -1, 1, 1, -1, 1][(n * 5 + (Math.random() * 3 | 0)) % 12], 0, 4);
+      const cans = []; open = clamp(open + [1, -1, 1, 1, -1, -1, 0, -1, 1, 1, -1, 1][(n * 5 + (Math.random() * 3 | 0)) % 12], 0, 4);
       const lanes = [0, 1, 2, 3, 4].filter(l => l !== open && (n > 2 || Math.random() < .5) && Math.random() < .5 + n * .018);
       lanes.forEach(l => {
-        const h = 3.6 + Math.random() * 3.8, x = (l - 2) * 5; tube(2, 2, h, skin[(l + n) % 3], x, h / 2, z, g); tube(1.7, 1.7, .3, end, x, h + .1, z, g);
-        [[.6, .5], [-.7, .2], [.1, -.8]].forEach(([a, b]) => tube(.28, .28, .1, fat, x + a, h + .3, z + b, g, 10));
+        const h = 3.6 + Math.random() * 3.8, x = (l - 2) * 5, k = new T.Group(); k.position.set(x, 0, z); g.add(k); cans.push({ k, l }); tube(2, 2, h, skin[(l + n) % 3], 0, h / 2, 0, k); tube(1.7, 1.7, .3, end, 0, h + .1, 0, k);
+        [[.6, .5], [-.7, .2], [.1, -.8]].forEach(([a, b]) => tube(.28, .28, .1, fat, a, h + .3, b, k, 10));
       });
-      const row = { z, lanes, done: false };
+      const row = { z, lanes, cans, near: 99, done: false };
       if (n % 3 === 1) { const j = new T.Group(); put(slab(1.7, 2.5, 1.2, .2), box, 0, 0, 0, j); put(slab(1.75, .9, 1.25, .2), white, 0, .8, 0, j); j.position.set((open - 2) * 5, 2.6, z); g.add(j); row.juice = j; row.jl = open; }
       rows.push(row);
     }
     scene.add(g); plane.visible = true;
-    run = { g, rows, x: 0, aim: 0, z: -76, v: 0, key: 0, hurt: 0, shake: 0, cb, end: RUN1 + 6 };
+    run = { g, rows, x: 0, aim: 0, z: -76, v: 0, key: 0, hurt: 0, shake: 0, cb, roll: 0, spin: 1, tilt: 0, loose: [], end: RUN1 + 6 }; grip = null;
     down = null; where = 'doors'; canvas.style.cursor = 'none';
   };
   const stopRun = () => { if (!run) return; scene.remove(run.g); run.g.traverse(o => o.geometry?.dispose()); run = null; where = null; plane.visible = false; canvas.style.cursor = ''; };
   const tickRun = dt => {
-    const r = run, top = calm ? 19 : 29;
+    const r = run, top = calm ? 19 : 26 + 12 * clamp((r.z + 76) / (r.end + 76), 0, 1);
+    for (const c of r.loose) { c.v[1] -= 60 * dt; ['x', 'y', 'z'].forEach((q, i) => { c.k.position[q] += c.v[i] * dt; }); c.k.rotation.z -= c.v[0] * .5 * dt; c.k.rotation.x -= 7 * dt; }
+    r.roll = Math.max(0, r.roll - dt * 2.6);
     r.v = lerp(r.v, top, dt * 1.2); r.z -= r.v * dt;
     if (r.key) r.aim = clamp(r.aim + r.key * 24 * dt, -12, 12);
     r.x += clamp(clamp(r.aim, -12, 12) - r.x, -26 * dt, 26 * dt); r.hurt = Math.max(0, r.hurt - dt); r.shake = Math.max(0, r.shake - dt * 2);
     const bank = clamp((r.aim - r.x) * .12, -.6, .6);
-    plane.position.set(r.x, 4 + (calm ? 0 : Math.sin(r.z * .08) * .3), r.z); plane.rotation.z = calm ? 0 : lerp(plane.rotation.z, -bank, .2);
+    plane.position.set(r.x, 4 + (calm ? 0 : Math.sin(r.z * .08) * .3), r.z); r.tilt = lerp(r.tilt, -bank, .2); plane.rotation.z = calm ? 0 : r.tilt + r.spin * ease(r.roll) * Math.PI * 2;
     plane.children[0].visible = calm || !(r.hurt > 0 && (r.hurt * 12 | 0) % 2);
     for (const w of r.rows) {
       if (w.done) continue;
       if (w.juice) { w.juice.rotation.y += dt * 2; if (Math.abs(w.z - r.z) < 2 && Math.abs((w.jl - 2) * 5 - r.x) < 2.4) { w.juice.visible = false; w.juice = null; r.cb.juice(); if (!run) return; } }
-      if (r.z < w.z + 2.4 && r.z > w.z - 2.4 && !r.hurt && w.lanes.some(l => Math.abs((l - 2) * 5 - r.x) < 2.7)) { r.hurt = 1.2; r.shake = calm ? 0 : 1; r.v *= .45; r.cb.hit(); if (!run) return; }
-      if (r.z < w.z - 3) w.done = true;
+      if (Math.abs(r.z - w.z) < 2.4) w.lanes.forEach(l => { const d = (l - 2) * 5 - r.x; if (Math.abs(d) < w.near) { w.near = Math.abs(d); w.side = Math.sign(d) || 1; } });
+      if (r.z < w.z + 2.4 && r.z > w.z - 2.4 && !r.hurt && w.lanes.some(l => Math.abs((l - 2) * 5 - r.x) < 2.7)) { r.hurt = 1.2; r.shake = calm ? 0 : 1; r.v *= .45; w.bump = true; if (!calm) { const c = w.cans.reduce((a, b) => Math.abs((a.l - 2) * 5 - r.x) < Math.abs((b.l - 2) * 5 - r.x) ? a : b); c.v = [((c.l - 2) * 5 >= r.x ? 1 : -1) * 16, 24, -34]; r.loose.push(c); } r.cb.hit(); if (!run) return; }
+      if (r.z < w.z - 3) { w.done = true; if (!w.bump && !r.hurt && w.near < 3.7) { r.roll = 1; r.spin = w.side; r.cb.near(); if (!run) return; } }
     }
     const s = r.shake * Math.sin(r.z * 9) * .5, back = aspect < 1 ? 19 : 15;
     cam.position.set(r.x * .55 + s, 9.5 + s, r.z + back); cam.lookAt(r.x * .7, 4.5, r.z - 16);
@@ -332,26 +345,39 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, calm }) 
   // Neighbouring labels share a row, so each one gets the space between two columns and no more
   const a3 = new T.Vector3(), b3 = new T.Vector3();
   const roomFor = id => {
-    const { d, files } = D[id], ps = Object.values(files).map(f => f.o.position), z = d.at[1] + Math.min(...ps.map(p => p.z)) + 1.6, xs = [...new Set(ps.map(p => Math.round(p.x * 10) / 10))].sort((a, b) => a - b);
+    const { d, files } = D[id], fs = Object.values(files), z = d.at[1] + Math.min(...fs.map(f => f.o.position.z)) + 1.6, xs = [...new Set(fs.map(f => Math.round(f.tx * 10) / 10))].sort((a, b) => a - b);
     const gap = Math.min(...xs.slice(1).map((x, i) => x - xs[i])); if (!isFinite(gap)) return 112;
     a3.set(d.at[0], SLAB, z).project(cam); b3.set(d.at[0] + gap, SLAB, z).project(cam);
     return Math.round(clamp((b3.x - a3.x) * W / 2 - 4, 58, 112));
   };
+  // A giant block (hello, raisin) hides the names of the files right behind it. Otherwise tapping the giant would open those instead.
+  const behind = (files, f, d) => {
+    const c = cam.position, ax = d.at[0] + f.o.position.x, ay = SLAB + .2, az = d.at[1] + f.o.position.z + 1.6;
+    for (const n in files) {
+      const g = files[n]; if (g === f || !(g.toy > 0) || g.h * g.sy < f.h + 5 || g.o.position.z <= f.o.position.z) continue;
+      const gx = d.at[0] + g.o.position.x, gz = d.at[1] + g.o.position.z;
+      for (const e of [1.8, 0, -1.8]) { const t = (gz + e - c.z) / (az - c.z), y = c.y + (ay - c.y) * t; if (t > 0 && t < 1 && Math.abs(c.x + (ax - c.x) * t - gx) < 2.2 && y < SLAB + g.h * g.sy - .6) return true; }
+    }
+    return false;
+  };
   const tickLabels = () => {
-    const flying = flyT < .75 || !!film;
+    const flying = flyT < .95 || !!film;
     for (const id in D) {
       const { d, el, files } = D[id], here = where === id && !run, room = here && !flying ? roomFor(id) : 0, busy = here && mole.visible && hop.dir === id;
       const map = !where && !run && !flying;
       el.style.display = map ? '' : 'none';
       if (map) { if (id === 'doors') pin(el, 0, H < 440 ? 6 : 15, -104); else pin(el, d.at[0], 0, d.at[1] + 10.5, true, true); }
-      for (const n in files) { const f = files[n], show = here && !flying && f.toy > 0; f.el.style.display = show ? '' : 'none'; if (show && f.room !== room) { f.room = room; f.el.style.maxWidth = room + 'px'; f.el.style.fontSize = room < 88 ? '12px' : ''; f.el.style.paddingInline = room < 88 ? '3px' : ''; f.el.style.letterSpacing = room < 74 ? '-.35px' : ''; } if (show && f.busy !== busy) { f.busy = busy; f.el.style.opacity = busy ? .55 : ''; } if (show) pin(f.el, d.at[0] + f.o.position.x, SLAB + .2, d.at[1] + f.o.position.z + 1.6, true); }
+      for (const n in files) { const f = files[n], show = here && !flying && f.toy > 0 && !behind(files, f, d); f.el.style.display = show ? '' : 'none'; if (show && f.room !== room) { f.room = room; f.el.style.maxWidth = room + 'px'; f.el.style.fontSize = room < 88 ? '12px' : ''; f.el.style.paddingInline = room < 88 ? '3px' : ''; f.el.style.letterSpacing = room < 74 ? '-.35px' : ''; } if (show && f.busy !== busy) { f.busy = busy; f.el.style.opacity = busy ? .55 : ''; } if (show) pin(f.el, d.at[0] + f.o.position.x, SLAB + .2, d.at[1] + f.o.position.z + 1.6, true, true); }
     }
   };
 
   const skyOn = ['#2f9fe6', '#d6f1fb'].map(c => new T.Color(c)), skyOff = ['#5b5f7d', '#b3b5c8'].map(c => new T.Color(c)), mix = new T.Color();
   let marrIn = null, lastSky = -1, lastHz = -1, sky = ['#2f9fe6', '#d6f1fb'], time = 0;
+  const owed = [];   // arches to light when the player gets back to the map and can see them
   const tick = dt => {
     time += dt;
+    if (owed.length && !where && !run && !film && flyT >= .8) { const id = owed.shift(), a = arches[id]; a.userData.sat.to = 1; a.userData.flash = 1; onArch?.(id); }
+    for (const id in arches) { const a = arches[id], u = a.userData; if (u.flash > 0) { u.flash = Math.max(0, u.flash - dt * 1.1); a.material.emissiveIntensity = .22 + u.flash * .8; const k = calm ? 1 : 1 + Math.sin(u.flash * Math.PI) * .05; a.scale.set(k, k, 1); } }
     for (const s of sats) if (s.value !== s.to) s.value = Math.abs(s.to - s.value) < .004 ? s.to : lerp(s.value, s.to, Math.min(1, dt * 2.6));
     if (Math.abs(world.value - lastSky) > .002) {
       lastSky = world.value; const k = clamp((world.value - world.off) / (1 - world.off), 0, 1);
@@ -371,22 +397,24 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, calm }) 
     }
     for (const id in D) for (const n in D[id].files) {
       const f = D[id].files[n];
+      if (f.slide < 1) { f.slide = Math.min(1, f.slide + dt / .42); f.o.position.x = lerp(f.fx, f.tx, ease(f.slide)); f.o.position.y = SLAB + Math.sin(f.slide * Math.PI) * f.up; }
       if (f.sy !== f.toy || f.pulse > 0 || f.glow !== f.toGlow) {
         f.sy = Math.abs(f.sy - f.toy) < .01 ? f.toy : lerp(f.sy, f.toy, Math.min(1, dt * 11)); f.pulse = Math.max(0, f.pulse - dt * 2.8);
         f.glow = Math.abs(f.glow - f.toGlow) < .01 ? f.toGlow : lerp(f.glow, f.toGlow, Math.min(1, dt * 11));
         f.o.scale.set(1 + f.pulse * .14, Math.max(.001, f.sy * (1 + f.pulse * .5)), 1 + f.pulse * .14); f.o.visible = f.sy > .01; f.o.material.emissiveIntensity = Math.max(f.glow, f.pulse * .8);
       }
     }
-    if (mole.visible) {
+    if (hop.bye) { hop.bye[1] -= 40 * dt; ['x', 'y', 'z'].forEach((k, i) => { mole.position[k] += hop.bye[i] * dt; }); mole.rotation.z -= 13 * dt; if (mole.position.y < -6) { hop.bye = null; mole.visible = false; mole.rotation.z = 0; } }
+    else if (mole.visible) {
       hop.t = Math.min(1, hop.t + dt * 3.4); mole.position.lerpVectors(hop.from, hop.to, hop.t); mole.position.y += Math.sin(hop.t * Math.PI) * 3.4;
-      const q = calm ? 1 : 1 + Math.sin(time * 9) * .05; mole.scale.set(1 / q, q, 1 / q);
+      hop.ouch = Math.max(0, (hop.ouch || 0) - dt * 3.2); const q = calm ? 1 : (1 + Math.sin(time * 9) * .05) * (1 - hop.ouch * .5); mole.scale.set(1 / q, q, 1 / q);
     }
     if (!calm) {
       cars.forEach(c => { c.at = (c.at + dt * .016) % 1; const p = c.at * 4, i = p | 0, a = loop[i], b = loop[(i + 1) % 4]; c.g.position.set(lerp(a[0], b[0], p - i), 0, lerp(a[1], b[1], p - i)); c.g.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); });
       floats.forEach(o => { o.position.x = o.userData.float + Math.sin(time + o.userData.float) * .3; }); clouds.forEach((c, i) => { c.position.x += dt * (.4 + i * .08); if (c.position.x > 170) c.position.x = -170; });
     }
-    if (marr) { const a = cur.pitch + cam.fov * Math.PI / 360 * .92, gone = !!run || !!film; marr.tick(dt, flyT > .45 ? where && D[where].d : marrIn, gone, { tall: aspect < 1, dist: cur.dist, bottom: cur.z + Math.cos(cur.pitch) * cur.dist - (cur.y + Math.sin(cur.pitch) * cur.dist) / Math.tan(Math.min(1.5, a)) }); if (flyT > .45) marrIn = where ? D[where].d : null; }
-    if (conf.visible) { bits.forEach((b, i) => { b[1] -= b[4] * dt; if (b[1] < 0) b[1] = 34; dum.position.set(cur.x + b[0], b[1], cur.z + b[2]); dum.rotation.set(time * 2 + b[3], time * 3 + b[3], 0); dum.updateMatrix(); conf.setMatrixAt(i, dum.matrix); }); conf.instanceMatrix.needsUpdate = true; }
+    if (marr) { const a = cur.pitch + cam.fov * Math.PI / 360 * .92, gone = !!run || !!film && !film.marr; marr.tick(dt, flyT > .45 ? where && D[where].d : marrIn, gone, { tall: aspect < 1, dist: cur.dist, bottom: cur.z + Math.cos(cur.pitch) * cur.dist - (cur.y + Math.sin(cur.pitch) * cur.dist) / Math.tan(Math.min(1.5, a)) }); if (flyT > .45) marrIn = where ? D[where].d : null; }
+    if (conf.visible) { const k = Math.min(1, cur.dist / 62); bits.forEach((b, i) => { b[1] -= b[4] * dt; if (b[1] < 0) b[1] = 34; dum.position.set(cur.x + b[0] * k * Math.min(1, aspect * 1.2), b[1] * k, cur.z + b[2] * k); dum.scale.setScalar(k); dum.rotation.set(time * 2 + b[3], time * 3 + b[3], 0); dum.updateMatrix(); conf.setMatrixAt(i, dum.matrix); }); conf.instanceMatrix.needsUpdate = true; }
     R.render(scene, cam); tickLabels();
   };
 
@@ -404,14 +432,18 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, calm }) 
     // fixed: {id: true} — colours come back one folder and one arch at a time
     colours(fixed, all, now) {
       const n = ORDER.filter(id => fixed[id]).length;
-      world.to = all ? 1 : lerp(world.off, 1, n / 6);
-      ORDER.forEach(id => { const v = all || fixed[id] ? 1 : D[id].sat.off, a = arches[id].userData.sat; D[id].sat.to = v; a.to = all || fixed[id] ? 1 : a.off; arches[id].material.emissiveIntensity = all || fixed[id] ? .22 : 0; });
+      world.to = all ? 1 : lerp(world.off, 1, n / 6); if (all || now) owed.length = 0;
+      ORDER.forEach(id => { const v = all || fixed[id] ? 1 : D[id].sat.off, a = arches[id].userData.sat; D[id].sat.to = v; if (!now && !all && fixed[id] && a.to < 1 && (where || owed.includes(id))) { if (!owed.includes(id)) owed.push(id); return; } a.to = all || fixed[id] ? 1 : a.off; arches[id].material.emissiveIntensity = all || fixed[id] ? .22 : 0; });
       if (now) sats.forEach(s => { s.value = s.to; });
     },
     status(id, cls, text) { const e = D[id].el; e.className = 'dir ' + cls; e.setAttribute('aria-label', `${D[id].d.name}, ${text}`); },
     file(id, n, o) { const f = D[id].files[n]; if ('h' in o) f.toy = o.h; if ('glow' in o) f.toGlow = o.glow; if (o.pulse) f.pulse = 1; if ('star' in o) f.el.classList.toggle('star', o.star); if ('say' in o) f.el.setAttribute('aria-label', o.say); },
+    // Deal the blocks of one folder into new columns. `key` always moves, so tapping the same spot twice never works.
+    shuffle(id, key, now) { const fs = Object.entries(D[id].files), xs = fs.map(([, f]) => f.tx), was = D[id].files[key].tx; let p; do p = [...xs].sort(() => Math.random() - .5); while (!now && p[fs.findIndex(([n]) => n === key)] === was); fs.forEach(([, f], i) => { f.fx = f.o.position.x; f.tx = p[i]; f.up = 1.5 + i * 2.6; f.slide = now || calm ? 1 : 0; if (f.slide) f.o.position.x = f.tx; }); },
     select(id, n) { for (const k in D) for (const m in D[k].files) D[k].files[m].el.classList.toggle('sel', k === id && m === n); },
-    mole(id, n, now) { if (!n) { mole.visible = false; hop.file = null; return; } hop.from.copy(mole.visible ? mole.position : topOf(id, n)); hop.to.copy(topOf(id, n)); hop.t = now || calm || !mole.visible ? 1 : 0; hop.dir = id; hop.file = n; mole.visible = true; },
+    ouch() { hop.ouch = 1; },
+    bye() { hop.dir = hop.file = null; if (calm || !mole.visible) { mole.visible = false; return; } mole.scale.set(1, 1, 1); hop.bye = [mole.position.x < D.playground.d.at[0] ? 9 : -9, 24, 7]; },
+    mole(id, n, now) { if (!n) { if (!hop.bye) mole.visible = false; hop.file = null; return; } if (hop.bye) { hop.bye = null; mole.rotation.z = 0; mole.visible = false; } hop.from.copy(mole.visible ? mole.position : topOf(id, n)); hop.to.copy(topOf(id, n)); hop.t = now || calm || !mole.visible ? 1 : 0; hop.dir = id; hop.file = n; mole.visible = true; },
     // The 3D intro borrows the scene. film(fn) hands it the camera, film(null) gives it back.
     stage: { T, scene, cam, sun, mat, sat, slab, put, ball, tube, canvasTex, HUE, ORDER, aspect: () => aspect },
     film(fn) { film = fn; if (!fn) go(null, true); },

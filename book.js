@@ -118,17 +118,37 @@
     P[n + 'hairs'].setAttribute('d', `M35 65Q${n2(37 + k * .3)} 74 ${n2(41 + k)} 79M43 73Q${n2(44 + k * .5)} 80 ${n2(47 + k * 1.4)} ${n2(y - 2)}M57 73Q${n2(56 + k * .6)} 80 ${n2(54 + k * 1.6)} ${n2(y - 2)}`);
   };
 
-  // A toddler's head, centred on (0, 0), the same shapes as ART.kid. mood: 'awake', 'sleep' or 'glee'
+  // The toddlers all wear raptor onesies, each child the same one everywhere: skin, hair, suit, dark stripes, crest. Only Marr is a T. rex, and only Marr is green
+  const SUITS = {
+    orange: ['#f2b284', '#e07b2a', '#ff8a1f', '#d9620b', '#e8382f'], teal: ['#a9694a', INK, '#22b8b0', '#138a86', '#ffce1f'], purple: ['#f6cba6', '#b9822c', '#a878ea', '#7b46c9', '#ff7eb0'],
+    blue: ['#7d4a30', INK, '#3f9df0', '#1f6fc4', '#ffce1f'], pink: ['#f2b284', '#5b3a1e', '#ff7eb0', '#d9568c', '#ffce1f'],
+  };
+  const CLAW = '#fff3dc', both = f => f(-1) + f(1);
+  const CREST = 'M-3-20.500q-7-5-6-12 5 2 7 7 0-7 3-10 3 4 2.500 10 3-5 7.500-6 0 7-6 11z', HOOD = 'M-15.500-1.500q-1-19 15.500-20 16.500 1 15.500 20 0 12.500-15.500 13-15.500-.5-15.500-13z';
+  // What shows of the child's hair, under the top teeth: a fringe, a side parting, or one curl
   const totHair = [
-    c => `<path d="M-13-2q1-13 13-13t13 13q-7-6-13-5-7-1-13 5z" fill="${c}"/>`,
-    c => `<path d="M-13-3q2-11 13-11t13 11q-8-5-26 0z" fill="${c}"/><circle cx="-12" cy="-13" r="5.400" fill="${c}"/><circle cx="12" cy="-13" r="5.400" fill="${c}"/>`,
-    c => `<path d="M-2-12q-3-8 3-10-1 5 5 4-4 2-3 6z" fill="${c}"/>`,
+    c => `<path d="M-9.800-3.500q2-7 9.800-7t9.800 7q-5-3.500-8.300-3.200-2 2.700-5 .4-3 .4-6.300 2.800z" fill="${c}"/>`,
+    c => `<path d="M-10.300-1q.3-9.500 10.300-9.500t10.300 9.500q-3.300-5.400-9.300-6.600-1.600 0-2.200-1.300-1.600 3.600-9.100 7.900z" fill="${c}"/>`,
+    c => `<path d="M-3.500-10.500q-1 5.500 3 6.300 4 .2 3.500-3.200-1.300 1.500-2.700.8-1.500-1.200.3-3.900z" fill="${c}"/>`,
   ];
-  const tot = (n, skin, hair, style, mood = 'awake') => `<g data-k="${n}"><circle r="13" fill="${skin}"/><path d="M5-12a13 13 0 0 1-3 24.800Q12 4 5-12z" fill="#2b1637" opacity=".09"/>${totHair[style](hair)}
-    ${mood === 'sleep' ? `<path d="M-8.500 0q3 3.200 6 0M2.500 0q3 3.200 6 0" stroke="${INK}" stroke-width="1.500" fill="none" stroke-linecap="round"/><ellipse data-k="${n}o" cy="6.500" rx="1.800" ry="2" fill="#7c2430"/>`
-    : `<circle cx="-5" cy="-1" r="3.900" fill="#fff"/><circle cx="5" cy="-1" r="3.900" fill="#fff"/><g data-k="${n}look"><circle cx="-5" cy="-.6" r="2.100" fill="${INK}"/><circle cx="5" cy="-.6" r="2.100" fill="${INK}"/><circle cx="-5.700" cy="-1.400" r=".7" fill="#fff"/><circle cx="4.300" cy="-1.400" r=".7" fill="#fff"/></g><g data-k="${n}blink" style="display:none"><circle cx="-5" cy="-1" r="4.100" fill="${skin}"/><circle cx="5" cy="-1" r="4.100" fill="${skin}"/><path d="M-8.500-.5q3.500 2.600 7 0M1.500-.5q3.500 2.600 7 0" stroke="${INK}" stroke-width="1.400" fill="none" stroke-linecap="round"/></g>
-      ${mood === 'glee' ? '<path d="M-6 5q6 10 12 0z" fill="#7c2430"/><path d="M-2.800 5.100h2.600v2.200h-2.600z" fill="#fff"/>' : '<path d="M-3.500 6q3.500 3 7 0" stroke="#7c2430" stroke-width="1.700" fill="none" stroke-linecap="round"/>'}`}
-    <circle cx="-9" cy="5" r="2.300" fill="#f28a7a" opacity=".6"/><circle cx="9" cy="5" r="2.300" fill="#f28a7a" opacity=".6"/></g>`;
+  const totBody = (skin, hair, suit, deep) => `<path d="M-12.500 120V38Q-13 6 0 6t12.500 32v82z" fill="${suit}"/><path d="M-6.500 120V38q-.5-26 6.500-26t6.500 26v82z" fill="#fff0cf"/><path d="M-4.500 18.500h9M-5.500 23h11M-6 27.500h12M-6 32h12" stroke="${deep}" stroke-width=".9" opacity=".45"/><path d="M-11 19l4 1.200M-11.500 25l4 1M11 19l-4 1.200M11.500 25l-4 1" stroke="${deep}" stroke-width="1.800" stroke-linecap="round"/>`;
+  // A toddler in a raptor hood, the face centred on (0, 0). mood: 'awake', 'sleep' (crest flopped, no body) or 'glee'
+  const tot = (n, who, style, mood = 'awake') => {
+    const [skin, hair, suit, deep, crest] = SUITS[who];
+    return `<g data-k="${n}">${mood === 'sleep' ? `<g data-k="${n}crest"><path d="M0-26q-13-5-19.500 13.500 6-5.500 14-7.500zM2-25.500q-7-12-19.500-3 8 .5 13.500 7zM-1-26q14-7 21 9.500-7-4.500-15-4.500z" fill="${crest}"/></g>` : totBody(...SUITS[who]) + `<path d="${CREST}" fill="${crest}"/>`}
+    <path d="${HOOD}" fill="${suit}"/><path d="M9-18.500q8 5 6.500 17 0 12.500-15.500 13 11-4 11.500-15T9-18.500z" fill="${deep}"/><path d="M-15-7.500l4 1.200M-15.300-2.500l3.600.6M-14.500 3l3.300-.6" stroke="${deep}" stroke-width="1.700" stroke-linecap="round"/>
+    <ellipse cy="-.4" rx="11.300" ry="10.900" fill="#5d1420"/><ellipse rx="10.400" ry="10.200" fill="${skin}"/>${totHair[style](hair)}
+    ${mood === 'sleep' ? `<path d="M-7.500-1.200q2.800 3 5.600 0M1.900-1.200q2.800 3 5.600 0" stroke="${INK}" stroke-width="1.500" fill="none" stroke-linecap="round"/><ellipse data-k="${n}o" cy="4.600" rx="1.700" ry="2" fill="#7c2430"/>`
+    : `<circle cx="-4.400" cy="-2.300" r="3.600" fill="#fff"/><circle cx="4.400" cy="-2.300" r="3.600" fill="#fff"/><g data-k="${n}look"><circle cx="-4.400" cy="-1.900" r="1.950" fill="${INK}"/><circle cx="4.400" cy="-1.900" r="1.950" fill="${INK}"/><circle cx="-5" cy="-2.700" r=".7" fill="#fff"/><circle cx="3.800" cy="-2.700" r=".7" fill="#fff"/></g><g data-k="${n}blink" style="display:none"><circle cx="-4.400" cy="-2.300" r="3.800" fill="${skin}"/><circle cx="4.400" cy="-2.300" r="3.800" fill="${skin}"/><path d="M-7.600-1.800q3.200 2.500 6.400 0M1.200-1.800q3.200 2.500 6.400 0" stroke="${INK}" stroke-width="1.400" fill="none" stroke-linecap="round"/></g>
+      ${mood === 'glee' ? '<path d="M-5.200 2.600q5.200 7.400 10.400 0z" fill="#7c2430"/><path d="M-2.400 2.700h2.300v1.900h-2.300z" fill="#fff"/>' : '<path d="M-3.300 3.400q3.300 2.900 6.600 0" stroke="#7c2430" stroke-width="1.600" fill="none" stroke-linecap="round"/>'}`}
+    <circle cx="-7.700" cy="2.700" r="1.900" fill="#f28a7a" opacity=".65"/><circle cx="7.700" cy="2.700" r="1.900" fill="#f28a7a" opacity=".65"/>
+    <path d="M-10.500 8q10.500 6 21 0l-1 3.500q-9.500 4-19 0z" fill="${suit}"/><path d="M-9 8.500l1.500-3.200 1.900 4.100zM-4 9.900l1.300-2.600 1.700 2.900zM1.400 10.200l1.700-2.800 1.200 2.500zM5.800 9.400l1.800-4 1.400 3.100z" fill="#fff"/>
+    <path d="M-12.500-7.500q-1-8 4.500-11.500 4-7.500 8-7.500t8 7.500q5.500 3.500 4.500 11.500-12.500-5.500-25 0z" fill="${suit}"/><path d="M4-24.700q2.200 1.700 4 5.700 5.500 3.500 4.500 11.500l-4.700-1.500Q9-17.500 4-24.700z" fill="${deep}"/><path d="M-3.500-23h7M-4.500-20h9" stroke="${deep}" stroke-width="1.300" stroke-linecap="round" opacity=".7"/>
+    <path d="M-11.500-7.900l1.300 4 2.200-4.800zM-6.800-9.100l1.400 3.500 1.800-4zM-1.600-9.900L0-6.500l1.600-3.400zM3.600-9.600l1.800 4 1.400-3.500zM8-8.700l2.200 4.800 1.300-4z" fill="#fff"/><ellipse cx="-2.200" cy="-13.100" rx="1" ry=".7" fill="${INK}"/><ellipse cx="2.200" cy="-13.100" rx="1" ry=".7" fill="${INK}"/>
+    ${both(s => `<g transform="scale(${s} 1)"><circle cx="8" cy="-17.500" r="3.300" fill="#ffce1f"/><ellipse cx="7.800" cy="-17.300" rx=".9" ry="2.300" fill="${INK}"/><path d="M4.300-19.700q3.500-2.600 7.700-.4" stroke="${deep}" stroke-width="2.200" stroke-linecap="round" fill="none"/></g>`)}</g>`;
+  };
+  // Just the outline of a hood and crest, for children too far back or too dim to see properly
+  const ghost = (x, y, s, r = 0) => `<path d="${CREST}${HOOD}M-8-18q4-8.500 8-8.500t8 8.500z" transform="${at(x, y, r, s)}"/>`;
 
   // Marr's hood, cut from ART.marr so it always matches, in three parts that can chomp: back and face, lower jaw, upper jaw
   const marrHood = (ART, n, asleep) => {
@@ -170,15 +190,16 @@
   const SPREADS = {};
 
   // ---------- 0. All is well
-  const nap = (n, x, y, skin, hair, style, blanket, trim, dino, s = 1) => `<g transform="${at(x, y, 0, s)}"><path d="M-17 0h68v4q0 3-4 3h-60q-4 0-4-3z" fill="#2f66b0"/><ellipse cy="-4" rx="17" ry="8" fill="${PAPER}"/><path d="M4 3.600Q16 2 17-4q-6 5-19 5z" fill="#e3d8c6"/>
-    ${dino ? `<path d="M44 0q9-2 11-13 7 5 4 11-3 5-15 5z" fill="#2f9440"/><path d="M53-9l6-1-3 5zM56-2l6 1-5 3z" fill="#ff8a1f"/>` : ''}<g transform="translate(1 -14) rotate(-13)">${dino ? `<g transform="translate(-21 -20.600) scale(.175)">${dino}</g><ellipse data-k="${n}o" cx=".5" cy="5.400" rx="1.500" ry="2" fill="#7c2430"/>` : tot(n, skin, hair, style, 'sleep')}</g>
-    <g data-k="${n}b"><path d="M9 1q-2-15 13-18 17-3 25 8 4 5 3 10z" fill="${blanket}"/><path d="M9 1q-2-15 13-18l5-.5q-13 5-11 18.500z" fill="${trim}"/><path d="M41-14q9 5 9 15h-8q2-8-1-15z" fill="#2b1637" opacity=".13"/></g>${dino ? '<path d="M11-7q8-3 10 3" stroke="#1f7031" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M11-7q8-3 10 3" stroke="#5fd077" stroke-width="3.400" stroke-linecap="round" fill="none"/><path d="M19-3l-.6 4 2.400-2.400zM22-2.600l1.400 3.600.8-3.400z" fill="#fff3dc"/>' : ''}</g>`;
+  const nap = (dino, n, x, y, who, style, blanket, trim, extra) => { const [, , suit, deep] = SUITS[who] || []; return `<g transform="${at(x, y)}"><path d="M-17 0h68v4q0 3-4 3h-60q-4 0-4-3z" fill="#2f66b0"/><ellipse cy="-4" rx="17" ry="8" fill="${PAPER}"/><path d="M4 3.600Q16 2 17-4q-6 5-19 5z" fill="#e3d8c6"/>
+    ${dino ? `<path d="M44 0q9-2 11-13 7 5 4 11-3 5-15 5z" fill="#2f9440"/><path d="M53-9l6-1-3 5zM56-2l6 1-5 3z" fill="#ff8a1f"/>` : extra === 'tail' ? `<g data-k="${n}tail"><path d="M42 4q12 0 13-9 .5-6 6-8.500-1 5-.5 9Q59 7 42 7z" fill="${suit}"/><path d="M50 1.500l2.500 4M54-3.500l5 2.500M56.300-9l4 1" stroke="${deep}" stroke-width="2.200"/></g>` : ''}<g transform="translate(1 -14) rotate(-13)${dino ? '' : ' scale(.93)'}">${dino ? `<g transform="translate(-21 -20.600) scale(.175)">${dino}</g><ellipse data-k="${n}o" cx=".5" cy="5.400" rx="1.500" ry="2" fill="#7c2430"/>` : tot(n, who, style, 'sleep')}</g>
+    <g data-k="${n}b"><path d="M9 1q-2-15 13-18 17-3 25 8 4 5 3 10z" fill="${blanket}"/><path d="M9 1q-2-15 13-18l5-.5q-13 5-11 18.500z" fill="${trim}"/><path d="M41-14q9 5 9 15h-8q2-8-1-15z" fill="#2b1637" opacity=".13"/></g>${dino ? '<path d="M11-7q8-3 10 3" stroke="#1f7031" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M11-7q8-3 10 3" stroke="#5fd077" stroke-width="3.400" stroke-linecap="round" fill="none"/><path d="M19-3l-.6 4 2.400-2.400zM22-2.600l1.400 3.600.8-3.400z" fill="#fff3dc"/>'
+      : extra === 'arm' ? `<path d="M14-3q9-7 15-1" stroke="${deep}" stroke-width="7.600" stroke-linecap="round" fill="none"/><path d="M14-3q9-7 15-1" stroke="${suit}" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M19-8.300l1.400 4.600M23.500-8.600l.4 4.500" stroke="${deep}" stroke-width="1.700" stroke-linecap="round"/><path d="M28.500-6.500q5-.5 6.500 3-3.500-.6-6.200.6zM28.800-3q4.200.6 4.700 4.200-2.800-1.800-5.700-1.700zM26.500-1.200q2.700 2 1.600 5-1.600-2.500-4-3.600z" fill="${CLAW}"/>` : ''}</g>`; };
   const zed = k => `<path data-k="${k}" d="M-3-3.500h6l-6 7h6" stroke="#7b46c9" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`;
   const rainbowArc = (cx, cy, r) => `M${cx - r} ${cy}A${r} ${r} 0 0 1 ${cx + r} ${cy}`;
-  const NAPPERS = [['n0', 106, 111, '#f2b284', '#e07b2a', 1, HUES[2], '#ffe07a'], ['marr', 178, 111, '', '', 0, HUES[4], '#7fbff0'], ['n2', 34, 111, '#f6cba6', '#b9822c', 0, HUES[1], '#ffbb7a'], ['n3', 250, 111, '#a9694a', INK, 2, HUES[0], '#ff8d7c'],
-    ['n4', 68, 137, '#a9694a', INK, 0, HUES[5], '#a985e0'], ['n5', 139, 137, '#7d4a30', INK, 1, HUES[3], '#7ed089'], ['n6', 211, 137, '#f2b284', '#5b3a1e', 0, '#ff7eb0', '#ffb9d4'], ['n7', 283, 137, '#7d4a30', INK, 0, HUES[3], '#7ed089'], ['n8', -4, 137, '#f2b284', '#e07b2a', 2, HUES[2], '#ffe07a']];
+  const NAPPERS = [['n0', 106, 111, 'orange', 1, HUES[5], '#a985e0'], ['marr', 178, 111, '', 0, HUES[4], '#7fbff0'], ['n2', 34, 111, 'purple', 0, HUES[1], '#ffbb7a', 'tail'], ['n3', 250, 111, 'teal', 2, HUES[0], '#ff8d7c', 'tail'],
+    ['n4', 68, 137, 'teal', 0, '#ff7eb0', '#ffb9d4'], ['n5', 139, 137, 'blue', 0, HUES[1], '#ffbb7a', 'tail'], ['n6', 211, 137, 'pink', 0, HUES[2], '#ffe07a', 'arm'], ['n7', 283, 137, 'blue', 0, HUES[1], '#ffbb7a'], ['n8', -4, 137, 'orange', 2, HUES[4], '#7fbff0', 'tail']];
   SPREADS.calm = {
-    label: 'A sunny nap room. A rainbow stands outside the round window and every toddler is asleep, even Marr, in a T. rex onesie.', still: 2.2,
+    label: 'A sunny nap room. A rainbow stands outside the round window and every toddler is asleep in a raptor onesie, crests flopped on the pillows. Marr is asleep too, in the only T. rex onesie.', still: 2.2,
     draw: ART => {
       const pane = 'M100 88V62q0-38 60-38t60 38v26z';
       return `${bg('#fbe3ae')}<path d="M-80-60H400V88H-80z" fill="#fbe3ae"/><path d="${Array.from({ length: 13 }, (_, i) => `M${-60 + i * 36}-60h16V90h-16z`).join('')}" fill="#f8dba0"/>
@@ -194,10 +215,11 @@
       <path d="M160-60V2M136 2h48" stroke="#b9774a" stroke-width="1.600"/><g data-k="mobile">${[[136, 11, '#ffce1f'], [152, 6, '#ff7eb0'], [168, 9, '#37a84a'], [184, 5, '#ff8a1f']].map(([x, l, c], i) => `<g data-k="hang${i}" transform="translate(${x} 2)"><path d="M0 0v${l}" stroke="#b9774a" stroke-width=".9"/><path d="${i % 2 ? 'M-4.500 0a4.500 4.500 0 1 0 5-4.500 3.700 3.700 0 1 1-5 4.500z' : 'M0-5l1.500 3.200 3.500.4-2.600 2.300.8 3.500L0 2.700l-3.200 1.700.8-3.500L-5-1.400l3.500-.4z'}" transform="translate(0 ${l + 4})" fill="${c}"/></g>`).join('')}</g>
       <g><rect x="6" y="48" width="66" height="5" rx="1.500" fill="#b9774a"/><rect x="12" y="34" width="14" height="14" rx="2" fill="#e8382f"/><rect x="28" y="34" width="14" height="14" rx="2" fill="#2386e0"/><rect x="20" y="20" width="14" height="14" rx="2" fill="#ffce1f"/><circle cx="57" cy="39" r="9" fill="#37a84a"/><path d="M49.500 34q8 5 15 0M49 42q8 5 16 0" stroke="${PAPER}" stroke-width="2" fill="none"/></g>
       <g transform="translate(243 24)"><path d="M4 70V26Q4 8 26 8t22 18v44z" fill="#7a4aa0"/><path d="M40 13q8 5 8 13v44h-8z" fill="#633a86"/><g transform="translate(-1 11) scale(.54) rotate(9 50 90)"><path d="M10 104q2-27 27-30h26q25 3 27 30z" fill="#6b4a35"/><path d="M37 74l13 26 13-26z" fill="${PAPER}"/><path d="M46.500 80h7l2.500 22h-12z" fill="#c43a4b"/>${alHead('al')}</g><path d="M-3 70V50q0-7 7-7t7 7v20zM41 70V50q0-7 7-7t7 7v20z" fill="#8d5ab5"/><path d="M-3 68h58v14H-3z" fill="#7a4aa0"/></g>
-      ${NAPPERS.map(a => nap(...a, a[0] === 'marr' && marrHood(ART, 'hood', true))).join('')}${zed('z0')}${zed('z1')}${zed('z2')}${zed('z3')}`;
+      ${NAPPERS.map(a => nap(a[0] === 'marr' && marrHood(ART, 'hood', true), ...a)).join('')}${zed('z0')}${zed('z1')}${zed('z2')}${zed('z3')}`;
     },
     tick(P, t) {
-      NAPPERS.forEach(([n], i) => { const b = Math.sin(t * 1.9 + i * 1.3); move(P[n + 'b'], 0, 0, 0, 1, 1 + .055 * b); P[n + 'o'].setAttribute('ry', n2(1.9 + b * .9)); });
+      NAPPERS.forEach(([n], i) => { const b = Math.sin(t * 1.9 + i * 1.3); move(P[n + 'b'], 0, 0, 0, 1, 1 + .055 * b); P[n + 'o'].setAttribute('ry', n2(1.9 + b * .9));
+        if (P[n + 'crest']) P[n + 'crest'].setAttribute('transform', `rotate(${n2(b * 3)} 0 -22)`); if (P[n + 'tail']) P[n + 'tail'].setAttribute('transform', `rotate(${n2(Math.max(0, Math.sin(t * 1.1 + i * 2)) ** 6 * Math.sin(t * 9) * 5)} 46 4)`); });   // crests rise and fall, and now and then a tail twitches
       move(P.hoodtop, 0, -7 - 7 * Math.sin(t * 1.9 + 6.5), 0);                       // the T. rex snores too
       act(P, 'al', 'al', face({ lid: 1, w: 5, c: 2, o: 2.5 + Math.sin(t * 1.9), bu: -.5 })); beard(P, 'al', 50, 85.5 + Math.sin(t * 1.9));
       [[116, 92, 0], [188, 92, .9], [157, 113, 1.7], [282, 40, .4]].forEach(([x, y, d], i) => { const p = ((t + d + 1) / 2.6) % 1; move(P['z' + i], x + p * 13 + Math.sin(p * 7) * 2, y - p * 22, 12 * Math.sin(p * 5), .5 + p * .75); fade(P['z' + i], Math.min(p * 5, (1 - p) * 3)); });
@@ -438,7 +460,7 @@
   const bulbs = Array.from({ length: 18 }, (_, i) => { const p = i / 17, x = lerp(98, 222, p), sag = Math.abs(((p * 3) % 1) - .5) * 2; return [x, 92 + (1 - sag * sag) * 5, i % 6]; });
   const PEEPERS = [[121.5, 0], [139.5, .25], [180.500, .12], [198.500, .4]];
   SPREADS.drain = {
-    label: 'The rainbow over the daycare goes out, one band at a time, and the whole world turns grey.', still: null,
+    label: 'The rainbow over the daycare goes out, one band at a time, and the whole world turns grey. Then wide eyes pop open in the dark windows, each pair under the yellow eyes of a raptor hood.', still: null,
     draw: () => {
       const pane = (x, k) => `<rect x="${x - 8}" y="105" width="16" height="16" rx="2" fill="#c98850"/><rect x="${x - 6.500}" y="106.500" width="13" height="13" rx="1" fill="#ffe07a"/><rect data-k="${k}" x="${x - 6.500}" y="106.500" width="13" height="13" rx="1" fill="#1c1029"/>`;
       const tree = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-3 0l1-18h4l1 18z" fill="#8f5a35"/><circle cy="-30" r="17" fill="#37a84a"/><path d="M5-46a17 17 0 0 1-6 33q14-14 6-33z" fill="#2c8a3b"/><circle cx="-6" cy="-34" r="2" fill="#e8382f"/><circle cx="3" cy="-24" r="2" fill="#e8382f"/></g>`;
@@ -454,7 +476,7 @@
           <path d="M-80 129q90-7 190 0t290-2v140H-80z" fill="#59a94a"/><path d="M226 140q4-9 28-9t26 9z" fill="#f0cb85"/><path d="M222 140h62v6h-62z" fill="#b9774a"/><path d="M262 132l3-9" stroke="#ffce1f" stroke-width="2"/><path d="M262 125q3-6 7-3l-1 6z" fill="#e8382f"/><path d="M150 130h20l12 40h-44z" fill="#e8cf9a"/>
           <g transform="translate(44 139)"><path d="M0 0L10-26 20 0M52 0L62-26 72 0M10-26h52" stroke="#e8382f" stroke-width="2.600" fill="none"/><path d="M26-25v17M40-25v17M23-7h20" stroke="${INK}" stroke-width="1.400"/></g></g>
         ${bulbs.map(([x, y, k], i) => `<circle data-k="bulb${i}" cx="${n2(x)}" cy="${n2(y)}" r="2.100" fill="${HUES[k]}"/>`).join('')}
-        ${PEEPERS.map(([x], i) => `<g data-k="peep${i}"><circle cx="${x - 2.6}" cy="113" r="2" fill="#fff"/><circle cx="${x + 2.6}" cy="113" r="2" fill="#fff"/><circle cx="${x - 2.2}" cy="113.300" r="1.050" fill="${INK}"/><circle cx="${x + 3}" cy="113.300" r="1.050" fill="${INK}"/></g>`).join('')}`;
+        ${PEEPERS.map(([x], i) => `<g data-k="peep${i}"><circle cx="${x - 2.6}" cy="113" r="2" fill="#fff"/><circle cx="${x + 2.6}" cy="113" r="2" fill="#fff"/><circle cx="${x - 2.2}" cy="113.300" r="1.050" fill="${INK}"/><circle cx="${x + 3}" cy="113.300" r="1.050" fill="${INK}"/>${both(s => `<ellipse cx="${n2(x + s * 3.3)}" cy="109.300" rx="1.150" ry="1.050" fill="#ffce1f"/><rect x="${n2(x + s * 3.3 - .22)}" y="108.500" width=".44" height="1.600" rx=".2" fill="${INK}"/>`)}</g>`).join('')}`;
     },
     set(P) {                                             // remember every colour, and the grey it will become
       const nums = h => { const v = h.length === 4 ? h.replace(/\w/g, '$&$&') : h; return [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16)); };
@@ -477,66 +499,74 @@
   };
 
   // ---------- 9. The door handle
-  const TOTS = [['k0', 189, 123, '#f2b284', '#e07b2a', 1], ['k1', 190, 97, '#7d4a30', INK, 0], ['k2', 189, 70, '#f6cba6', '#b9822c', 2]];
+  const TOTS = [['k0', 185, 123.5, 'orange', 1], ['k1', 185.5, 87.5, 'blue', 0], ['k2', 183, 52.5, 'purple', 2]];
   const porthole = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r + 4}" fill="#512a42"/><circle cx="${x}" cy="${y}" r="${r}" fill="#8791bd"/><path d="M${x - r * .7} ${y + r * .7}L${x + r * .7} ${y - r * .7}" stroke="#a9b2d8" stroke-width="${r * .5}"/>`;
   SPREADS.handle = {
-    label: 'A dim corridor and a closed door. The round handle turns, and a small toddler hand curls round the edge of the door.', still: [.4, 3.9],
+    label: 'A dim corridor and a closed door. The round handle turns, and a small paw in an orange raptor sleeve curls round the edge of the door: soft felt claws, a pink bandage, and one little finger poking out through a hole. Then three toddlers in raptor onesies lean out, beaming.', still: [.4, 3.9],
     draw: () => `<g data-k="cam">${bg('#42365a')}<path d="M-80-60H84V134L-80 220z" fill="#352a4b"/><path d="M400-60H226V134l174 86z" fill="#2e2442"/><path d="M-80 220L84 134h142l174 86v60H-80z" fill="#251b38"/><path d="M84 134h142l44 24H40z" fill="#2e2346"/>
       <path d="M-80 96L84 92v6L-80 108zM400 98L226 92v6l174 12z" fill="#52446b"/>${[[8, '#7a4a62'], [36, '#46608a'], [62, '#7c6a4a']].map(([x, c], i) => `<g transform="translate(${x} ${101 - i * 1.5}) scale(${1.1 - i * .15})"><circle r="2" fill="#8f82a8"/><path d="M-8 4q8-6 16 0l2 26q-10 4-20 0z" fill="${c}"/><path d="M2 1q4 1 6 3l2 26-7 1z" fill="#2b1637" opacity=".25"/></g>`).join('')}
       <g transform="translate(262 64)"><path d="M-14-14l34-4v30l-34-1z" fill="#cfc3da"/><path d="M-8 4q6-14 12-4t12-6" stroke="#7a4a62" stroke-width="2.500" fill="none" stroke-linecap="round"/></g>
       <path d="M104 4h104v130h-104z" fill="#6a5a86"/><path d="M202 4h6v130h-6z" fill="#524470"/><rect x="110" y="10" width="92" height="124" fill="#e6ecff"/><rect x="110" y="10" width="92" height="124" fill="#ffe9b0" opacity=".45"/>
-      ${TOTS.slice().reverse().map(([n, , , s, h, st]) => `<g>${tot(n, s, h, st, n === 'k2' ? 'awake' : 'glee')}</g>`).join('')}
+      ${clip('M110 0H228V134H110z', TOTS.slice().reverse().map(([n, , , who, st], i) => `<g>${tot(n, who, st, n === 'k2' ? 'awake' : 'glee')}</g>${i === 1 ? `<path data-k="sleeve" d="M0-9q9 1 9 10l1 40H-6V-9z" fill="${SUITS.orange[3]}"/>` : ''}`).join(''))}
       <path d="M202 10h26v124h-26z" fill="#42365a"/><path d="M202 4h6v130h-6z" fill="#524470"/><path d="M200.500 10h2v124h-2z" fill="#8f7fb0"/>
-      <g data-k="leaf"><rect x="110" y="10" width="92" height="124" fill="#7d4560"/><rect x="193" y="10" width="9" height="124" fill="#663650"/><path d="M110 10h92v3h-92z" fill="#93566f"/><rect x="122" y="92" width="58" height="34" rx="4" fill="#6d3a54"/><path d="M122 122v-26q0-4 4-4h50" stroke="#93566f" stroke-width="1.500" fill="none"/>${porthole(152, 48, 21)}</g>
+      <g data-k="leaf"><rect x="110" y="10" width="92" height="124" fill="#7d4560"/><rect x="193" y="10" width="9" height="124" fill="#663650"/><path d="M110 10h92v3h-92z" fill="#93566f"/><rect x="122" y="92" width="58" height="34" rx="4" fill="#6d3a54"/><path d="M122 122v-26q0-4 4-4h50" stroke="#93566f" stroke-width="1.500" fill="none"/>${porthole(152, 48, 21)}${clip('M131 48a21 21 0 1 0 42 0a21 21 0 1 0-42 0z', `<g data-k="passer"><g fill="#4d4676">${ghost(0, 0, 1)}<path d="M-12 40V9h24v31z"/></g>${both(s => `<circle cx="${s * 8}" cy="-17.500" r="3.100" fill="#ffe07a"/><ellipse cx="${s * 7.8}" cy="-17.400" rx=".9" ry="2.200" fill="${INK}"/>`)}<ellipse rx="10.800" ry="10.300" fill="#2f2a52"/><path d="M-10.500-9l1.300 4 2.200-4zM-3.500-10.500l1.700 4 1.700-4zM3.500-10.500l1.700 4 2-3.600z" fill="#c3c9ec"/>${both(s => `<circle cx="${s * 4.4}" cy="-1" r="3.700" fill="#fff"/><circle cx="${s * 4.4 + 1}" cy="-.7" r="2" fill="${INK}"/>`)}</g>${tot('w', 'pink', 0, 'glee')}<ellipse data-k="fog" rx="8" ry="5.500" fill="#fff"/>`)}</g>
       <path data-k="spill" d="M0 0" fill="#fff3cf" opacity=".5"/><path data-k="crackline" stroke="#fffbe8" stroke-width="1.500"/>
       <rect x="112" y="132" width="88" height="2.600" fill="#fff3cf"/><g data-k="foot0"><rect x="0" y="131.500" width="9" height="3.400" fill="#2b1637"/></g><g data-k="foot1"><rect x="0" y="131.500" width="7" height="3.400" fill="#2b1637"/></g><path d="M112 134.600h88l22 14H90z" fill="#fff3cf" opacity=".13"/>
       <g data-k="knob"><ellipse cx="2" cy="3" rx="12.500" ry="12.500" fill="${INK}" opacity=".35"/><circle r="11.500" fill="#b98a1e"/><circle r="11.500" fill="#000" opacity=".12"/><g data-k="turn">${Array.from({ length: 14 }, (_, i) => `<circle cx="${n2(Math.cos(i * Math.PI / 7) * 9.6)}" cy="${n2(Math.sin(i * Math.PI / 7) * 9.6)}" r="1.900" fill="#f0c348"/>`).join('')}<circle r="9.900" fill="#f0c348"/><circle r="7" fill="#dca62c"/><path d="M-1.700-4.600h3.400v9.200h-3.400z" fill="#6d4a0c"/></g><path d="M-6.500-4.500q2-3.500 5.500-4.500" stroke="#fff6cf" stroke-width="1.900" stroke-linecap="round" fill="none"/></g>
       <g data-k="creak"><path d="M-16-7q-5 7 0 14M-20-10q-7 10 0 20" stroke="#cfc3da" stroke-width="1.500" fill="none" stroke-linecap="round"/></g>
-      <g data-k="hand"><path d="M0-12q5 1 5 11.500T0 12z" fill="#d98f63"/>${[0, 1, 2, 3].map(i => `<g data-k="fing${i}" ><rect x="-10.500" y="${-11.500 + i * 5.700}" width="14" height="5.300" rx="2.650" fill="#f2b284"/><path d="M-3 ${-7.200 + i * 5.7}h5" stroke="#d98f63" stroke-width="1"/><rect x="-10" y="${-10.300 + i * 5.7}" width="3.400" height="2.900" rx="1.400" fill="#ffdcc4"/></g>`).join('')}<g data-k="plaster"><rect x="-6.500" y="-6.200" width="5" height="5.900" rx="1" fill="#ff7eb0"/><circle cx="-4" cy="-3.200" r=".9" fill="#fff"/></g></g></g>`,
+      <g data-k="hand"><path d="M-2-12.500q9 1 9 13T-2 14z" fill="${SUITS.orange[2]}"/><path d="M3-10.500q4 2.500 4 11T-1 13.700q5-3 5-12 0-8-1-12.200z" fill="${SUITS.orange[3]}"/>${[0, 1, 2, 3].map(i => { const y = -9.300 + i * 6.600; return `<g data-k="fing${i}">${i === 2 ? `<rect x="-13" y="${y - 2.500}" width="14" height="5" rx="2.500" fill="#f2b284"/><rect x="-12.300" y="${y - 1.600}" width="3.200" height="2.900" rx="1.400" fill="#ffdcc4"/><path d="M-8 ${y + .6}q1 .8 1.900 0" stroke="#d98f63" stroke-width=".8" fill="none"/>` : `<g data-k="claw${i}"><path d="M-7 ${y - 2.300}q-8-.8-10.200 5.500 4.500-2.200 10.200-1z" fill="${CLAW}" stroke="${CLAW}" stroke-width="1.700" stroke-linejoin="round"/><path d="M-16.400 ${y + 3}q4.200-1.900 9.400-.6" stroke="#e6cfa0" stroke-width="1.200" stroke-linecap="round" fill="none"/></g>`}
+        <rect x="${i === 2 ? -5.500 : -9.500}" y="${y - 3.150}" width="${i === 2 ? 11 : 15}" height="6.300" rx="${i === 2 ? 1.6 : 3.1}" fill="${SUITS.orange[2]}"/><path d="M${i === 2 ? -5.200 : -8} ${y + 2.300}H4" stroke="${SUITS.orange[3]}" stroke-width="1.300" stroke-linecap="round"/>${i === 2 ? `<path d="M-5.300 ${y - 2.700}l1.300 1.300-1.300 1.300 1.300 1.300-1.300 1.300" stroke="${SUITS.orange[3]}" stroke-width="1" fill="none"/>` : `<path d="M-7.300 ${y - 2.200}q-1.300 2.200 0 4.200" stroke="${PAPER}" stroke-width=".8" stroke-dasharray="1 .8" fill="none"/>`}</g>`; }).join('')}<g data-k="plaster"><rect x="-4" y="-6.200" width="5.200" height="6.800" rx="1" fill="#ff7eb0"/><circle cx="-1.400" cy="-2.800" r="1" fill="#fff"/></g></g></g>`,
     tick(P, t, b) {
-      const zoom = calm ? (t < b.hit ? 0 : 1) : soft(seg(t, .2, 1.7)), z = lerp(.94, 1.5, zoom), fx = lerp(156, 180, zoom), fy = lerp(72, 84, zoom), rumble = calm ? 0 : ring(t, 2.62, 40, 6) * 1.2;
+      const zoom = calm ? (t < b.hit ? 0 : 1) : soft(seg(t, .2, 1.7)), room = soft(seg(t, 3.1, 3.6)), fit = Math.min(1.24, (view[1] - view[0]) / 111), z = lerp(lerp(.94, 1.5, zoom), fit, room), fx = lerp(lerp(156, 180, zoom), 173, room), fy = lerp(lerp(72, 87, zoom), Math.min(82, 23 + (82 - view[0]) / fit), room),   // in on the claws, then back out to fit three hoods, crests and all
+        rumble = calm ? 0 : ring(t, 2.62, 40, 6) * 1.2;
       P.cam.setAttribute('transform', `translate(${n2(160 + rumble)} 82) scale(${z.toFixed(4)}) translate(${n2(-fx)} ${n2(-fy)})`);
       // Little feet pass the gap under the door
       const f = seg(t, .1, 1.1); move(P.foot0, 128 + f * 44); move(P.foot1, 142 + f * 44 + Math.sin(t * 14) * 3);
       // A try, a slip, then all the way round
-      const turn = 34 * soft(seg(t, b.hit, b.hit + .45)) - 24 * soft(seg(t, b.hit + .5, b.hit + .65)) + 86 * soft(seg(t, b.hit + .75, b.hit + 1.3)), open = soft(seg(t, 2.5, 2.9)) * .13 + soft(seg(t, 3.1, 3.5)) * .17, sx = 1 - open, edge = 110 + 92 * sx;
+      const turn = 34 * soft(seg(t, b.hit, b.hit + .45)) - 24 * soft(seg(t, b.hit + .5, b.hit + .65)) + 86 * soft(seg(t, b.hit + .75, b.hit + 1.3)), open = soft(seg(t, 2.5, 2.9)) * .13 + soft(seg(t, 3.1, 3.5)) * .24, sx = 1 - open, edge = 110 + 92 * sx;
       P.leaf.setAttribute('transform', `translate(110 0) scale(${sx.toFixed(4)} 1) translate(-110 0)`); move(P.knob, edge - 17, 82); move(P.turn, 0, 0, turn);
       P.crackline.setAttribute('d', `M${n2(edge)} 10V134`); fade(P.crackline, open * 12); P.spill.setAttribute('d', `M${n2(edge)} 134H202l${n2(30 + open * 60)} 30H${n2(edge - 6)}z`); fade(P.spill, open * 3);
       const turning = t > b.hit && t < b.hit + 1.3 && !calm; move(P.creak, edge - 17, 82, 0, 1 + Math.sin(t * 20) * .05); fade(P.creak, turning ? .5 + .5 * Math.sin(t * 13) : 0);
-      // Four small fingers, one after another
-      const reach = seg(t, 2.62, 2.75); see(P.hand, reach > 0); move(P.hand, edge, 107); [0, 1, 2, 3].forEach(i => { const p = pop(seg(t, 2.7 + i * .11, 2.9 + i * .11)); move(P['fing' + i], (1 - p) * 13, 0, 0, Math.max(.01, p), 1); if (i === 1) move(P.plaster, (1 - p) * 13, 0, 0, Math.max(.01, p), 1); });
-      TOTS.forEach(([n, x, y], i) => { const p = pop(seg(t, 3.25 + i * .16, 3.55 + i * .16)), blink = Math.abs(t - 3.95 - i * .06) < .05 && !calm; move(P[n], lerp(214, x, p), y, lerp(20, -7 + i * 6, p) + (calm ? 0 : Math.sin(t * 6 + i * 2) * 2 * p), .98); see(P[n + 'blink'], blink); move(P[n + 'look'], -1.1, .2); see(P[n], p > 0); });
+      // Somebody small goes past the round window with those feet, and stops to breathe on the glass. At the end there is a face in it
+      const by = calm ? .5 : f < .4 ? f : f < .75 ? .4 + (f - .4) * .5 : .575 + (f - .75) * 2.4; move(P.passer, 118 + by * 68, 62 + (calm ? 0 : Math.abs(Math.sin(t * 9)) * -2.5), calm ? -8 : -3 + Math.sin(t * 9) * 5, .84); see(P.passer, t < 1.3); see(P.foot0, t < 2.5); see(P.foot1, t < 2.5);
+      const peer = pop(seg(t, 3.5, 3.85)), puff = t < 2 ? seg(t, .55, .75) * (1 - seg(t, .9, 1.9)) : (calm ? .5 : .5 + .5 * Math.sin(t * 2.2 - 1)) * peer; move(P.w, 150, lerp(92, 53, peer), calm ? -6 : -6 + Math.sin(t * 2.2) * 3, .98); see(P.w, t > 2.5); see(P.wblink, !calm && t % 2.7 < .09); move(P.wlook, 1.3, .3); move(P.fog, t < 2 ? 160 : 152, t < 2 ? 67 : 63, 0, .6 + puff * .5); fade(P.fog, puff * (t < 2 ? .6 : .3));
+      // Three felt claws and one bare finger, one after another. The last claw is all stuffing: it flops. Then the first one goes tap, tap, tap, like somebody who has seen the movie
+      const reach = seg(t, 2.62, 2.75), tap = t < 4.4 || calm ? 0 : Math.max(0, Math.sin(seg((t - 4.4) % 2.6, 0, .9) * Math.PI * 6)); see(P.hand, reach > 0); move(P.hand, edge, 107); see(P.sleeve, reach > 0); move(P.sleeve, edge, 107); [0, 1, 2, 3].forEach(i => { const p = pop(seg(t, 2.7 + i * .11, 2.9 + i * .11)); move(P['fing' + i], (1 - p) * 13, 0, 0, Math.max(.01, p), 1); if (i === 1) move(P.plaster, (1 - p) * 13, 0, 0, Math.max(.01, p), 1); });
+      P.claw0.setAttribute('transform', `rotate(${n2(tap * 26)} -5 -9.300)`); P.claw3.setAttribute('transform', `rotate(${n2(-46 * soft(seg(t, 3.2, 3.4)) + (calm ? 0 : ring(t, 3.3, 17, 3.5) * 26))} -7 10.500)`);
+      TOTS.forEach(([n, x, y], i) => { const p = pop(seg(t, 3.25 + i * .16, 3.55 + i * .16)), blink = Math.abs(t - 3.95 - i * .06) < .05 && !calm; move(P[n], lerp(218, x, p), y, lerp(20, [-13, 4, -5][i], p) + (calm ? 0 : Math.sin(t * 6 + i * 2) * 2 * p), .88); see(P[n + 'blink'], blink); move(P[n + 'look'], -1.1, .2); see(P[n], p > 0); });
     },
   };
 
   // ---------- 10. Unc Al holds the door
-  const MOB = [['m0', 200, 50, '#a9694a', INK, 0], ['m1', 219, 38, '#f6cba6', '#b9822c', 2], ['m2', 202, 130, '#f2b284', '#e07b2a', 1]];
-  const tinyHand = (n, c, d) => `<g data-k="${n}"><path d="M0-7q5 1 5 7t-5 7z" fill="${d}"/>${[0, 1, 2].map(i => `<rect x="-8" y="${-7.500 + i * 5}" width="11" height="4.700" rx="2.300" fill="${c}"/>`).join('')}</g>`;
+  const MOB = [['m0', 199, 53, 'teal', 0], ['m1', 220, 45, 'purple', 2], ['m2', 203, 132.3, 'orange', 1]];
+  // A little raptor mitten holding on to the door: soft sleeve, three felt claws
+  const tinyHand = (n, who) => { const [, , suit, deep] = SUITS[who]; return `<g data-k="${n}"><path d="M0-8q6 1 6 8t-6 8z" fill="${deep}"/>${[0, 1, 2].map(i => { const y = -5.200 + i * 5.200; return `<path d="M-5 ${y - 2}q-5.500-.4-7 3.800 3-1.400 7-.6z" fill="${CLAW}" stroke="${CLAW}" stroke-width="1.300" stroke-linejoin="round"/><rect x="-7" y="${y - 2.500}" width="10.500" height="5" rx="2.500" fill="${suit}"/><path d="M-1.500 ${y + 1.700}h4" stroke="${deep}" stroke-width="1" stroke-linecap="round"/>`; }).join('')}</g>`; };
   // When the mouth moves, and how wide. "Billybob. What did you DO?" and then "...Never mind. How are you with computers?"
   const WORDS = [[.75, .5], [.95, .4], [1.15, .7], [1.75, .6], [1.98, .4], [2.2, .5], [2.5, 1.5, .26], [3.6, .4], [3.8, .3], [4.05, .45], [4.8, .45], [5, .3], [5.17, .45], [5.4, .3], [5.6, .5], [5.8, .4], [5.98, .3]];
   const HEAVES = [1.35, 2.1, 3, 4.35, 5.25, 6.35], CHOMPS = [[1.6, 1], [2.95, .7], [4.2, 1], [6.1, 1.2]];
   const AL = { x: 81, y: 26, s: .93 };                    // where Unc Al's 100 x 100 box sits
   SPREADS.call = {
-    label: 'Unc Al holds the door shut with his back. Toddlers squeeze round it, and Marr, in the T. rex onesie, has one tiny claw in the big black beard. Unc Al speaks into the radio.', still: (t, b) => t < b.then[0] ? 2.75 : 6.7,
+    label: 'Unc Al holds the door shut with his back. Toddlers in raptor onesies squeeze round it with felt claws on the door, and Marr, in the only T. rex onesie, has one tiny claw in the big black beard. Unc Al speaks into the radio.', still: (t, b) => t < b.then[0] ? 2.75 : 6.7,
     draw: ART => `<g data-k="cam">${bg('#42365a')}<path d="M-80-60H58V156l-138 76z" fill="#352a4b"/><path d="M400-60H244V156l156 80z" fill="#2e2442"/><path d="M-80 232l138-76h186l156 80v60H-80z" fill="#251b38"/><path d="M-80 88L58 84v7L-80 101zM400 90L244 84v7l156 12z" fill="#52446b"/>
       <g transform="translate(276 60)"><path d="M-14-14l34-4v30l-34-1z" fill="#cfc3da"/><path d="M-8 4q6-14 12-4t12-6" stroke="#7a4a62" stroke-width="2.500" fill="none" stroke-linecap="round"/></g>${[[-2, '#7a4a62', 1.3], [34, '#46608a', 1.15]].map(([x, c, k]) => `<g transform="translate(${x} 93) scale(${k})"><circle r="2" fill="#8f82a8"/><path d="M-8 4q8-6 16 0l2 26q-10 4-20 0z" fill="${c}"/><path d="M2 1q4 1 6 3l2 26-7 1z" fill="${INK}" opacity=".25"/></g>`).join('')}
-      <path d="M72 0h166v156H72z" fill="#6a5a86"/><rect x="79" y="8" width="152" height="148" fill="#fff1c6"/><g fill="#f5d999"><circle cx="176" cy="42" r="12"/><circle cx="165" cy="33" r="5"/><circle cx="187" cy="33" r="5"/><circle cx="199" cy="27" r="11"/><path d="M197 18q-3-8 3-10-1 5 5 4-4 2-3 6z"/><circle cx="150" cy="58" r="13"/><path d="M130 156V78q8-14 24-12 8-14 24-14 6-14 22-14 20 0 31 12V156z"/></g><g fill="#e9c27a"><circle cx="164" cy="82" r="12"/><circle cx="184" cy="96" r="12"/><circle cx="173" cy="87" r="4.500"/><circle cx="195" cy="87" r="4.500"/><circle cx="222" cy="106" r="12"/><path d="M140 156v-40q8-22 24-20 8 12 20 12 12 0 16 6 8 8 31 4v38z"/><path d="M186 156V74q2-14 14-14 10-14 20-13 11 2 11 14V156z"/></g>
-      <g data-k="m2body"><path d="M-11 36V20q0-11 11-11t11 11v16z" fill="${HUES[5]}"/><path d="M4 9.500q7 2 7 10.500v16H5V20q0-7-1-10.500z" fill="${INK}" opacity=".16"/></g>${MOB.map(([n, , , s, h, st]) => tot(n, s, h, st, 'glee')).reverse().join('')}<path d="M238 0h12v156h-12z" fill="#42365a"/><path d="M231 0h7v156h-7z" fill="#524470"/>
-      <g data-k="leaf"><rect x="79" y="8" width="106" height="148" fill="#7d4560"/><rect x="175" y="8" width="10" height="148" fill="#663650"/><path d="M79 8h106v3H79z" fill="#93566f"/>${porthole(103, 36, 14)}<rect x="90" y="82" width="76" height="60" rx="4" fill="#6d3a54"/><path d="M184.300 8v148" stroke="#b98a9c" stroke-width="1.500"/></g>
-      ${tinyHand('g0', '#a9694a', '#8a5236')}${tinyHand('g1', '#f2b284', '#d98f63')}
-      <g data-k="bang"><path d="M91 60l-11-8M86 76l-13-3M88 93l-12 3M165 46l9-9" stroke="${PAPER}" stroke-width="3" stroke-linecap="round"/></g>
+      <path d="M72 0h166v156H72z" fill="#6a5a86"/><rect x="79" y="8" width="152" height="148" fill="#fff1c6"/><g fill="#f5d999">${ghost(178, 46, .92, -8)}${ghost(152, 58, .9)}<path d="M130 156V82q8-14 24-12 8-14 24-14 6-14 22-14 20 0 31 12V156z"/></g>
+      ${clip('M79 0H238V156H79z', [1, 0, 2].map(i => { const [n, , , who, st] = MOB[i]; return (i === 2 ? `<g fill="#e9c27a">${ghost(163, 94, .9, 6)}${ghost(190, 102, .9, -5)}${ghost(219, 104, .9, 8)}<path d="M140 156v-40q8-22 24-20 8 12 20 12 12 0 16 6 8 8 31 4v38z"/><path d="M176 156v-32q2-10 14-10 12 2 20 2 21 0 21 12v28z"/></g><g data-k="m2body"><path transform="translate(0 -8)" d="M4 30q18 1 19-13 .5-7 5-9-1 5-.5 10Q26 36 4 36z" fill="${SUITS.orange[3]}"/><path d="M20 18l5 3.500M22.500 9l5 1.500" stroke="${SUITS.orange[2]}" stroke-width="2.200"/></g>` : '') + (i === 2 ? '' : tot(n, who, st, 'glee')); }).join(''))}<path d="M238 0h12v156h-12z" fill="#42365a"/><path d="M231 0h7v156h-7z" fill="#524470"/>
+      <g data-k="leaf"><rect x="79" y="8" width="106" height="148" fill="#7d4560"/><rect x="175" y="8" width="10" height="148" fill="#663650"/><path d="M79 8h106v3H79z" fill="#93566f"/>${porthole(103, 36, 14)}${clip('M89 36a14 14 0 1 0 28 0a14 14 0 1 0-28 0z', tot('w', 'pink', 0, 'glee'))}<rect x="90" y="82" width="76" height="60" rx="4" fill="#6d3a54"/><path d="M184.300 8v148" stroke="#b98a9c" stroke-width="1.500"/></g>
       <path data-k="shadow" d="M112 150q-4-60 30-84 30 10 30 84z" fill="${INK}" opacity=".3"/>
+      ${tinyHand('g0', 'teal')}${tinyHand('g1', 'orange')}
+      <g data-k="bang"><path d="M91 60l-11-8M86 76l-13-3M88 93l-12 3M165 46l9-9" stroke="${PAPER}" stroke-width="3" stroke-linecap="round"/></g>
       <g data-k="al"><g transform="translate(${AL.x} ${AL.y}) scale(${AL.s})"><path d="M12 152q-3-50 8-66 6-9 19-11h22q17 2 24 13 8 14 6 64z" fill="#6b4a35"/><path d="M63 75q17 2 23 13 8 14 6 64H72q4-54-9-77z" fill="#59392a"/><path d="M37 74l13 34 13-34z" fill="${PAPER}"/><path d="M46.500 80h7l3.500 26-7 9-7-9z" fill="#c43a4b"/><path d="M45 78l5 3.500 5-3.500v7l-5-2.500-5 2.500z" fill="#a92f41"/><path d="M37 74l-6 9 9 4 8 32M63 74l6 9-9 4-8 32" fill="#7d583f"/><path d="M22 96l12 30M30 92l12 28M78 96l-10 30" stroke="#7d583f" stroke-width="1.100"/><path d="M68 100l9-2 2 9h-10z" fill="#ffce1f"/>${alHead('a')}</g></g>
       <path data-k="tug0" stroke="#1f7031" stroke-width="9" stroke-linecap="round" fill="none"/><path data-k="tug" stroke="#5fd077" stroke-width="6.400" stroke-linecap="round" fill="none"/><g data-k="grip"><circle r="4" fill="#5fd077"/><path d="M-1-4l-7.500 0 5.500 4.200zM-2.500 0l-6 4 7.500.6z" fill="#fff3dc"/></g>
-      ${clip('M-80-60H231V260H-80z', `<g data-k="marr"><g transform="translate(-36.600 -29) scale(.3)">${marrHood(ART, 'marrhead')}</g></g>`)}
+      ${clip('M-80-60H231V260H-80z', `<g data-k="marr"><g transform="translate(-36.600 -29) scale(.3)">${marrHood(ART, 'marrhead')}</g></g>`)}${clip('M79 0H231V156H79z', tot('m2', 'orange', 1, 'glee'))}
       <g data-k="talk"><path data-k="arm" stroke="#6b4a35" stroke-width="15" fill="none" stroke-linecap="round"/><path data-k="armfold" stroke="#59392a" stroke-width="1.500" fill="none" stroke-linecap="round"/><g data-k="radio"><g transform="translate(-81 -86)"><rect x="74" y="66" width="17" height="31" rx="4" fill="${INK}"/><rect x="77" y="50" width="3.400" height="18" rx="1.700" fill="${INK}"/><circle cx="78.700" cy="50" r="2.600" fill="#e8382f"/><rect x="77" y="70" width="11" height="8" rx="1.600" fill="#7cc6ee"/><path d="M73 86q9-4 19 0v9q-10 4-19 0z" fill="#d29a68"/><path d="M74 90.500h17" stroke="#b97f4e" stroke-width="1.400"/></g><g data-k="waves"><path d="M-7-35q-5 3-4 8M-11-40q-9 6-7 15M-15-45q-13 9-10 22" stroke="#ffce1f" stroke-width="2" fill="none" stroke-linecap="round"/></g></g></g>
       </g>`,
     tick(P, t, b) {
       const s = t - b.hit, land = calm ? 1 : into(seg(t, 0, b.hit)), hit = t >= b.hit || calm, soften = soft(seg(t, b.then[0] - .1, b.then[0] + .5)), hope = soft(seg(t, 4.5, 5.3));
       const pulse = (at, w) => calm ? 0 : Math.exp(-(((t - at) / w) ** 2)), heave = HEAVES.reduce((n, at) => n + pulse(at, .11), 0);     // the door jumps every time the toddlers push together
-      const shake = calm || !hit ? 0 : Math.exp(-s * 6) * 4.5; move(P.cam, Math.sin(s * 63) * shake, Math.cos(s * 51) * shake * .7);
+      const shake = calm || !hit ? 0 : Math.exp(-s * 6) * 4.5; fit = Math.min(1, (view[1] - view[0]) / 126); P.cam.setAttribute('transform', `translate(${n2(160 + Math.sin(s * 63) * shake)} ${n2(100 + Math.cos(s * 51) * shake * .7)}) scale(${fit.toFixed(4)}) translate(-160 ${n2(-Math.min(100, 15.5 + (100 - view[0]) / fit))})`);   // on a wide, short page, step back until the crests fit
       const edge = lerp(132, 185, land) - heave * 4 + (calm ? 0 : ring(t, b.hit, 34, 7) * 3); P.leaf.setAttribute('transform', `translate(79 0) scale(${((edge - 79) / 106).toFixed(4)} 1) translate(-79 0)`);
-      const squeeze = (185 - edge) * .55; MOB.forEach(([n, x, y], i) => { const w = calm ? 0 : Math.sin(t * 7 + i * 2); if (i === 2) move(P.m2body, x - squeeze, y + w * .5 - heave * 2); move(P[n], x - squeeze, y + w * 1.3 - heave * 2, (calm ? i * 6 - 6 : w * 5) + (i - 1) * 4, i === 1 ? .92 : 1.02); see(P[n + 'blink'], !calm && ((t + i * .7) % 1.9) < .09); move(P[n + 'look'], -1.300, .3 + (i < 2 ? .8 : -.4)); });
+      const squeeze = (185 - edge) * .55; MOB.forEach(([n, x, y], i) => { const w = calm ? 0 : Math.sin(t * 7 + i * 2); if (i === 2) move(P.m2body, x - squeeze, y + w * .5 - heave * 2); move(P[n], x - squeeze, y + w * 1.3 - heave * 2, (calm ? i * 6 - 6 : w * 5) + (i - 1) * 4, [.92, .84, .74][i]); see(P[n + 'blink'], !calm && ((t + i * .7) % 1.9) < .09); move(P[n + 'look'], -1.300, .3 + (i < 2 ? .8 : -.4)); });
+      move(P.w, 101, 43 + (calm ? 0 : Math.sin(t * 5) * 1.2 - heave * 2), 6, .72); see(P.wblink, !calm && (t + 1) % 2.3 < .09); move(P.wlook, 1.4, .8);
       [[62, 0], [127, 1]].forEach(([y, i]) => move(P['g' + i], edge, y + (calm ? 0 : Math.sin(t * 6 + i)), 0, 1.05));
       const ax = lerp(-130, 0, land) - heave * 3.5, lean = lerp(-12, 5, land) - heave * 2 - soften * 3; P.al.setAttribute('transform', `translate(${n2(ax)} 0) rotate(${n2(lean)} 146 150)`); P.shadow.setAttribute('transform', `translate(${n2(ax + 6)} 0)`);
       // Marr: jaws first round the door, and one tiny claw in the beard
@@ -569,24 +599,29 @@
     const paper = document.createElement('div'); paper.style.cssText = css + `pointer-events:none;z-index:3;background:url(${px ? grain.toDataURL() : ''})`; root.append(paper);
     // Less motion: one good moment, or one before the hit and one after it (null = this spread keeps its own time)
     const stillAt = (s, t) => s === null ? t : Array.isArray(s) ? s[t < beat.hit ? 0 : 1] : typeof s === 'function' ? s(t, beat) : s;
+    // Which rows of the picture can be seen: a wide, short page crops the top, and the caption covers the bottom
+    const cap = document.getElementById('cap'), measure = () => {
+      const w = root.clientWidth, h = root.clientHeight; if (!w || !h) return;
+      const k = Math.max(w / 320, h / 200), top = 100 - h / 2 / k, under = cap ? cap.getBoundingClientRect().top - root.getBoundingClientRect().top : h; goal = [top, under > h * .3 && under < h ? top + under / k : top + h / k];
+    }, watch = window.ResizeObserver && new ResizeObserver(measure); let goal = [0, 200]; watch?.observe(root); if (cap) watch?.observe(cap);
     const TURN = .42, drop = el => { el?.remove(); return null; };
     return {
       show(i, b, turnBack) {
         old = drop(old); back = !!turnBack; if (page && !calm) { old = page; old.style.zIndex = back ? 1 : 2; old.style.transform = ''; } else drop(page);
         beat = b; now = SPREADS[b.id]; page = document.createElement('div'); page.style.cssText = css + 'transform-origin:0 50%;z-index:' + (back ? 2 : 1);
         page.innerHTML = `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${now.label.replace(/"/g, '&quot;')}" style="${css}width:100%;height:100%;display:block">${now.draw(ART)}</svg><div style="${css}opacity:0;background:linear-gradient(90deg,#2b1637 0,#2b163733 60%,#2b163766)"></div>`;
-        root.append(page); P = {}; page.querySelectorAll('[data-k]').forEach(el => { P[el.dataset.k] = el; }); now.set?.(P);
+        root.append(page); P = {}; page.querySelectorAll('[data-k]').forEach(el => { P[el.dataset.k] = el; }); now.set?.(P); measure(); view = [...goal];
       },
       tick(t) {
-        if (!now) return;
+        if (!now) return; view = view.map((v, i) => calm || Math.abs(goal[i] - v) < .1 ? goal[i] : lerp(v, goal[i], .12));
         now.tick(P, calm ? stillAt(now.still, t) : t, beat);
         if (!old) return;
         const p = soft(seg(t, 0, back ? TURN : now.turn ?? TURN)); if (p >= 1) { old = drop(old); page.style.transform = ''; page.lastChild.style.opacity = 0; return; }
         if (back) { page.style.transform = `rotateY(${n2((p - 1) * 92)}deg)`; page.lastChild.style.opacity = n2((1 - p) * .55); old.lastChild.style.opacity = n2(p * .5); return; }   // turning back: the earlier page folds in over this one
         old.style.transform = `rotateY(${n2(-p * 92)}deg)`; old.lastChild.style.opacity = n2(p * .55); page.lastChild.style.opacity = n2((1 - p) * .5);
       },
-      end() { root.remove(); page = old = now = null; P = {}; },
+      end() { watch?.disconnect(); root.remove(); page = old = now = null; P = {}; },
     };
   };
-  let calm = false;
+  let calm = false, view = [0, 200];                      // view: the first and last row of the picture that can be seen
 })();

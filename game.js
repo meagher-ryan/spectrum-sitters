@@ -1,17 +1,23 @@
 // Rules, puzzles, terminal and story beats. Drawing lives in world.js, words in story.js.
 {
-  const { dirs, meats, gloats, wrong, door: DOOR, treats, ranks, marr: MARR } = window.STORY, ART = window.ART;
+  const { dirs, meats, gloats, wrong, door: DOOR, treats, ranks, marr: MARR, yelps, fly: TAUNTS, ouch, tip, pops } = window.STORY, ART = window.ART;
   const $ = id => document.getElementById(id), app = $('app'), dlg = $('dlg');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const HOLD = 230;                       // seconds the door lasts if you do nothing
+  const HOLD = 180;                       // seconds the door lasts if you do nothing
   const FIVE = ['snacks', 'naptime', 'phones', 'playground', 'bubbles'], SIX = [...FIVE, 'doors'];
   const FOLDERS = Object.fromEntries(dirs.map(d => [d.id, 1]));
   const dirOf = id => dirs.find(d => d.id === id), fileOf = (id, n) => dirOf(id)?.files.find(f => f.n === n);
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
 
   // Everything that has to survive a reload is in S, as plain JSON
-  const fresh = () => ({ mode: 'title', relaxed: false, door: 100, t: 0, fixed: {}, treats: 3, treatT: 0, oops: 0, cwd: null, gone: {}, seen: {}, clues: {}, hint: {}, meat: Math.random() * meats.length | 0, lamps: null, sol: null, star: false, hits: 0, fence: 'down', round: 0, tune: null, doorSaid: 0, arrived: false, grep: false, losses: 0 });
+  // The password: any lunch meat but the one from the last game played.
+  let lastMeat = store.get('ss-meat');
+  const pickMeat = () => { const ok = meats.map((_, i) => i).filter(i => String(i) !== lastMeat); return ok[Math.random() * ok.length | 0]; };
+  const fresh = () => ({ take: Math.random() * 2 | 0 /* door tunes: version A or B for this game */, mode: 'title', relaxed: false, door: 100, t: 0, fixed: {}, treats: 3, reach: { n: 0, rest: 0, on: false } /* reach */, treatT: 0, oops: 0, cwd: null, gone: {}, seen: {}, clues: {}, hint: {}, meat: pickMeat(), lamps: null, sol: null, star: false, pops: 0, locks: 0, song: 0, hits: 0, out: false, lured: 0, flipped: 0, fence: 'down', round: 0, tune: null, doorSaid: 0, arrived: false, grep: false, losses: 0 });
   let S = fresh(), W = null, open = null, mole = { file: null, t: 0 }, simon = { on: false, step: 0, id: 0 };
+
+  // Five phrases from the game's own song (music.js), four pads each
+  const TUNES = [{ hz: [392, 523, 659, 784], seq: [0, 1, 2, 1, 3] }, { hz: [440, 523, 587, 740], seq: [3, 2, 0, 1, 2] }, { hz: [523, 698, 880, 1047], seq: [2, 1, 0, 1, 2] }, { hz: [587, 698, 880, 1047], seq: [0, 1, 2, 0, 1] }, { hz: [523, 698, 831, 1047], seq: [2, 1, 0, 2, 3] }];
 
   // ---------- sound
   // effects -> loud -> limit -> speakers, and music -> limit -> speakers. The limiter lets both be loud without crackling.
@@ -28,12 +34,14 @@
   const BAND = window.STORY.band; let heard = [];
   const music = () => {
     if (snd.ctx?.state !== 'running' || !window.makeMusic) return;
-    try { tunes = tunes || window.makeMusic(snd.ctx, snd.limit); } catch (e) { return; }
+    try { tunes = tunes || (window.makeDoorMusic && window.dreadA && window.dreadB ? window.makeDoorMusic(snd.ctx, snd.limit, [window.dreadA, window.dreadB]) : window.makeMusic(snd.ctx, snd.limit)); } catch (e) { return; }
     if (!snd.on || document.hidden) { tunes.stop(); mood = ''; return; }
+    // Darker tunes as the door gives way. The flight, the intros, the title and the ending keep the original.
+    if (tunes.door) { tunes.door(S.relaxed || ['title', 'intro', 'film', 'run', 'won'].includes(S.mode) ? 100 : S.door); tunes.take(S.take); }
     if (!tunes.playing) tunes.play();
     const n = S.mode === 'film' ? Math.max(0, filmBand) : S.mode === 'title' || S.mode === 'won' ? 5 : FIVE.filter(id => S.fixed[id]).length, hurry = !S.relaxed && S.mode === 'play' && S.door < 25;
     const t = performance.now(), full = [1.5, 1.25, 1.05, .9, .8, .7][n] * (t > duck[0] && t < duck[1] ? .3 : 1);   // fewer parts playing, so each one is turned up
-    const quiet = performance.now() < hush || (S.mode === 'film' && filmBand < 0) ? 0 : S.mode === 'film' ? full : S.cwd === 'bubbles' && !S.fixed.bubbles && simon.on ? 0 : S.mode === 'lost' ? full * .4 : dlg.open && S.mode !== 'won' ? full * .6 : full;
+    const quiet = performance.now() < hush || (S.mode === 'film' && filmBand < 0) ? 0 : S.mode === 'film' ? full : S.cwd === 'bubbles' && !S.fixed.bubbles && S.tune ? 0 : S.mode === 'lost' ? full * .4 : dlg.open && S.mode !== 'won' ? full * .6 : full;
     // In play, each repaired system brings back its own instrument. The music box never stops.
     const all = S.mode === 'film' || S.mode === 'title' || S.mode === 'won', parts = [0, 1, 2, 3, 4, 5].map(i => all ? i <= n : !i || FIVE.some(id => BAND[id].part === i && S.fixed[id]));
     const now = [parts, S.mode === 'run', hurry, quiet, S.mode === 'won'].join(); if (now === mood) return; mood = now;
@@ -59,9 +67,9 @@
   };
   const fx = {
     tap: () => tone(520, .07, 'triangle', .08, 0, 660), bad: () => { tone(190, .22, 'sawtooth', .07, 0, 110); }, whoosh: () => tone(180, .5, 'sine', .09, 0, 420),
-    good: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .2, 'triangle', .13, i * .09)), thump: () => tone(95, .16, 'sine', .3, 0, 45), hit: () => tone(320, .13, 'square', .08, 0, 120),
+    good: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .2, 'triangle', .13, i * .09)), thump: (k = 1) => { tone(95, .16, 'sine', .3, 0, 45); tone(260, .09, 'triangle', .03 + .13 * k, 0, 140); }, hit: () => tone(320, .13, 'square', .08, 0, 120),
     laugh: () => [330, 294, 330, 294, 262].forEach((f, i) => tone(f, .13, 'square', .05, i * .13, f * .86)), down: () => tone(620, 1.5, 'sawtooth', .06, 0, 50),
-    win: () => [523, 523, 523, 698, 880, 784, 698, 880, 1047].forEach((f, i) => tone(f, .26, 'triangle', .14, i * .14)), pad: i => tone([392, 523, 659, 880][i], .32, 'sine', .22),
+    win: () => [523, 523, 523, 698, 880, 784, 698, 880, 1047].forEach((f, i) => tone(f, .26, 'triangle', .14, i * .14)), pad: i => tone(TUNES[S.song].hz[i], .32, 'sine', .22),
     song: () => [392, 440, 494, 392, 392, 440, 494, 392, 494, 523, 587].forEach((f, i) => tone(f, .24, 'square', .045, i * .25)),
   };
 
@@ -97,8 +105,8 @@
   const leaf = $('camera').querySelector('#leaf'), push = $('camera').querySelector('#alpush');
   const goal = raw => { const text = tapWords(raw); if ($('goal').textContent !== text) $('goal').textContent = text; };
   const count = () => FIVE.filter(id => S.fixed[id]).length;
-  const goalOf = id => !id ? mapGoal() : S.fixed[id] ? `${dirOf(id).name}: working again.` : !W && dirOf(id).tgoal || dirOf(id).goal;
-  const mapGoal = () => { const n = 5 - count(); return n ? `${n} system${n > 1 ? 's' : ''} down. Pick a folder with a red light and fix it.` : W ? 'Only the door locks are left. Fly under the rainbow.' : 'Only the door locks are left. Type "cd /doors".'; };
+  const goalOf = id => !id ? mapGoal() : id === 'playground' && S.out && !S.fixed[id] ? (W ? dirOf(id).outGoal : dirOf(id).outTgoal) : S.fixed[id] ? `${dirOf(id).name}: working again.` : !W && dirOf(id).tgoal || dirOf(id).goal;
+  const mapGoal = () => { const n = 5 - count(); const c = [0, 1, 2].filter(i => S.clues[i]).length; return n && !S.fixed.phones && (S.seen.phones || c) ? `${n} system${n > 1 ? 's' : ''} down. Phone clues found: ${c} of 3.` : n ? `${n} system${n > 1 ? 's' : ''} down. Pick a folder with a red light and fix it.` : W ? 'Only the door locks are left. Fly under the rainbow.' : 'Only the door locks are left. Type "cd /doors".'; };
   const state = d => !d.sys ? 'folder' : S.fixed[d.id] ? 'working' : d.id === 'doors' && count() < 5 ? 'locked' : 'down';
   const paint = now => {
     const intact = S.mode === 'title' || S.mode === 'film'; $('bands').classList.toggle('mute', !snd.on);
@@ -109,13 +117,14 @@
     $('b-up').hidden = !S.cwd || S.mode !== 'play';
     const fe = $('fence'); fe.className = S.fence; fe.hidden = S.mode !== 'play' || !!S.cwd || S.fence === 'gone';
     const alarm = S.fence === 'down' ? 'The Marr containment fence is down!' : 'The Marr containment fence is back up.'; if (!fe.hidden && fe.textContent !== alarm) fe.textContent = alarm;
-    W?.marr(S.fence === 'down' && ['play', 'lost', 'run'].includes(S.mode) ? 'loose' : 'pen');
-    if (W) { W.colours(S.fixed, ['title', 'won', 'film'].includes(S.mode), now); dirs.forEach(d => { const st = state(d); W.status(d.id, S.mode === 'title' || S.mode === 'film' ? '' : { working: 'ok', down: 'down' }[st] || '', st); }); }
+    W?.marr(S.fence === 'down' && ['play', 'lost', 'run', 'pen'].includes(S.mode) ? 'loose' : 'pen');
+    if (W) { W.colours(S.fixed, ['title', 'won', 'film'].includes(S.mode), now); dirs.forEach(d => { const st = state(d), clue = S.mode === 'play' && S.seen.phones && !S.fixed.phones && d.files.some(f => f.clue !== undefined && !S.clues[f.clue]); W.status(d.id, S.mode === 'title' || S.mode === 'film' ? '' : clue ? 'clue' : { working: 'ok', down: 'down' }[st] || '', clue ? 'has a phone clue' : st); }); }
   };
   let shown = -1;
   const meter = () => {
-    const p = Math.max(0, Math.ceil(S.door)); if (p === shown) return; shown = p;
-    const m = $('meter'); m.firstElementChild.style.transform = `scaleX(${p / 100})`; m.lastElementChild.textContent = S.relaxed ? 'Door: no time limit' : `Door: ${p}%`;
+    const p = Math.max(0, Math.ceil(S.door)), eat = Math.ceil(S.treatT), key = [p, eat, S.mode].join(); if (key === shown) return; shown = key;
+    $('camera').classList.toggle('munch', eat > 0); if (!eat) $('camera').querySelectorAll('.fish').forEach(e => e.remove()); $('b-treat').classList.toggle('urge', S.mode === 'play' && !S.relaxed && !eat && p < 30 && S.treats > 0);
+    const m = $('meter'); m.firstElementChild.style.transform = `scaleX(${p / 100})`; m.lastElementChild.textContent = S.relaxed ? 'Door: no time limit' : eat ? `Snacking: ${eat}` : `Door: ${p}%`;
     m.setAttribute('aria-valuenow', p); m.setAttribute('aria-valuetext', m.lastElementChild.textContent); m.className = p < 25 ? 'low' : p < 55 ? 'mid' : '';
     const w = .97 - (1 - p / 100) * .72; leaf.setAttribute('transform', `translate(72 0) scale(${w.toFixed(3)} 1) translate(-72 0)`); push.setAttribute('transform', `translate(${((1 - p / 100) * -12).toFixed(1)} 0)`);
   };
@@ -129,7 +138,8 @@
   // ---------- files
   const SIZE = kb => kb >= 1e6 ? (kb / 1e6).toFixed(0) + ' GB' : kb >= 1000 ? (kb / 1000).toFixed(1) + ' MB' : kb + ' KB';
   const alive = (id, n) => !S.gone[id + '/' + n];
-  const read = (id, f) => { if (f.clue !== undefined && !S.clues[f.clue]) S.clues[f.clue] = true; return fill(S.fixed[id] && f.ok || f.t); };
+  const found = i => { if (S.clues[i]) return; S.clues[i] = true; if (S.fixed.phones) return; const n = [0, 1, 2].filter(k => S.clues[k]).length; tone(660, .14, 'triangle', .14, .08); tone(990, .3, 'triangle', .14, .2); say(['me', `Phone clue ${n} of 3! ${clueText[i]()}${n === 3 ? ' That\'s all of them. Back to the phones!' : ''}`]); };
+  const read = (id, f) => { if (f.clue !== undefined) found(f.clue); return fill(S.fixed[id] && f.ok || f.t); };
   const closeFile = () => { $('file').hidden = true; open = null; W?.select(); };
   const showFile = (id, f) => {
     if (!W) { print(read(id, f)); return; }
@@ -148,19 +158,27 @@
   };
   $('f-trash').onclick = () => { if (open) trash(open.id, open.n); };
 
+  // The three door scripts trade places after every press, so the names have to be read
+  let settle = 0;
+  const shuffle = now => { settle = performance.now() + (now || calm ? 0 : 480); W?.shuffle('doors', 'lock_doors.sh', now); };
+
   // Opening a file is the one verb. It returns a line for the terminal.
   const use = (id, n, viaMole) => {
     if (S.mode !== 'play') return '';
     const f = fileOf(id, n); if (!f || !alive(id, n)) return `${n}: no such file`;
-    if (id === 'playground' && !S.fixed.playground) { const hit = viaMole || n === mole.file, out = whack(n, viaMole); if (!hit) goal(out); return out; }
+    if (id === 'playground' && S.out && !S.fixed.playground && f.o === 'jsalami') { catchMarr(); return W ? '' : dirOf(id).outTgoal; }
+    if (id === 'playground' && !S.out && !S.fixed.playground) { const hit = viaMole || n === mole.file, out = whack(n, viaMole); if (!hit) goal(W ? `Missed! ${5 - S.hits} to go.` : out); return out; }
     if (f.act === 'lamp') return S.fixed.naptime ? (showFile(id, f), '') : lamp(f.i);
     if (f.act === 'password' && !S.fixed.phones) { password(); return ''; }
     if (f.act === 'music') { hush = performance.now() + 3300; fx.song(); showFile(id, f); return 'dee dee dee, dee dee dee, dee dee deeee'; }
     if (f.act === 'pad') return S.fixed.bubbles ? (fx.pad(f.i), W?.file(id, n, { pulse: true }), f.t) : pad(f.i);
     if (f.act === 'machine' && !S.fixed.bubbles) return playTune();
-    if (f.act === 'lock') { win(); return 'CLICK.'; }
-    if (f.act === 'unlock') { nudge(-15); fx.bad(); if (S.mode === 'play') say(['al', 'WHY did it just get EASIER for them? Billybob! The OTHER one!']); return 'All doors unlocked. Oh no.'; }
-    if (f.act === 'lick') { nudge(-5); fx.bad(); if (S.mode === 'play') say(['al', 'Something just licked the door. I thought that was the toddlers\' job.']); return 'Doors licked. Tastes like doors.'; }
+    if (f.act === 'lock') {
+      if (++S.locks >= 3) { win(); return 'CLICK. All three doors are locked.'; }
+      fx.thump(); tone(330 + S.locks * 110, .22, 'triangle', .16, .05); W?.file(id, n, { pulse: true }); goal(S.locks === 1 ? 'CLICK! 1 of 3 doors locked. Hey, the blocks are moving!' : 'CLICK! 2 of 3 doors locked. One more!'); shuffle(); return `CLICK. ${S.locks} of 3 doors locked.`;
+    }
+    if (f.act === 'unlock') { S.locks = Math.max(0, S.locks - 1); nudge(-10); fx.bad(); goal(`${S.locks} of 3 doors locked. Read the names!`); shuffle(); if (S.mode === 'play') say(['al', 'WHY did it just get EASIER for them? Billybob! The OTHER one!']); return 'All doors unlocked. Oh no.'; }
+    if (f.act === 'lick') { nudge(-5); fx.bad(); shuffle(); if (S.mode === 'play') say(['al', 'Something just licked the door. I thought that was the toddlers\' job.']); return 'Doors licked. Tastes like doors.'; }
     showFile(id, f); return '';
   };
 
@@ -169,14 +187,15 @@
     if (S.mode !== 'play') return;
     const was = S.cwd;
     if (id === S.cwd && !now) return;
-    if (id === 'doors' && count() < 5) { fx.laugh(); const n = 5 - count(); say(['salami', `The doors? Not until everything else works, and you still have ${n} thing${n > 1 ? 's' : ''} to fix. I built it that way on purpose. It's terrible design.`]); return; }
+    if (id === 'doors' && count() < 5) { fx.laugh(); const n = 5 - count(); say(['salami', `Nope! ${n} thing${n > 1 ? 's' : ''} to fix first. I built it that way on purpose. It's terrible design.`]); return; }
     if (id === 'doors' && !S.arrived && W) { ready(); return; }
-    if (id === 'doors') S.arrived = true;
+    if (id === 'doors') { S.arrived = true; shuffle(true); }
     closeFile(); simon.on = false; simon.id++; if (id && !S.cwd && S.fence === 'up') S.fence = 'gone'; S.cwd = id; fx.whoosh(); W?.go(id, now);
     goal(goalOf(id));
+    if (id === 'snacks' && !S.seen.snacks && !S.fixed.snacks && !now && !calm) { const n = 'one_raisin.txt'; W?.file(id, n, { h: .16 }); setTimeout(() => { if (S.cwd === id && !S.gone[id + '/' + n]) tone(140, .5, 'triangle', .14, 0, 720); if (!S.gone[id + '/' + n]) W?.file(id, n, { h: 1, pulse: true }); }, 2000); }
     if (id && !S.seen[id]) { S.seen[id] = true; if (!S.fixed[id]) say(dirOf(id).enter); }
     if (kb && !$('shell').contains(document.activeElement)) focusNext = () => id ? W?.label(id) : W?.label(was in FOLDERS ? was : 'snacks', null, true);
-    hideMarr(); if (!id && !now) setTimeout(rawr, 1500);
+    $('cheer').hidden = true; W?.party(false); hideMarr(); if (!id && !now) setTimeout(rawr, 1500);
     paint(); sync();
   };
   $('b-up').onclick = () => cd(null);
@@ -185,7 +204,7 @@
   const sync = () => {
     if (S.lamps) dirOf('naptime').files.forEach((f, i) => W?.file('naptime', f.n, { h: S.lamps[i] ? 1 : .3, glow: S.lamps[i] ? .62 : 0, star: S.star && !!S.sol[i] && !S.fixed.naptime, say: `${f.n}, ${S.lamps[i] ? 'on' : 'off'}${S.star && S.sol[i] && !S.fixed.naptime ? ', marked with a star' : ''}` }));
     if (S.gone['snacks/one_raisin.txt']) W?.file('snacks', 'one_raisin.txt', { h: 0 });
-    if (S.fixed.playground || S.mode === 'title') W?.mole(null); else W?.mole('playground', mole.file = mole.file || 'sandbox.cfg', true);
+    if (S.fixed.playground || S.out || S.mode === 'title') W?.mole(null); else W?.mole('playground', mole.file = mole.file || 'sandbox.cfg', true);
   };
 
   let cheerOff = 0;
@@ -199,10 +218,10 @@
     ask({ pic: ART.al, tint: '#268988', title: 'The rainbow band', html: `<p>Every system you fix brings back one color of the rainbow and one instrument.</p><ul class="band"><li class="on box"><i>${icon('box')}</i><b>Music box</b><span>Never stopped</span></li>${SIX.map(id => { const on = intact || S.fixed[id]; return `<li class="${on ? 'on' : ''}" style="--c:var(--${dirOf(id).hue})"><i>${icon(id)}</i><b>${id === 'doors' ? 'Violet' : BAND[id].name}</b><span>${on ? id === 'doors' ? 'Doors locked' : 'Playing' : id === 'doors' ? 'Lock the doors last' : 'Fix: ' + dirOf(id).name}</span></li>`; }).join('')}</ul>`, buttons: [['Close', shut, 'big']] });
   };
   $('b-band').onclick = () => { fx.tap(); showBand(); };
-  const fix = id => {
-    S.fixed[id] = true; S.star = false; fx.good(); if (id === 'playground') { S.fence = 'up'; print('The Marr containment fence is back up.', true); } if (!S.relaxed) S.door = Math.min(100, S.door + 18);
-    goal(id === 'doors' ? '' : goalOf(id)); paint(); sync(); cheer(id);
-    const n = count(); say(dirOf(id).fixed, ['salami', gloats[n - 1]], ...(n === 5 ? [['al', 'That is everything but the locks! Go, Billybob! Hold on to your juice boxes!']] : []));
+  const fix = (id, line) => {
+    S.fixed[id] = true; S.star = false; fx.good(); if (id === 'playground') { S.fence = 'up'; print('The Marr containment fence is back up.', true); } if (!S.relaxed) S.door = Math.min(100, S.door + 12);
+    goal(id === 'doors' ? '' : goalOf(id)); paint(); sync(); cheer(id); W?.party(true); setTimeout(() => { if (S.mode !== 'won') W?.party(false); }, 2400);
+    const n = count(), taunt = n === 5 ? gloats.last : id === 'phones' && !S.clues[0] ? gloats.lucky : gloats[id]; setTimeout(fx.laugh, 650); say(['salami', line || taunt], dirOf(id).fixed, ...(n === 5 ? [['al', 'That is everything but the locks! Go, Billybob! Hold on to your juice boxes!']] : []));
     print(`${dirOf(id).name}: working again.${BAND[id].back ? ` ${BAND[id].color} is back! ${BAND[id].back}` : ''}`, true);
   };
 
@@ -217,27 +236,45 @@
   const lampMap = () => [0, 3, 6].map(r => [0, 1, 2].map(c => (dirOf('naptime').files[r + c].n + (S.lamps[r + c] ? ' ON' : ' off') + (S.star && S.sol[r + c] ? ' *' : ''))).join('\t')).join('\n');
 
   // ---------- phones: guess the lunch meat
-  const guess = v => { const g = v.toLowerCase().replace(/[^a-z]/g, ''); return meats[S.meat].words.includes(g); };
+  // How many letters apart two words are. Josh can't spell either, so two is close enough.
+  const off = (a, b) => { let r = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(r[j] + 1, q[j - 1] + 1, r[j - 1] + (a[i - 1] !== b[j - 1])); r = q; } return r[b.length]; };
+  const guess = v => { const g = v.toLowerCase().replace(/[^a-z]/g, ''); return meats[S.meat].words.includes(g) ? 1 : g.length > 4 && meats[S.meat].words.some(w => off(g, w) <= 2) ? 2 : 0; };
   const password = () => {
     const found = [0, 1, 2].filter(i => S.clues[i]); fx.laugh();
-    ask({ pic: ART.salami, title: 'Say the magic word', html: `<p>"This is my switchboard now. No password, no phones."</p><p>${found.length ? 'What you know so far:' : 'No clues yet. Somebody must have written it down.'}</p><ul>${found.map(i => `<li>${clueText[i]()}</li>`).join('')}</ul><input id="pw" aria-label="Password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24"><p id="pw-no" role="alert"></p>`,
+    ask({ pic: ART.salami, title: 'Say the magic word', html: `<p>"This is my switchboard now. No password, no phones."</p><p>${found.length ? 'What you know so far:' : 'No clues yet. Somebody must have written it down.'}</p><ul>${found.map(i => `<li>${clueText[i]()}</li>`).join('')}</ul><input id="pw" aria-label="Password" placeholder="${S.clues[2] ? [...word()].map((c, i) => !i && S.clues[1] ? c.toUpperCase() : '_').join(' ') : S.clues[1] ? word()[0].toUpperCase() + '...' : ''}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="24"><p id="pw-no" role="alert"></p>`,
       buttons: [['Try it', tryPw, 'bad'], ['Go and look for clues', shut]] });
     $('pw').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); tryPw(); } };
   };
   const tryPw = () => {
     const v = $('pw').value; if (!v.trim()) { $('pw').focus(); return; }
-    if (guess(v)) { shut(); fix('phones'); return; }
-    const g = v.toLowerCase().trim(); $('pw-no').textContent = wrong[S.oops % wrong.length] + (g === 'salami' ? ' Everybody tries salami.' : g === 'please' ? ' Nice manners, though.' : ''); $('pw').select(); fx.laugh(); nudge(-4); if (S.mode === 'lost') return;
+    const ok = guess(v); if (ok) { shut(); fix('phones', ok === 2 && 'That\'s not how you spell it! ...Fine. I can\'t spell it either.'); return; }
+    const g = v.toLowerCase().trim(); $('pw-no').textContent = wrong[S.oops % wrong.length] + (g === 'salami' ? ' Everybody tries salami.' : g === 'please' ? ' Nice manners, though.' : ''); $('pw').select(); fx.laugh(); if (Object.keys(S.clues).length) nudge(-4); if (S.mode === 'lost') return;
     if (!calm) { $('d-pic').classList.remove('shake'); void $('d-pic').offsetWidth; $('d-pic').classList.add('shake'); }
   };
 
   // ---------- playground: five hits on the sausage
-  const hopAway = () => { const fs = dirOf('playground').files.map(f => f.n).filter(n => n !== mole.file); mole.file = fs[Math.random() * fs.length | 0]; mole.t = 0; W?.mole('playground', mole.file); };
+  const hopAway = () => { if (mole.skip > 0) mole.skip--; const fs = dirOf('playground').files.map(f => f.n).filter(n => n !== mole.file); mole.file = fs[Math.random() * fs.length | 0]; mole.t = 0; W?.mole('playground', mole.file); };
   const whack = (n, onIt) => {
-    if (!onIt && n !== mole.file) { fx.tap(); return `${n} is just ${n}. salami.exe is on ${mole.file}.`; }
-    S.hits++; fx.hit(); W?.file('playground', mole.file, { pulse: true });
-    if (S.hits >= 5) { W?.mole(null); fix('playground'); return 'salami.exe: terminated'; }
-    hopAway(); goal(`Got it! ${5 - S.hits} more hit${S.hits < 4 ? 's' : ''} to shut it down.`); return `Hit ${S.hits} of 5. It hopped to ${mole.file}.`;
+    if (!onIt && n !== mole.file) { fx.tap(); W?.file('playground', n, { pulse: true }); return `${n} is just ${n}. salami.exe is on ${mole.file}.`; }
+    S.hits++; fx.hit(); W?.ouch(); W?.file('playground', mole.file, { pulse: true });
+    if (S.hits >= 5) { W?.bye(); tone(300, .9, 'triangle', .1, .1, 1100); setTimeout(fx.laugh, 650); say(['salami', yelps[4]]); S.out = true; fx.good(); goal(goalOf('playground')); if (W) setTimeout(() => { if (S.mode === 'play' && S.cwd === 'playground' && !dlg.open) catchMarr(); }, 1900); return 'salami.exe: terminated\n\n' + dirOf('playground').outTgoal; }
+    mole.skip = S.hits; mole.easy = 0; hopAway(); goal(`salami.exe: "${yelps[S.hits - 1]}" ${5 - S.hits} to go.`); return `Hit ${S.hits} of 5. It hopped to ${mole.file}.`;
+  };
+
+  // ---------- the sausage is gone, so now catch Marr and get his fence working. pen.js plays it, this starts it and scores it
+  let pen = null;
+  const caged = () => { S.mode = app.dataset.mode = 'play'; W?.enable(true); S.cwd = 'x'; cd(null, true); fix('playground'); goal(mapGoal()); };
+  const catchMarr = () => {
+    if (S.mode !== 'play' || S.fixed.playground || !W) return; if (!pen) { caged(); return; }
+    ask({ pic: ART.me, tint: '#7cc6ee', title: 'Marr is still out there', html: `<p>The sausage is gone, but Marr's pen is empty and the power is off.</p><p><b>First</b>, ${finger.matches ? 'tap' : 'click'} the ground to drop snacks and lead him home. He startles easily, so don't drop one right on top of him.</p><p><b>Then</b> flip the breakers to switch his fence back on, before he wanders out again.</p>`,
+      buttons: [['Go get him', () => { shut(); hunt(); }, 'big'], [S.relaxed ? 'Let Unc Al do it' : 'Let Unc Al do it (door -10%)', () => { shut(); if (!S.relaxed) S.door = Math.max(5, S.door - 10); caged(); }], ['Not yet', shut]] });
+  };
+  const ENDING = ['ending', 'off'];   // the fence is back up: too late to leave, he's caught
+  const leaveMarr = () => { shut(); if (S.mode !== 'pen') return; pen.stop(); S.mode = app.dataset.mode = 'play'; W.enable(true); S.cwd = 'x'; cd(null, true); goal(mapGoal()); };
+  const hunt = () => {
+    closeFile(); toggleShell(false); hideMarr(); S.mode = app.dataset.mode = 'pen'; W.enable(false); paint(); goal('');
+    // oops: Marr got startled or got out. It costs a little, but never the last of the door
+    if (!pen.play({ done: caged, oops: () => { if (S.relaxed || S.door > 8) nudge(-4); } })) caged();
   };
 
   // ---------- bubbles: copy the tune
@@ -245,34 +282,37 @@
   const playTune = () => {
     const names = () => 'The tune: ' + S.tune.slice(0, 3 + S.round).map(p => PADS()[p].t).join(', ');
     if (simon.on === 'show') return names();
-    if (!S.tune) { S.tune = Array.from({ length: 5 }, () => Math.random() * 4 | 0); S.round = 0; }
-    const seq = S.tune.slice(0, 3 + S.round), id = ++simon.id; simon.on = 'show'; simon.step = 0; goal(`Round ${S.round + 1} of 3. Watch and listen.`); W?.file('bubbles', 'bubble_machine.sh', { pulse: true });
-    seq.forEach((p, i) => setTimeout(() => { if (simon.id !== id) return; W?.file('bubbles', PADS()[p].n, { pulse: true }); fx.pad(p); }, 700 + i * 620));
-    setTimeout(() => { if (simon.id !== id) return; simon.on = 'play'; goal(`Round ${S.round + 1} of 3. Your turn: ${seq.length} notes.`); }, 700 + seq.length * 620);
+    if (!S.tune) { S.song = Math.random() * TUNES.length | 0; S.tune = [...TUNES[S.song].seq]; S.round = 0; }
+    const seq = S.tune.slice(0, 3 + S.round), id = ++simon.id, gap = 620 - S.round * 80; simon.on = 'show'; simon.step = 0; goal(`Round ${S.round + 1} of 3. Watch and listen.`); W?.file('bubbles', 'bubble_machine.sh', { pulse: true });
+    seq.forEach((p, i) => setTimeout(() => { if (simon.id !== id) return; W?.file('bubbles', PADS()[p].n, { pulse: true }); fx.pad(p); }, 700 + i * gap));
+    setTimeout(() => { if (simon.id !== id) return; simon.on = 'play'; goal(`Round ${S.round + 1} of 3. Your turn: ${seq.length} notes.`); }, 700 + seq.length * gap);
     return names();
   };
+  const again = ms => { const id = ++simon.id; setTimeout(() => { if (simon.id === id && S.cwd === 'bubbles' && S.mode === 'play') print(playTune()); }, ms); };
   const pad = i => {
     if (simon.on === 'show') return 'Wait for the tune to finish.';
     W?.file('bubbles', PADS()[i].n, { pulse: true }); fx.pad(i);
     if (simon.on !== 'play') { goal('Open bubble_machine.sh in the middle to hear the tune first.'); return PADS()[i].t; }
-    if (S.tune[simon.step] !== i) { simon.on = false; nudge(-2); if (S.mode !== 'play') return ''; setTimeout(fx.bad, 180); goal('Wrong note. Open bubble_machine.sh to hear it again.'); return 'Wrong note. Run bubble_machine.sh to hear it again.'; }
+    if (S.tune[simon.step] !== i) { simon.on = false; nudge(-2); if (S.mode !== 'play') return ''; setTimeout(fx.bad, 180); goal('Wrong note. Listen again.'); again(1100); return 'Wrong note. Listen again.'; }
     simon.step++;
     if (simon.step < 3 + S.round) { goal(`Round ${S.round + 1} of 3. ${3 + S.round - simon.step} to go.`); return PADS()[i].t; }
     simon.on = false; S.round++;
     if (S.round >= 3) { fix('bubbles'); return ''; }
-    const id = ++simon.id; goal('Yes! Next round coming up.'); setTimeout(() => { if (simon.id === id && S.cwd === 'bubbles' && S.mode === 'play') print(playTune()); }, 900);
+    goal('Yes! Next round coming up.'); again(900);
     return `Round ${S.round} done. Here comes the next one.`;
   };
 
   // ---------- the flight to the doors
-  const ready = () => ask({ pic: ART.me, tint: '#7cc6ee', title: 'It\'s a long way to the doors', html: '<p>Josh has covered the road in salami. ' + (finger.matches ? 'Hold a finger on the screen and slide it left or right to steer your paper plane.' : 'Steer your paper plane with the arrow keys or the mouse.') + '</p><p>' + (S.relaxed ? 'Grab the juice boxes if you like. They\'re just a bonus.' : 'Every salami you hit weakens the door, and every juice box makes it stronger.') + '</p>',
+  const ready = () => ask({ pic: ART.me, tint: '#7cc6ee', title: 'It\'s a long way to the doors', html: '<p>Josh has covered the road in salami. ' + (finger.matches ? 'Put a thumb anywhere and slide it left or right to steer your paper plane.' : 'Steer your paper plane with the arrow keys or the mouse.') + '</p><p>' + (S.relaxed ? 'Grab the juice boxes if you like. They\'re just a bonus.' : 'Every salami you hit weakens the door, and every juice box makes it stronger.') + '</p>',
     buttons: [['Fly', () => { shut(); fly(); }, 'bad'], [S.relaxed ? 'Walk around the side' : 'Walk instead (door -10%)', () => { shut(); if (!S.relaxed) S.door = Math.max(5, S.door - 10); S.arrived = true; cd('doors'); }], ['Not yet', shut]] });
   const fly = () => {
     closeFile(); toggleShell(false); hideMarr(); S.mode = 'run'; app.dataset.mode = 'run'; paint(); goal('Fly! Dodge the salami.'); fx.whoosh(); say(['me', 'I\'ve pitched a lot of paper planes, but I\'ve never been ON one.']);
+    let told = 0, hits = 0, juice = 0, flash = 0;
     W.startRun({
-      hit() { fx.hit(); nudge(-6); if (S.mode === 'run') say(['me', ['Ow! Peppercorns!', 'Right in the deli!', 'Who stacks meat like this?'][Math.random() * 3 | 0]]); },
-      juice() { tone(880, .12, 'sine', .15); tone(1175, .16, 'sine', .15, .08); if (!S.relaxed) S.door = Math.min(100, S.door + 4); },
-      progress(p) { goal(`Fly! Dodge the salami. ${Math.round(p * 20) * 5}% of the way there.`); },
+      hit() { fx.hit(); nudge(-Math.max(.01, Math.min(6, S.door - 8))); if (S.mode === 'run' && performance.now() - saidAt > 1500) say(['me', ouch[hits++ % ouch.length]]); },
+      near() { tone(300, .22, 'sawtooth', .05, 0, 900); flash = performance.now() + 900; if (!S.relaxed) S.door = Math.min(100, S.door + 1); },
+      juice() { tone(880, .12, 'sine', .15); tone(1175, .16, 'sine', .15, .08); if (!juice++) say(['me', 'Hydration is a growth strategy.']); if (!S.relaxed) S.door = Math.min(100, S.door + 2); },
+      progress(p) { if (told < 3 && p * 4 > told + 1) say(['salami', TAUNTS[told++]]); goal(performance.now() < flash ? 'Ooh, close one!' : `Fly! Dodge the salami. ${Math.round(p * 20) * 5}% of the way there.`); },
       done() { S.mode = app.dataset.mode = 'play'; S.arrived = true; S.cwd = null; cd('doors'); },
     });
   };
@@ -283,7 +323,7 @@
 
   // ---------- start, lose, win
   const start = () => {
-    wake(); const relaxed = $('relaxed').checked; S = fresh(); S.relaxed = relaxed; newLamps(); mole = { file: 'sandbox.cfg', t: 0 }; shown = -1; $('log').textContent = '';
+    wake(); const relaxed = $('relaxed').checked; S = fresh(); store.set('ss-meat', lastMeat = String(S.meat)); S.relaxed = relaxed; newLamps(); mole = { file: 'sandbox.cfg', t: 0 }; shown = -1; $('log').textContent = '';
     dirs.forEach(d => d.files.forEach(f => W?.file(d.id, f.n, { h: 1, glow: 0, star: false }))); W?.party(false); shut();
     S.mode = 'film'; app.dataset.mode = 'film'; goal(''); filmBand = 5; meter(); paint(true); W?.mole(null);
     if (style === 'none' || !intro?.play(style, taunt)) taunt();
@@ -293,8 +333,8 @@
     ask({ pic: ART.salami, title: 'Nuh-uh-uh!', html: '<p>"You smashed my snacks, Sandyturds, so I smashed your daycare. The lights, the phones, all of it. I even took your colors."</p><p>"By the time you fix it, I\'ll be across the street with the keys to the daycare\'s crypto wallets. You\'ll never catch Josh Salami!"</p>', buttons: [['Get to work', begin, 'big']] });
   };
   const begin = () => {
-    shut(); if (S.mode !== 'intro') return; S.mode = 'play'; paint(); goal(mapGoal()); W?.enable(true); [0, .32, .64].forEach(at => { tone(740, .15, 'square', .06, at); tone(554, .15, 'square', .06, at + .16); }); print('Spectrum Sitters UNIX, 1993. Type "help" for a list of commands.', true); print('The Marr containment fence is down!', 'alert'); rawrT = -1e6; setTimeout(rawr, 1100);
-    say(['me', 'It\'s a UNIX system! I know this! ...Okay, I don\'t know this. I\'m more in the sand space.'], ['al', W ? 'Folders are buildings, and files are blocks. Click a building to fly there, and fix anything with a red light.' : 'Every folder is a building, Billybob. Type "ls" to see what\'s down, "cd" to go there, and "help" if you get lost.'], ['al', 'If the door starts to give, toss the toddlers some crackers. That\'ll buy us a moment.'], ['al', 'Also, my juice is rippling, so here comes Marr. Marr is a T. rex today, and the fence is down.']);
+    shut(); if (S.mode !== 'intro') return; S.mode = 'play'; paint(); goal(mapGoal()); W?.enable(true); [0, .32, .64].forEach(at => { tone(740, .15, 'square', .06, at); tone(554, .15, 'square', .06, at + .16); }); print('Spectrum Sitters UNIX, 1993. Type "help" for a list of commands.', true); print('The Marr containment fence is down!', 'alert'); rawrT = -1e6; setTimeout(rawr, 3500);
+    say(['me', 'It\'s a UNIX system! I know this! ...Okay, I don\'t know this. I\'m more in the sand space.'], ['al', W ? 'Buildings are folders. Click one with a red light, and fix what\'s inside.' : 'Every folder is a building, Billybob. Type "ls" to see what\'s down, "cd" to go there, and "help" if you get lost.']);
     if (kb) focusNext = () => W?.label('snacks', null, true);
     if (!W) { toggleShell(true); print('No 3D on this device, so you get the terminal. Real UNIX people prefer it.', true); }
   };
@@ -314,10 +354,10 @@
   const result = () => {
     if (S.mode !== 'won') return;
     const r = S.losses ? 3 : S.oops > 6 ? 2 : S.oops > 2 || S.t > 420 ? 1 : 0;
-    ask({ pic: ART.caught, tint: '#7cc6ee', title: 'The daycare is safe', html: `<p>Josh Salami only made it as far as the sandbox, where a toddler in a tutu was waiting with a juice box. The crypto wallets are safe, and there will be rainbow poptarts at three.</p><p>Billybob has offered to make Josh some new snacks and promised not to smash these ones. Nobody believes it.</p><p>Billybob Sandyturds has been promoted to <b>${ranks[r][1]}</b>.${S.grep ? ' You used grep, which is a lot faster than flying.' : ''}</p><dl><div><dt>Time</dt><dd>${clock(S.t)}</dd></div><div><dt>Goofs</dt><dd>${S.oops}</dd></div><div><dt>Crackers left</dt><dd>${S.treats}</dd></div></dl>${S.record ? '<p>That is your best time on this device.</p>' : ''}`,
+    ask({ pic: ART.caught, tint: '#7cc6ee', title: 'The daycare is safe', html: `<p>Josh Salami only made it as far as the sandbox, where a toddler in a raptor suit and a tutu was waiting with a juice box. Marr found the keys to the crypto wallets in the diaper cream and traded them for a rainbow poptart.</p><p>Billybob promised to make Josh some new snacks and not to smash these ones. Nobody believes it.</p><p>Billybob is now <b>${ranks[r][1]}</b>, and Unc Al is finally asleep.${S.grep ? ' You used grep, which is a lot faster than flying.' : ''}</p><dl><div><dt>Time</dt><dd>${clock(S.t)}</dd></div><div><dt>Goofs</dt><dd>${S.oops}</dd></div><div><dt>Crackers left</dt><dd>${S.treats}</dd></div></dl>${S.record ? '<p>That is your best time on this device.</p>' : ''}`,
       buttons: [['Play again', home, 'big']] });
   };
-  const home = () => { shut(); W?.stopRun(); hideMarr(); closeFile(); $('cheer').hidden = true; simon.on = false; simon.id++; hush = 0; focusNext = null; S = fresh(); goal(''); app.dataset.mode = 'title'; W?.party(false); W?.enable(false); W?.go(null, true); W?.mole(null); dirs.forEach(d => d.files.forEach(f => W?.file(d.id, f.n, { h: 1, glow: 0, star: false }))); toggleShell(false); shown = -1; meter(); paint(true); greet(); $('b-start').focus(); };
+  const home = () => { shut(); pen?.stop(); W?.stopRun(); hideMarr(); closeFile(); $('cheer').hidden = true; simon.on = false; simon.id++; hush = 0; focusNext = null; S = fresh(); goal(''); app.dataset.mode = 'title'; W?.party(false); W?.enable(false); W?.go(null, true); W?.mole(null); dirs.forEach(d => d.files.forEach(f => W?.file(d.id, f.n, { h: 1, glow: 0, star: false }))); toggleShell(false); shown = -1; meter(); paint(true); greet(); $('b-start').focus(); };
   const greet = () => { const b = +store.get('ss-best'); $('best').hidden = !b; if (b) $('best').textContent = `Your best time: ${clock(b)}`; say(['al', 'Unc Al here. Everybody\'s asleep and nothing\'s on fire. I might even close my own eyes for a minute.']); };
   $('b-start').onclick = start;
 
@@ -326,7 +366,7 @@
   // now = the player tapped the fence sign, so Marr comes straight away, then the little Marr runs out across the map
   const rawr = now => {
     if (S.fence !== 'down' || S.mode !== 'play' || S.cwd || (now === true ? !$('marr').hidden : performance.now() - rawrT < 22000)) return;
-    rawrT = performance.now(); W?.marrAway(now === true ? 2.3 : 3.4, now === true); const r = $('marr'); r.innerHTML = ART.marr; r.hidden = true; void r.offsetWidth; r.hidden = false; clearTimeout(rawrOff); rawrOff = setTimeout(hideMarr, calm ? 3200 : 2600);
+    rawrT = performance.now(); if (now !== true && (!S.pops || queue.length < 2)) say(pops[S.pops++ % pops.length], ...queue.slice(1)); W?.marrAway(now === true ? 2.3 : 3.4, now === true); const r = $('marr'); r.innerHTML = ART.marr; r.hidden = true; void r.offsetWidth; r.hidden = false; clearTimeout(rawrOff); rawrOff = setTimeout(hideMarr, calm ? 3200 : 2600);
     [.3, .68, 1].forEach(at => tone(78, .3, 'sine', .42, at, 30)); rawwwr(calm ? .1 : .98);   // boom, boom, boom, RAWWWWR as the jaws open
   };
   const hideMarr = () => { clearTimeout(rawrOff); $('marr').hidden = true; $('marr').innerHTML = ''; };
@@ -335,15 +375,18 @@
 
   // Tapping the little Marr on the map: a small roar, a line, and crackers on every third catch if there is room for them
   const caught = () => {
-    rawwwr(.12, .6); if (S.mode !== 'play') return; const loose = S.fence === 'down', n = loose ? S.caught = (S.caught || 0) + 1 : 0, gift = loose && n % 3 === 0 && S.treats < 3 && !S.relaxed;
+    rawwwr(.12, .6); if (S.mode !== 'play') return; const loose = S.fence === 'down', n = loose ? S.caught = (S.caught || 0) + 1 : 0, gift = loose && n % 3 === 0 && S.treats + S.reach.on < 3 /* reach: one may be on its way */ && !S.relaxed;
     if (gift) { S.treats++; fx.good(); paint(); } if (gift || queue.length < 2) say(['me', !loose ? MARR.pen : gift ? MARR.gift : MARR.found[(n - 1) % MARR.found.length]]);
   };
 
   // ---------- helpers on the console
-  $('b-treat').onclick = () => { if (!S.treats || S.mode !== 'play') return; say(['al', S.spare ? treats[1] : treats[3 - S.treats]]); S.treats--; S.treatT = 12; S.door = Math.min(100, S.door + 12); fx.good(); paint(); };
+  $('b-treat').onclick = () => { if (!S.treats || S.mode !== 'play') return; if (S.door > 88) { fx.tap(); say(['al', 'Save the crackers. The door is fine. I\'m the one who\'s hungry.']); return; }
+    const cb = $('camera'); cb.querySelectorAll('.fish').forEach(e => e.remove()); for (let i = 0; i < 7; i++) { const e = document.createElement('i'); e.className = 'fish'; e.style.animationDelay = i * 70 + 'ms'; e.style.setProperty('--x', 50 + i * 4 % 17 + 'px'); cb.append(e); }
+    say(['al', S.spare ? treats[1] : treats[3 - S.treats]], ...(S.treats === 1 && !S.spare ? [['al', window.STORY.reachTip]] : []) /* reach */); S.treats--; S.treatT = 12; S.door = Math.min(100, S.door + 12); fx.good(); paint(); };
   const hint = () => {
-    const k = S.cwd || (count() < 5 ? 'map' : 'last'), next = FIVE.find(i => !S.fixed[i]), list = k === 'map' ? [`Anything ${W ? 'with a red light' : 'marked DOWN'} is broken, and you can fix them in any order. Try this one next: ${dirOf(next).name}.`, `Still down: ${FIVE.filter(i => !S.fixed[i]).map(i => dirOf(i).name).join(', ')}.`] : k === 'last' ? [W ? 'Click "Door locks", under the rainbow.' : 'Type "cd /doors".'] : S.fixed[k] || (!dirOf(k).sys && S.fixed.phones) ? ['Nothing left to do in here. Head back to the map.'] : !W && dirOf(k).thints || dirOf(k).hints;
+    const k = S.cwd || (count() < 5 ? 'map' : 'last'), next = FIVE.find(i => !S.fixed[i]), list = k === 'playground' && S.out && !S.fixed[k] ? dirOf(k)[W ? 'outHints' : 'outThints'] : k === 'map' ? [`Anything ${W ? 'with a red light' : 'marked DOWN'} is broken, and you can fix them in any order. Try this one next: ${dirOf(next).name}.`, `Still down: ${FIVE.filter(i => !S.fixed[i]).map(i => dirOf(i).name).join(', ')}.`] : k === 'last' ? [W ? 'Click "Door locks", under the rainbow.' : 'Type "cd /doors".'] : S.fixed[k] || (!dirOf(k).sys && S.fixed.phones) ? ['Nothing left to do in here. Head back to the map.'] : !W && dirOf(k).thints || dirOf(k).hints;
     const n = Math.min(S.hint[k] || 0, list.length - 1); S.hint[k] = n + 1; if (k === 'naptime' && n === list.length - 1 && !S.fixed.naptime) { S.star = true; sync(); }
+    if (k === 'phones' && n === 2) S.clues[1] = S.clues[2] = true;
     const t = fill(list[n]); say(['al', t]); return t + (k === 'naptime' && S.star ? ' (' + S.sol.map((v, i) => v ? dirOf('naptime').files[i].n : '').filter(Boolean).join(', ') + ')' : '');
   };
   $('b-hint').onclick = () => { fx.tap(); const t = hint(); if (!W) print(t); };
@@ -372,6 +415,7 @@
   const toggleShell = v => { if (!W && !v && S.mode === 'play') return; const inside = $('shell').contains(document.activeElement); $('shell').hidden = !v; $('b-shell').setAttribute('aria-expanded', v); if (v) { if (!$('log').childNodes.length) print('Spectrum Sitters UNIX, 1993. Type "help" for a list of commands.', true); if (!finger.matches) $('line').focus(); } else if (inside && kb) $('b-shell').focus(); };
   $('b-home').onclick = () => {
     fx.tap(); if (S.mode === 'film') { intro.quit(); home(); return; }
+    if (S.mode === 'pen' && !ENDING.includes(pen?.stage)) { ask({ pic: ART.me, tint: '#7cc6ee', title: 'Leave Marr for now?', html: '<p>You can go back to the map and catch him later. He\'ll wait. Probably.</p><p>Going to the title screen ends this game.</p>', buttons: [['Keep playing', shut, 'big'], ['Back to the map', leaveMarr], ['Title screen', home]], esc: shut }); return; }
     ask({ pic: ART.me, tint: '#7cc6ee', title: 'Back to the title screen?', html: '<p>This game will end, and anything you\'ve fixed will be broken again.</p>', buttons: [['Keep playing', shut, 'big'], ['Title screen', home]], esc: shut });
   };
   $('b-shell').onclick = () => { fx.tap(); toggleShell($('shell').hidden); };
@@ -387,19 +431,33 @@
     if (f.act === 'password' && !S.fixed.phones && args.length) { if (guess(args.join(''))) { fix('phones'); return ''; } fx.laugh(); nudge(-4); return wrong[S.oops % wrong.length]; }
     if (f.act === 'password' && !S.fixed.phones && !W) return 'usage: run switchboard.sh PASSWORD';
     if (f.run && (S.fixed.playground || d.id !== 'playground')) return S.fixed.snacks && d.id === 'snacks' ? 'The snack vault is already open.' : f.run;
-    if (!f.act && (d.id !== 'playground' || S.fixed.playground)) return `${n}: that is not a program. Try "cat ${n}".`;
+    if (!f.act && (d.id !== 'playground' || S.fixed.playground || S.out && f.o !== 'jsalami')) return `${n}: that is not a program. Try "cat ${n}".`;
     return use(d.id, n);
   };
   const CMDS = {
-    help: () => 'ls\tsee what\'s in this folder\ncd FOLDER\tgo to a folder\ncd /\tgo back to the map\n\ncat FILE\tread a file\ngrep WORD\tsearch every file for a word\n\nrun FILE\trun a program or press a switch\nrm FILE\tthrow a file away\nkill NAME\tshut down a program\n\nhint\task Unc Al for help\nclear\tclear this window',
-    ls: ([p = '.']) => { const r = find(p); if (r.top) return dirs.filter(d => r.top === '/' || d.path.startsWith('/staff')).map(d => d.path + '\t' + (d.sys ? state(d).replace('down', 'DOWN') : '')).join('\n'); if (!r.d) return `ls: ${p}: no such folder`; if (r.d.id === 'naptime' && !r.f && !S.fixed.naptime) return lampMap(); const fs = r.f ? [r.f] : r.d.files.filter(f => alive(r.d.id, f.n)); return fs.map(f => f.n + '\t' + SIZE(f.kb) + '\t' + f.o + (r.d.id === 'playground' && !S.fixed.playground && mole.file === f.n ? '\tsalami.exe is here!' : '')).join('\n'); },
+    help: () => 'ls\tsee what\'s in this folder\ncd FOLDER\tgo to a folder\ncd /\tgo back to the map\n\ncat FILE\tread a file\ngrep WORD\tsearch every file for a word\n\nrun FILE\trun a program or press a switch\nrm FILE\tthrow a file away\nkill NAME\tshut down a program\n\nreach\tsend Unc Al\'s foot after another box of crackers\nhint\task Unc Al for help\nclear\tclear this window',
+    ls: ([p = '.']) => { const r = find(p); if (r.top) return dirs.filter(d => r.top === '/' || d.path.startsWith('/staff')).map(d => d.path + '\t' + (d.sys ? state(d).replace('down', 'DOWN') : '')).join('\n'); if (!r.d) return `ls: ${p}: no such folder`; if (r.d.id === 'naptime' && !r.f && !S.fixed.naptime) return lampMap(); const fs = r.f ? [r.f] : r.d.files.filter(f => alive(r.d.id, f.n)); return fs.map(f => f.n + '\t' + SIZE(f.kb) + '\t' + f.o + (r.d.id === 'playground' && !S.out && !S.fixed.playground && mole.file === f.n ? '\tsalami.exe is here!' : '')).join('\n'); },
     cd: ([p = '/']) => { const r = find(p); if (r.top) { cd(null); return r.top === '/staff' ? 'Two folders in /staff: /staff/sandyturds and /staff/salami' : ''; } if (!r.d || r.f) return `cd: ${p}: no such folder`; if (r.d.id === 'doors' && count() < 5) { cd('doors'); return 'doors: locked until everything else works'; } cd(r.d.id); return S.cwd !== r.d.id ? '' : S.fixed[r.d.id] ? goalOf(r.d.id) : (r.d.tgoal || r.d.goal) + (r.d.id === 'naptime' ? '\n' + lampMap() : ''); },
     cat: ([p]) => { if (!p) return 'cat: which file?'; const r = find(p); if (r.d && far(r.d)) return `cat: ${p}: too far away to read`; return r.f ? read(r.d.id, r.f) : `cat: ${p}: ${r.d || r.top ? 'that is a folder' : 'no such file'}`; },
     grep: a => { const q = (a.length > 1 ? a.filter((x, i) => !i || !/^[/.~]/.test(x)) : a).join(' ').toLowerCase(); if (!q) return 'grep: search for what?'; S.grep = true; const hits = []; dirs.forEach(d => { if (!far(d)) d.files.forEach(f => { if (alive(d.id, f.n)) fill(S.fixed[d.id] && f.ok || f.t).split('\n').forEach(l => { if (l.toLowerCase().includes(q)) { hits.push(`${d.path}/${f.n}: ${l.trim()}`); if (f.clue !== undefined) S.clues[f.clue] = true; } }); }); }); return hits.length ? hits.join('\n') : `grep: no "${q}" anywhere`; },
     run: ([p, ...a]) => { if (!p) return 'run: which file?'; const r = find(p); return r.f ? run(r.d, r.f.n, a) : `run: ${p}: no such file here`; },
     rm: a => { const p = a.filter(x => x[0] !== '-')[0]; if (!p) return 'rm: which file?'; const r = find(p); if (!r.f) return r.d || r.top ? 'rm: absolutely not. Unc Al would faint.' : `rm: ${p}: no such file`; if (far(r.d)) return `rm: ${p}: too far away`; return trash(r.d.id, r.f.n); },
-    kill: ([p = '']) => { if (S.fixed.playground) return 'kill: salami.exe is not running'; if (!/salami/i.test(p)) return 'kill: which program? The only one misbehaving is salami.exe'; if (S.cwd !== 'playground') cd('playground'); return whack(mole.file, true); },
-    ps: () => S.fixed.playground ? 'toddlers.exe\trunning, running, running' : 'salami.exe\thopping around /playground\ntoddlers.exe\trunning, running, running',
+    kill: ([p = '']) => { if (S.fixed.playground || S.out) return 'kill: salami.exe is not running'; if (!/salami/i.test(p)) return 'kill: which program? The only one misbehaving is salami.exe'; if (S.cwd !== 'playground') cd('playground'); return whack(mole.file, true); },
+    // The text version of catching Marr, for devices with no 3D
+    toss: () => {
+      if (!S.out || S.fixed.playground) return 'You toss a snack. A toddler eats it off the floor. Nothing else happens.';
+      if (W) { catchMarr(); return ''; } if (S.lured >= 3) return 'Marr is already in his pen. Flip the breakers, in rainbow order.';
+      if (S.cwd !== 'playground') cd('playground'); S.lured++; fx.tap();
+      return ['Marr sniffs the air and stomps halfway across the playground. Toss another one.', 'Chomp. He can see the pen from here. One more.', 'Marr is in the pen! Now get the power back on.\nThere are six breakers, one for each color. Flip them in rainbow order, starting with "flip red".'][S.lured - 1];
+    },
+    flip: ([c = '']) => {
+      if (!S.out || S.fixed.playground) return 'flip: every breaker is already on'; if (W) { catchMarr(); return ''; } if (S.lured < 3) return 'flip: not while Marr is out. Type "toss snacks" first.';
+      const order = ['red', 'orange', 'yellow', 'green', 'blue', 'violet'], want = order[S.flipped], v = c.toLowerCase() === 'purple' ? 'violet' : c.toLowerCase();
+      if (v !== want) { nudge(-2); return `Bzzt. That isn't next. ${S.flipped ? `The last one you flipped was ${order[S.flipped - 1]}.` : 'Rainbows start with red.'}`; }
+      fx.pad(S.flipped % 4); if (++S.flipped < 6) return `${v}: on. ${6 - S.flipped} to go.`; print('violet: on\n\nThe fence hums back to life.'); fix('playground'); return '';
+    },
+    reach: () => { const no = reach?.why() ?? 'Not right now.'; if (!no) reach.start(); return no; },   // reach
+    ps: () => S.fixed.playground || S.out ? 'toddlers.exe\trunning, running, running' : 'salami.exe\thopping around /playground\ntoddlers.exe\trunning, running, running',
     pwd: () => S.cwd ? dirOf(S.cwd).path : '/', whoami: () => 'bsandyturds (founder, sandbox attendant, acting head of IT)', hint, clear: () => { $('log').textContent = ''; return ''; },
     please: () => 'You are very polite. It will not help.', sudo: () => 'bsandyturds is not in the sudoers file. bsandyturds is in the sandbox.', exit: () => { toggleShell(false); return W ? '' : 'There is nowhere to exit to. The toddlers are out there.'; },
   };
@@ -420,6 +478,7 @@
       if (!$('shell').hidden && (W || !open) && ($('shell').contains(e.target) || !open)) toggleShell(false); else if (open) { const o = open; closeFile(); focusFile(o); } else if (S.cwd && W) cd(null);
       return;
     }
+    if (e.key === 'Escape' && S.mode === 'pen' && !dlg.open) { e.preventDefault(); $('b-home').click(); return; }
     if (e.key === 'Escape' && S.mode === 'film') { intro.skip(); return; }
     if (e.target.matches('input,pre,#log') || dlg.open || e.ctrlKey || e.metaKey || e.altKey) return;
     if (keyOf(e)) { held.add(keyOf(e)); if (e.key.startsWith('Arrow')) e.preventDefault(); }
@@ -429,7 +488,7 @@
   addEventListener('blur', () => held.clear());
 
   // ---------- the loop
-  let last = 0, thump = 0;
+  let last = 0, thump = 0, reach = null;   // reach
   const frame = now => {
     requestAnimationFrame(frame);
     const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
@@ -437,29 +496,33 @@
       S.t += dt; S.treatT = Math.max(0, S.treatT - dt);
       if (S.mode === 'play' && !S.relaxed && !S.treatT) {
         S.door -= 100 / HOLD * dt * (open ? .5 : 1);
-        const d = DOOR[S.doorSaid]; if (d && S.door < d[0] && queue.length < 2 && performance.now() - saidAt > 7000) { while (DOOR[S.doorSaid + 1] && S.door < DOOR[S.doorSaid + 1][0]) S.doorSaid++; say(['al', DOOR[S.doorSaid++][1]]); }
-        if ((thump += dt) > .6 + S.door / 18) { thump = 0; fx.thump(); }
+        const d = DOOR[S.doorSaid]; if (d && S.door < d[0] && queue.length < 2 && performance.now() - saidAt > 7000) { while (DOOR[S.doorSaid + 1] && S.door < DOOR[S.doorSaid + 1][0]) S.doorSaid++; say(['al', DOOR[S.doorSaid++][1]], ...(S.treats === 3 && !S.tip ? [['al', tip]] : [])); S.tip = true; }
+        if ((thump += dt) > .6 + S.door / 18) { thump = 0; fx.thump(1 - S.door / 100); if (!calm) { const k = $('camera'); k.classList.remove('knock'); void k.offsetWidth; k.classList.add('knock'); } }
         if (S.door <= 0) lose();
       }
-      if (S.cwd === 'playground' && !S.fixed.playground && (mole.t += dt) > 1.7 - S.hits * .17) hopAway();
+      if (S.cwd === 'playground' && !S.out && !S.fixed.playground && (mole.t += dt) > (mole.skip > 0 ? .34 : 1.7 - S.hits * .12 + (mole.easy || 0) * .2)) { if (!mole.skip) mole.easy = (mole.easy || 0) + 1; hopAway(); }
       const x = (held.has('r') ? 1 : 0) - (held.has('l') ? 1 : 0), z = (held.has('n') ? 1 : 0) - (held.has('u') ? 1 : 0);
       if (S.mode === 'run') W?.steer(x); else if (x || z) W?.pan(x * dt * 26, z * dt * 26);
     }
     if (S.mode === 'lost') S.door = 0;
+    if (queue.length > 1 && !dlg.open && !open && S.mode === 'play' && performance.now() - saidAt > 1800 + queue[0][1].length * 45) { const had = document.activeElement === $('b-next'); queue.shift(); showLine(); if (had && queue.length < 2) $('b-hint').focus(); }
     if (focusNext && !dlg.open) { const f = focusNext(); if (f === null || f === undefined) focusNext = null; else if (f !== false) { focusNext = null; f.focus({ preventScroll: true }); } }
     if (S.mode === 'film') intro.tick(dt);
-    meter(); music(); W?.tick(dlg.open && S.mode === 'run' ? 0 : dt);
+    reach?.tick(dt);   // reach
+    meter(); music(); W?.tick(dlg.open && ['run', 'pen'].includes(S.mode) ? 0 : dt);
   };
 
   // ---------- boot, with the game put back if the page reloads
   const boot = data => {
-    try { W = window.makeWorld({ canvas: $('gl'), box: $('screen'), labels: $('labels'), dirs, calm, onDir: id => cd(id), onFile: use, onMarr: () => caught() }); } catch (e) { W = null; console.error(e); }
+    try { W = window.makeWorld({ canvas: $('gl'), box: $('screen'), labels: $('labels'), dirs, calm, onDir: id => cd(id), onFile: (d, n, m) => d === 'doors' && performance.now() < settle ? '' : use(d, n, m), onMarr: () => caught(), onArch: id => [0, 4, 7, 12].forEach((k, n) => tone([392, 440, 494, 523, 587][FIVE.indexOf(id)] * 2 ** (k / 12), .35, 'triangle', .12, n * .08)) }); } catch (e) { W = null; console.error(e); }
     intro = window.makeIntro({ el: $('intro'), tone, calm, band: n => { filmBand = n; }, renderers: { book: () => window.makeBook?.({ box: $('stage'), ART, calm }), film: () => W && window.makeFilm?.({ W, calm }) } }); styleKeys();
+    pen = W && window.makePen?.({ W, box: $('screen'), el: $('pen'), calm, tone, fx, roar: rawwwr, goal, say, relaxed: () => S.relaxed }) || null;
+    reach = window.makeReach?.({ box: $('screen'), button: $('b-reach'), ART, calm, tone, paint, print: (...l) => { print(...l); $('log').scrollTop = 1e6; }, state: () => S, busy: () => dlg.open, words: () => !W });   // reach
     app.dataset['3d'] = W ? 'on' : 'off'; $('loading').remove(); soundKey();
     const old = data?.S;
     const title = () => { S = fresh(); app.dataset.mode = 'title'; greet(); paint(true); sync(); };
     if (old?.mode === 'won') { S = Object.assign(fresh(), old); app.dataset.mode = 'play'; paint(true); goal('Doors locked.'); say(dirOf('doors').fixed); result(); }
-    else if (old && old.lamps && ['play', 'run', 'lost'].includes(old.mode)) try {
+    else if (old && old.lamps && ['play', 'run', 'lost', 'pen'].includes(old.mode)) try {
       S = Object.assign(fresh(), old); if (!FOLDERS[S.cwd]) S.cwd = null; if (S.sol?.length !== 9 || S.lamps.length !== 9) newLamps(); if (S.mode === 'run') S.cwd = null; if (S.mode === 'lost') S.door = 65; S.mode = app.dataset.mode = 'play'; mole.file = 'sandbox.cfg';
       W?.enable(true); paint(true); sync(); const id = S.cwd; S.cwd = 'x'; cd(id, true); say(['al', 'The lights flickered for a second there, but you\'re right where you left off.']); if (!W) toggleShell(true);
     } catch (e) { console.error(e); title(); }
@@ -467,6 +530,6 @@
     meter(); requestAnimationFrame(frame);
   };
   const hot = window.claude?.hot; hot?.snapshot?.(() => ({ S }));
-  window.game = { get S() { return S; }, get W() { return W; }, get intro() { return intro; }, get mole() { return mole.file; }, use, cd };   // handy in the browser console
+  window.game = { get S() { return S; }, get W() { return W; }, get intro() { return intro; }, get pen() { return pen; }, get mole() { return mole.file; }, use, cd };   // handy in the browser console
   if (hot?.ready) hot.ready(boot); else boot(hot?.data ?? {});
 }

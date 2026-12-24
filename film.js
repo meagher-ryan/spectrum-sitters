@@ -275,16 +275,48 @@ window.makeFilm = ({ W, calm }) => {
     return ({ lid = .1, gx = 0, gy = 0, grin = .26, gape = .26 }) => { eyes.forEach(e => { e.l.rotation.x = lerp(-1.05, 1.1, lid); e.p.position.set(gx * .1, gy * .1, .14); }); mouth.scale.set(grin, gape, 1); };
   };
   const stand = (g, head, { x = 0, y = 0, z = 0, turn = 0, tip = 0, lean = 0, yaw = 0, nod = 0, roll = 0, s = 1 }) => { g.visible = true; g.position.set(x, y, z); g.rotation.set(lean, turn, tip, 'YXZ'); g.scale.setScalar(s); head.rotation.set(nod, yaw, roll, 'YXZ'); };
-  const kid = (skinC, hairC, shirtC, style) => {
-    const g = group(), skin = paint(skinC), hair = paint(hairC), head = live(group(0, 2.5, 0, g)), body = live(group(0, 0, 0, g)); put(KID, paint(shirtC), 0, 0, 0, body); orb(paint('#fff3dc'), 0, .85, .72, .42, .42, .2, body); orb(skin, 0, 0, 0, .98, .94, .94, head);
-    [-1, 1].forEach(s => { orb(skin, s * .92, 1.1, .3, .22, .22, .22, body); orb(skin, s * .95, -.06, 0, .15, .2, .16, head); quiet(orb(paint('#f28a7a'), s * .6, -.26, .7, .17, .11, .08, head)).rotation.y = s * .7; }); quiet(orb(skin, 0, -.1, .95, .11, .09, .1, head));
-    if (style === 0) { const c = put(CAP, hair, 0, .02, -.05, head); c.scale.set(1.04, 1.04, 1.03); c.rotation.x = -.3; [-.4, 0, .4].forEach(x => { orb(hair, x, .62, .66 - Math.abs(x) * .3, .3, .2, .2, head); }); }
-    if (style === 1) { const c = put(CAP, hair, 0, .02, -.05, head); c.scale.set(1.04, 1.02, 1.03); c.rotation.x = -.42; [-1, 1].forEach(s => { orb(hair, s * .86, .78, -.05, .4, .4, .4, head); rod(paint('#ffce1f'), .19, .1, s * .68, .6, -.05, head).rotation.z = -s * .8; }); }
-    if (style === 2) { const c = put(CURL, hair, .06, 1.08, .1, head); c.rotation.z = -1; orb(hair, 0, .9, .05, .18, .12, .18, head); }
-    const act = small(head, skin, .74); bake(head); bake(body);
-    return { g, head, body, pose(p) { stand(g, head, p); act(p); } };
+  // Everyone but Marr wears a raptor onesie: a slim hood with a feather crest, the face looking out of the mouth. The same child has the same suit everywhere.
+  // [skin, hair, suit, dark stripes, crest]
+  const SUITS = { orange: ['#f2b284', '#e07b2a', '#ff8a1f', '#d9620b', '#e8382f'], teal: ['#a9694a', '#2b1637', '#22b8b0', '#138a86', '#ffce1f'], purple: ['#f6cba6', '#b9822c', '#a878ea', '#7b46c9', '#ff7eb0'], blue: ['#7d4a30', '#2b1637', '#3f9df0', '#1f6fc4', '#ffce1f'], pink: ['#f2b284', '#5b3a1e', '#ff7eb0', '#d9568c', '#ffce1f'] };
+  const pea = shape(new T.SphereGeometry(1, 16, 10)), stripe = shape(new T.SphereGeometry(1, 12, 6)), felt = paint('#fff0cf'), HOOK = bend(turned([[.2, 0], [.25, .3], [.2, .66], [.1, .92], [0, 1]], 12, 8), (x, y, z) => [x, y, z + y * y * .5]);   // a soft hook claw: it stands on 0 and curls forward
+  const hook = (x, y, z, s, rx, ry, rz, p) => { const o = put(HOOK, felt, x, y, z, p); o.scale.setScalar(s); o.rotation.set(rx, ry, rz); return o; };
+  const HOOD = new T.SphereGeometry(1, 54, 14, 0, PI * 2, .93, PI - .93).rotateX(PI / 2), RIM = new T.TorusGeometry(1, .13, 8, 36), FEATHER = turned([[0, 0], [.13, .12], [.21, .42], [.13, .76], [0, 1]], 14, 9);
+  const SNOUT = bend(new T.SphereGeometry(1, 26, 20).rotateX(PI / 2), (x, y, z) => { const k = clamp(z * .5 + .5); return [x * (1 - .36 * k), y * (1 - .16 * k) - .28 * k * k, z]; });
+  // A striped tail along a path: way(k) is where its middle is, from 0 at the root to 1 at the tip
+  const tail = (one, two, r, way, p) => {
+    const at = V(0, 0, 0), to = V(0, 0, 0), n = V(0, 0, 0), b = V(0, 0, 0), side = V(1, 0, 1), geo = shaded(new T.CylinderGeometry(1, 1, 1, 14, 30), one, two, (x, y) => (Math.sin((.5 - y) * 25 - 2.6) > .25 ? 1 : 0));
+    put(bend(geo, (x, y, z) => { const k = .5 - y, w = r * (.08 + (1 - k) ** .75); at.set(...way(k)); to.set(...way(k + .01)).sub(at).normalize(); n.crossVectors(side, to).normalize(); b.crossVectors(to, n); return [at.x + (b.x * x + n.x * z) * w, at.y + (b.y * x + n.y * z) * w, at.z + (b.z * x + n.z * z) * w]; }), white, 0, 0, 0, p);
   };
-  const kids = [kid('#f2b284', '#e07b2a', '#e8382f', 1), kid('#a9694a', '#2b1637', '#ffce1f', 0), kid('#f6cba6', '#b9822c', '#37a84a', 2), kid('#7d4a30', '#2b1637', '#ff7eb0', 1)];
+  const banded = (geo, one, two, f, p) => put(shaded(geo.clone(), one, two, f), white, 0, 0, 0, p);
+  const kid = ([skinC, hairC, suitC, deepC, crestC], style) => {
+    const g = group(), skin = paint(skinC), hair = paint(hairC), suit = paint(suitC), deep = paint(deepC), wineRed = paint('#5d1420'), head = live(group(0, 2.5, 0, g)), body = live(group(0, 0, 0, g)), limbs = live(group(0, 0, 0, g));
+    // the suit: striped sides, a cream belly, sleeves with felt claws, a tail
+    banded(KID, suitC, deepC, (x, y, z) => (Math.abs(Math.atan2(x, z)) > 1.5 && Math.sin(y * 11 + .6) > .3 ? 1 : 0), body); orb(felt, 0, .74, .62, .56, .7, .34, body); const line = paint('#' + new T.Color('#fff0cf').lerp(new T.Color(deepC), .55).getHexString());
+    [.42, .72, 1.02].forEach(y => { stripe(line, 0, y, .62 + .335 * Math.sqrt(1 - ((y - .74) / .7) ** 2), .36, .035, .03, body); }); [-1, 1].forEach(s => { [[.38, .88], [.72, .88], [1.06, .82]].forEach(([y, w]) => { stripe(deep, s * Math.sin(.98) * w, y, Math.cos(.98) * w, .25, .055, .05, body).rotation.set(0, s * .98, s * .16); }); });
+    [-1, 1].forEach(s => { span(put(ROD, suit, 0, 0, 0, limbs), V(s * .5, 1.18, .1), V(s * 1.08, 1.3, .5), .21); pea(suit, s * 1.12, 1.36, .54, .27, .27, .27, limbs); [-.5, 0, .5].forEach(a => hook(s * 1.13 + a * .3, 1.5, .6, .4, .1, 0, -a, limbs)); });
+    tail(suitC, deepC, .42, k => [k * k * 1.35, .42 + k ** 2.2 * 1.35, -.5 - Math.sin(k * 1.7) * 1.15], limbs);
+    // the hood, and the face looking out of its mouth
+    orb(skin, 0, 0, 0, .98, .94, .94, head); const hood = banded(HOOD, suitC, deepC, (x, y, z) => (z < .4 && z > -.45 && Math.abs(y) < .72 && Math.cos(Math.atan2(y, x) * 10) > .35 ? 1 : 0), head); hood.scale.set(1.22, 1.2, 1.16); hood.position.z = -.1;
+    put(RIM, wineRed, 0, -.02, .56, head).scale.set(.84, .86, 1); put(RIM, suit, 0, -.02, .56, head).scale.set(1, 1, 1.1); orb(suit, 0, -.98, .5, .74, .2, .42, head);
+    orb(suit, 0, 1, .08, .86, .7, .76, head); const snout = put(SNOUT, suit, 0, .93, .52, head); snout.scale.set(.7, .36, .98);
+    [[1.6, .5, .3], [1.44, .67, .2], [1.2, 1, .3]].forEach(([y, z, w]) => { quiet(stripe(deep, 0, y, z, w, .05, .07, head)).rotation.x = -.5; });
+    [-1, 1].forEach(s => {
+      [[.2, .56, 1.12, .3, 0], [.52, .5, .98, .3, .12], [.8, .28, .74, .28, .5]].forEach(([x, y, z, h, a]) => { cone(white, s * x, y - .06, z, .11, h, .09, head).rotation.set(PI, 0, s * a); }); [[.27, -.78, .8], [.66, -.62, .74]].forEach(([x, y, z]) => cone(white, s * x, y, z, .11, .25, .09, head).rotation.z = s * x * .3);
+      orb(paint('#ffce1f'), s * .5, 1.24, .63, .26, .27, .25, head); quiet(pea(ink, s * .53, 1.24, .86, .065, .18, .05, head)).rotation.y = s * .15; pea(deep, s * .53, 1.46, .64, .32, .09, .24, head).rotation.z = -s * .28; quiet(pea(ink, s * .17, .78, 1.43, .06, .045, .04, head));
+      [.5, .1, -.3].forEach(a => { quiet(stripe(deep, s * Math.cos(a) * 1.03, Math.sin(a) * 1.03 - .02, .66, .14, .055, .07, head)).rotation.z = s * a; });
+      quiet(pea(paint('#f28a7a'), s * .6, -.26, .7, .17, .11, .08, head)).rotation.y = s * .7;
+      const f = put(FEATHER, paint(crestC), s * .3, 1.34, 0, head); f.scale.set(1.1, .76, .6); f.rotation.set(-.1, 0, -s * .66);
+    }); put(FEATHER, paint(crestC), 0, 1.46, .04, head).scale.set(1.15, .67, .6); quiet(pea(skin, 0, -.1, .95, .11, .09, .1, head));
+    // hair peeks out under the hood, each in their own way
+    if (style === 0) [-.42, -.14, .14, .42].forEach(x => pea(hair, x, .52 - Math.abs(x) * .22, .76 - Math.abs(x) * .16, .2, .16, .16, head));
+    if (style === 1) [[-.3, .5, .3, .5], [.24, .54, .34, -.4]].forEach(([x, y, w, a]) => { pea(hair, x, y, .74, w, .15, .18, head).rotation.z = a; });
+    if (style === 2) { pea(hair, 0, .56, .7, .5, .14, .2, head); const c = put(CURL, hair, .1, .46, .9, head); c.rotation.z = -1; c.scale.set(.75, .75, .75); }
+    const act = small(head, skin, .74); bake(head); bake(body); bake(limbs);
+    // tucked: only the head shows, for a child in bed or behind the window
+    return { g, head, body, pose(p) { stand(g, head, p); body.visible = !p.tucked; limbs.visible = !p.tucked; act(p); } };
+  };
+  const kids = [kid(SUITS.orange, 1), kid(SUITS.teal, 0), kid(SUITS.purple, 2), kid(SUITS.blue, 1), kid(SUITS.pink, 0)];
+
 
   // Marr: a toddler in a T. rex onesie. The face looks out from between the jaws, and the top jaw can open
   const marr = (() => {
@@ -308,9 +340,13 @@ window.makeFilm = ({ W, calm }) => {
     return { g, head, body, pose(p) { stand(g, head, p); act(p); jaw.rotation.x = -(p.open || 0) * .42; arms.forEach((a, i) => { a.rotation.set(-.2 + pick(p.paw || 0, i), (i ? 1 : -1) * .85, 0); }); } };
   })();
 
-  // A small hand that can fold round the edge of a door, one finger at a time
-  const paw = c => { const g = group(), m = paint(c), nail = paint('#' + new T.Color(c).lerp(new T.Color('#ffffff'), .5).getHexString()), f = [0, 1, 2, 3].map(i => { const o = live(group(0, 0, 0, g)), l = [.36, .42, .4, .3][i]; orb(m, 0, 0, 0, l, .15, .15, o); quiet(orb(nail, -l * .72, .02, .1, .09, .085, .06, o)); return bake(o); }); return { g, grab(x, y, z, turn, k) { g.visible = k > 0; g.position.set(x, y, z); g.rotation.y = turn; f.forEach((o, i) => { const e = ramp(k, i * .16, i * .16 + .5); o.position.set(lerp(.45, -.22, e), -i * .27, lerp(-.15, .17, e)); o.rotation.set(0, lerp(1.7, 0, e), (1.5 - i) * -.12); }); } }; };
-  const paws = ['#f2b284', '#7d4a30', '#f6cba6', '#a9694a'].map(paw);
+  // A raptor sleeve with three felt claws that can fold round the edge of a door, one finger at a time. The palm comes round with the middle finger. Orange has a bandage, and a last claw that is all stuffing and flops
+  const paw = ([, , suitC, deepC], who) => { const g = group(), m = paint(suitC), deep = paint(deepC), f = [0, 1, 2].map(i => { const o = live(group(0, 0, 0, g)), l = [.4, .46, .38][i], limp = !who && i === 2; orb(m, 0, 0, 0, l, .2, .19, o);
+      hook(-l * .72, limp ? -.03 : .03, .02, .5, .35, 0, PI / 2 + (limp ? 1.05 : 0), o); if (i === 1) { orb(m, .42, -.02, -.1, .3, .56, .24, o); [.22, -.04, -.3].forEach(y => { stripe(deep, .56, y, .06, .13, .05, .07, o).rotation.set(0, .5, .1); }); if (!who) { const b = put(ROD, paint('#ff7eb0'), -.02, 0, 0, o); b.scale.set(.215, .24, .205); b.rotation.z = PI / 2; pea(white, -.02, .03, .2, .06, .06, .02, o); } }
+      return bake(o); });
+    return { g, grab(x, y, z, turn, k) { g.visible = k > 0; g.position.set(x, y, z); g.rotation.y = turn; f.forEach((o, i) => { const e = ramp(k, i * .2, i * .2 + .5); o.position.set(lerp(.45, -.22, e), -i * .38, lerp(-.15, .19, e)); o.rotation.set(0, lerp(1.7, 0, e), (1 - i) * -.14); }); } }; };
+  const paws = [SUITS.orange, SUITS.blue, SUITS.purple, SUITS.teal].map(paw);
+
 
   // ---------- props
   // The snack: seven layers on a stand, on a low table
@@ -352,7 +388,9 @@ window.makeFilm = ({ W, calm }) => {
   // Nap time: a mat, a pillow and a blanket each, and one bear
   const nap = group(), beds = [['#7cc6ee', '#2386e0', '#a9dcf7'], ['#ffb3c7', '#ffce1f', '#fff0a8'], ['#b8e6a8', '#ff8a1f', '#ffc68a'], ['#ffd98a', '#7b46c9', '#b793ec'], ['#ffb3a8', '', '']].map(([mat, cover, fold], i) => {
     const g = group(0, 0, 0, nap); if (i === 4) { put(slab(4.6, .5, 6, .5), paint(mat), 0, -.3, .4, g); return { g: bake(g) }; }
-    put(slab(6.6, .5, 3.5, .5), paint(mat), -1.4, -.3, 0, g); chunk(paint('#fffaf0'), -3.1, .5, 0, 1.05, .38, 1.3, g); const c = live(group(-.25, .2, .1, g)); chunk(paint(cover), 0, .95, 0, 1.6, 1.2, 1.45, c); chunk(paint(fold), -1.3, .98, 0, .32, 1.24, 1.5, c); bake(c); bake(g); return { g, c };
+    put(slab(6.6, .5, 3.5, .5), paint(mat), -1.4, -.3, 0, g); chunk(paint('#fffaf0'), -3.1, .5, 0, 1.05, .38, 1.3, g); const c = live(group(-.25, .2, .1, g)); chunk(paint(cover), 0, .95, 0, 1.6, 1.2, 1.45, c); chunk(paint(fold), -1.3, .98, 0, .32, 1.24, 1.5, c);
+    const [, , suit, deep] = Object.values(SUITS)[i]; pea(paint(suit), -1.2, 1.2, 1.52, .42, .3, .24, c); [0, 1, 2].forEach(k => hook(-.96 + k * .02, 1.38 - k * .18, 1.58, .4, .3, 0, -1.4 - k * .16, c));   // a paw on the blanket, and a tail out of the end of it
+    tail(suit, deep, .34, k => [.9 + Math.sin(k * 1.9) * 1.5, .42 + k ** 2.4 * 1.1, .3 + k * k * .9], g); bake(c); bake(g); return { g, c };
   });
   const teddy = group(0, 0, 0, nap); { const b = paint('#b9774a'), l = paint('#e8c49a'), t = teddy; orb(b, 0, 0, 0, .75, .8, .65, t); orb(l, 0, 0, .35, .45, .5, .4, t); orb(b, 0, 1.15, .05, .62, .56, .55, t); orb(l, 0, 1.02, .5, .26, .2, .2, t); quiet(orb(ink, 0, 1.1, .69, .09, .06, .05, t)); [-1, 1].forEach(s => { orb(b, s * .48, 1.6, 0, .22, .22, .14, t); orb(b, s * .5, -.5, .55, .28, .28, .42, t); orb(b, s * .72, .2, .2, .2, .42, .22, t).rotation.z = s * .6; quiet(orb(ink, s * .22, 1.25, .56, .07, .07, .04, t)); }); bake(t); }
   const zed = canvasTex(128, 128, g => { g.font = '900 120px Grandstander, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 16; g.lineJoin = 'round'; g.strokeStyle = '#fffaf0'; g.strokeText('z', 64, 58); g.fillStyle = INK; g.fillText('z', 64, 58); });
@@ -401,8 +439,13 @@ window.makeFilm = ({ W, calm }) => {
     // a round brass handle with a star on it, so you can see it turn
     const gold = tin('gold'), star = new T.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? .13 : .3, a = i / 5 * PI; i ? star.lineTo(Math.sin(a) * r, Math.cos(a) * r) : star.moveTo(0, r); }
     rod(paint('#b98200'), .72, .12, 0, 0, .05, knob).rotation.x = PI / 2; rod(gold, .22, .5, 0, 0, .25, knob).rotation.x = PI / 2; put(turned([[0, -.3], [.36, -.28], [.56, -.1], [.58, .08], [.44, .24], [.2, .31], [0, .32]], 48).rotateX(PI / 2), gold, 0, 0, .72, knob); put(new T.ExtrudeGeometry(star, { depth: .05, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 1 }), paint('#a86f00'), 0, 0, 1, knob).castShadow = false; bake(knob);
-    // a small shadow that crosses the window. It has spikes
-    ghost = live(quiet(sheet(flat('#ffffff', { map: canvasTex(128, 128, g => { const c = '#a8622e'; g.fillStyle = c; g.fillRect(24, 38, 80, 74); [30, 98].forEach(x => dot(g, c, x, 58, 16, 22)); [30, 98].forEach(x => dot(g, c, x, 100, 12, 16)); [[40, 20], [64, 26], [88, 20]].forEach(([x, h]) => poly(g, c, [x - 12, 40], [x, 38 - h], [x + 12, 40])); }) }), 2, 2, 4.2, 5, -.16, leaf))); ghost.renderOrder = 1;
+    // a small shadow that crosses the window. It has a snout, three feathers and a claw
+    ghost = live(quiet(sheet(flat('#ffffff', { map: canvasTex(256, 256, g => {
+      const c = '#a8622e', leaf = (x, y, l, a) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(0, 10); g.quadraticCurveTo(-24, -l * .4, 0, -l); g.quadraticCurveTo(24, -l * .4, 0, 10); g.fill(); g.restore(); };
+      g.translate(16, 10); g.scale(.93, .93); leaf(46, 128, 58, -1.45); leaf(48, 98, 66, -1.02); leaf(66, 72, 66, -.6); dot(g, c, 92, 108, 58, 56); poly(g, c, [100, 54], [150, 62], [214, 84], [240, 100], [234, 116], [150, 122]); dot(g, c, 226, 101, 18, 17); dot(g, c, 148, 154, 62, 13, -.12); dot(g, c, 126, 60, 25, 21); poly(g, c, [40, 130], [122, 130], [144, 270], [20, 270]); dot(g, c, 46, 226, 34, 60); dot(g, c, 138, 220, 40, 13, -.5);
+      dot(g, c, 172, 200, 20); leaf(166, 194, 46, -.3); leaf(178, 192, 48, .25); leaf(188, 200, 44, .8); [158, 184, 210].forEach(x => poly(g, c, [x - 9, 112], [x + 9, 112], [x, 134]));
+      g.globalCompositeOperation = 'destination-out'; dot(g, c, 130, 62, 13); g.globalCompositeOperation = 'source-over'; dot(g, c, 132, 62, 4, 11);
+    }) }), 2, 2, 4.2, 5, -.16, leaf))); ghost.renderOrder = 1;
     // light from the gap, lying across the floor and glowing at the edge
     beam = quiet(sheet(flat('#ffe08a', { map: canvasTex(128, 128, g => { const r = g.createLinearGradient(0, 0, 0, 128); r.addColorStop(0, '#fff3c800'); r.addColorStop(1, '#fff3c8ff'); g.fillStyle = r; g.beginPath(); g.moveTo(52, 128); g.lineTo(76, 128); g.lineTo(128, 0); g.lineTo(0, 0); g.fill(); }) }), 5, 13, 3.4, .04, 6.6, hall)); beam.rotation.x = -PI / 2;
     spill = quiet(sheet(flat('#ffe9ae', { map: canvasTex(64, 8, g => { const r = g.createLinearGradient(0, 0, 64, 0); r.addColorStop(0, '#fff3c800'); r.addColorStop(.5, '#fff3c8ff'); r.addColorStop(1, '#fff3c800'); g.fillStyle = r; g.fillRect(0, 0, 64, 8); }) }), 2, 9.2, 3.1, 4.5, .5, hall)); spill.renderOrder = 3;
@@ -472,15 +515,16 @@ window.makeFilm = ({ W, calm }) => {
 
   // ---------- the eleven beats
   const beats = {
-    // Sunshine. A crane shot comes down over the toy town to a row of sleeping toddlers, one of them a T. rex
+    // Sunshine. A crane shot comes down over the toy town to a row of sleeping toddlers: raptors, and one T. rex
     calm(t) {
-      show('nap'); const k = ramp(t, 0, 3.2), end = tall ? [0, 8.4, 79] : [0, 5.6, 62.5], look = tall ? 5.2 : 1.9;
+      const tall = seen < 1.3;      // a squarish screen gets the narrow row too, so nobody is cut off
+      show('nap'); const k = ramp(t, 0, 3.2), end = tall ? [0, 8.4, 79] : [0, 5.6, 62.5], look = tall ? 5 : 1.9;
       lens([lerp(30, end[0], k), lerp(44, end[1], k), lerp(76, end[2], k)], [0, lerp(4, look + skyward(41, end[2]) * tall, k), lerp(-40, 0, k)], roomy(lerp(tall ? 50 : 40, tall ? 41 : 45.5, k))); light({ at: [0, 0, k > .55 ? 40 : 0], r: lerp(75, 24, ramp(t, 1.2, 2.2)), near: 130, far: 420 });
-      const spots = tall ? [[-1.5, 49.6], [6.6, 48.6], [-3.2, 43.4], [40, 43], [1.7, 43.6]] : [[-3.6, 47.6], [7.4, 48], [-1.9, 42.6], [-9.4, 43], [2.1, 43.4]];
-      const doze = [{ grin: .1, gape: .16 }, { grin: .2, gape: .1 }, { grin: .1, gape: .2 }, { grin: .18, gape: .1 }];
-      beds.forEach((b, i) => { const [x, z] = spots[i], up = Math.sin(t * 2.1 + i * 1.4) * .5 + .5; b.g.position.set(x, 0, z); if (i > 3) return; b.c.scale.y = .96 + up * .1; kids[i].pose({ x, y: 1.05, z, tip: PI / 2, lid: 1, roll: -.55, nod: -.08, ...doze[i], gape: doze[i].gape * (.8 + up * .4) }); });
+      const spots = tall ? [[-1.1, 50.2], [6.6, 48.6], [-2.9, 42.2], [40, 43], [1.7, 43.6]] : [[-3.6, 47.6], [7.4, 48], [-1.9, 42.6], [-8.7, 43], [2.1, 43.4]];
+      const doze = [{ grin: .1, gape: .16, nod: .02 }, { grin: .2, gape: .1, nod: -.36 }, { grin: .1, gape: .2, nod: -.05 }, { grin: .18, gape: .1, nod: .12 }];
+      beds.forEach((b, i) => { const [x, z] = spots[i], up = Math.sin(t * 2.1 + i * 1.4) * .5 + .5; b.g.position.set(x, 0, z); if (i > 3) return; b.c.scale.y = .96 + up * .1; kids[i].pose({ x, y: 1.4, z, tip: PI / 2, tucked: true, lid: 1, roll: -.55, nod: -.08, ...doze[i], gape: doze[i].gape * (.8 + up * .4) }); });
       const [mx, mz] = spots[4], up = Math.sin(t * 2.1 + 3) * .5 + .5; marr.pose({ x: mx + 1.5, y: .95 + up * .05, z: mz - 1.1, lean: PI / 2, turn: -1.05, lid: 1, grin: .14, gape: .16 + up * .06, open: up * .16, s: .92 }); marr.head.quaternion.setFromEuler(new T.Euler(-PI / 2 + .06, .95, .12, 'XYZ'));
-      teddy.position.set(tall ? 5.4 : -9.2, .8, tall ? 43.6 : 48.4); teddy.rotation.set(-.1, tall ? -.2 : .35, .08);
+      teddy.position.set(tall ? 5.4 : -9.9, .8, tall ? 43.6 : 48.4); teddy.rotation.set(-.1, tall ? -.2 : .35, .08);
       zeds.forEach((z, i) => { const n = (t * .32 + i / 8 * 1.5 + rnd(i)) % 1, [x, zz] = spots[[0, 1, 2, 4][i % 4]], s = .45 + n * .8; z.position.set(x - (i % 4 === 3 ? -2 : 2) + n * 1.4 + Math.sin(n * 7) * .3, 2.6 + n * 3.4 + (i % 4 === 3 ? 1.2 : 0), zz + .6); z.scale.set(s, s, 1); z.material.opacity = Math.sin(n * PI); z.rotation.z = Math.sin(n * 6) * .2; });
     },
     // The snack, shot like a cathedral
@@ -618,17 +662,19 @@ window.makeFilm = ({ W, calm }) => {
       radio.visible = true; al.R.hand.rotation.set(-.1, .45, .2); al.beard.rotation.set((hit ? 0 : -.16) - thud(t, b.hit, 11, 3.2) * .4 - bump * .06, 0, hit ? thud(t, b.hit, 9, 3) * .12 : -.2); al.hat.position.y = 1.1 + (hit ? Math.max(0, swell(s, 0, .3) * .5) : 0) + bump * .06; al.hat.rotation.z = thud(t, b.hit, 14, 4) * .1 - .03;
       // the toddlers, squeezing through the gap, with Marr in the middle and roaring
       const roar = calm ? .55 : clamp(swell(t, .55, 1.5) + swell(t, 2.55, 3.4) + swell(t, 4.2, 5) + swell(t, 5.7, 6.6)) , at = (who, x, y, z, more) => who.pose({ x: X + x, y, z: ZZ + z, ...more }), blink = i => Math.max(.04, swell((t * .45 + i * .37) % 1, .94, 1));
-      at(marr, 1.35 + bump * .25, 1.75 + bob(1), -.5, { turn: .1, yaw: -.12 + bob(2), roll: -.14 + bob(4) * 1.4, nod: .02 - roar * .2, open: .15 + roar * .85, lid: .04, gx: -.3, gape: .24 + roar * .14, grin: .3, paw: calm ? [.2, -.2] : [Math.sin(t * 13) * .5, Math.sin(t * 13 + 2) * .5], s: .9 });
-      at(kids[0], 3.05 + bump * .25, -.35 + Math.abs(bob(0)), -.9, { turn: -.05, yaw: -.25 + bob(0), roll: -.16 + bob(3), lid: blink(0), gx: -.4, gy: .3, grin: .3, gape: .3 }); at(kids[1], .75 + bump * .15, 4.65 + Math.abs(bob(2)), -1.3, { turn: .05, yaw: -.1, roll: -.3 + bob(5), lid: blink(1), gx: -.5, gy: -.3, grin: .32, gape: .3, s: .92 }); at(kids[3], .75, -.9 + bob(6), -.6, { turn: .1, roll: -.25 + bob(6), lid: blink(2), gx: -.3, gy: .5, grin: .28, gape: .3 });
-      behind(kids[2], ajar, 4.2, 4.45 + Math.abs(bob(7)), { roll: bob(2) * 2, lid: blink(4), gx: -.4, gy: -.2, grin: .24, gape: .2 });
-      [[0, 1.55, 0], [1, 3.05, .3], [3, 5.2, .5]].forEach(([p, y, d]) => paws[p].grab(X, y + bob(p) * .4, ZZ + .3, -ajar, calm ? 1.2 : ramp(t, .2 + d * .3, .7 + d) * 1.2));
+      at(marr, 1.35 + bump * .25, 1.5 + bob(1), -.5, { turn: .1, yaw: -.12 + bob(2), roll: -.14 + bob(4) * 1.4, nod: .02 - roar * .2, open: .15 + roar * .85, lid: .04, gx: -.3, gape: .24 + roar * .14, grin: .3, paw: calm ? [.2, -.2] : [Math.sin(t * 13) * .5, Math.sin(t * 13 + 2) * .5], s: .9 });
+      at(kids[0], (tall ? 2.95 : 3.1) + bump * .25, -.1 + Math.abs(bob(0)), -.9, { turn: -.05, yaw: -.25 + bob(0), roll: -.16 + bob(3), lid: blink(0), gx: -.4, gy: .3, grin: .3, gape: .3 }); at(kids[1], .72 + bump * .15, 4.45 + Math.abs(bob(2)), -1.5, { turn: .05, yaw: -.1, roll: .12 + bob(5), lid: blink(1), gx: -.5, gy: -.3, grin: .32, gape: .3, s: .85 });
+      at(kids[2], (tall ? 2.5 : 2.72) + bump * .2, 4.2 + Math.abs(bob(3)), -1.7, { turn: -.05, yaw: -.2, roll: -.26 + bob(7), lid: blink(3), gx: -.5, gy: -.2, grin: .26, gape: .28, s: .85 }); at(kids[3], .35, .45 + bob(6), -2.4, { turn: .1, lean: 1.15, nod: -1.1, roll: .1 + bob(6), lid: blink(5), gx: -.3, gy: .5, grin: .28, gape: .3, s: .9 });
+      const [pu, py, pyaw, proll] = tall ? [4.52, 5.68, -.2, .42] : close ? [4.38, 5.7, -.2, .42] : [3.4, 5.8, .1, -.2];   // a different corner of the window for each shot, clear of the hat's feather
+      behind(kids[4], ajar, pu, py + Math.abs(bob(7)), { s: .56, yaw: pyaw, roll: proll + bob(2) * 2, lid: blink(4), gx: -.4, gy: -.2, grin: .24, gape: .2 });
+      [[0, 1.05, 0], [1, 3.2, .3], [3, 5.2, .5]].forEach(([p, y, d]) => paws[p].grab(X, y + bob(p) * .4, ZZ + .3, -ajar, calm ? 1.2 : ramp(t, .2 + d * .3, .7 + d) * 1.2));
       if (hit) { show('puffs'); const p = ramp(s, 0, .8); for (let i = 0; i < 14; i++) puffs.at(i, HALL - .9 + (i / 13 - .5) * (5 + p * 5), .3 + rnd(i) * .5 + p * .6, 4 + rnd(i + 4) * 1.2 + p, 0, 0, 0, .01 + puff(p) * (.55 + rnd(i + 2) * .42)); }
       const m = close ? ramp(t, b.then[0], 6.9) : ramp(s, .1, 3), shake = calm ? 0 : (hit ? .24 * Math.exp(-s * 6) : 0) + bump * .03;
-      if (close) shot({ at: [HALL + (tall ? 1.05 : lerp(1.25, 1.1, m)), 4.75, 2.4], w: tall ? lerp(9.8, 9.3, m) : lerp(8, 6.7, m), h: lerp(5.2, 4.8, m), fov: 30, az: tall ? .09 : .14, el: .01, lift: tall ? .1 : 0, shake, t }); else shot({ at: [HALL + (tall ? 1 : 1.1), lerp(4.1, 4.3, m), 2.2], w: lerp(tall ? 10.9 : 9.4, tall ? 10.4 : 9, m), h: lerp(8, 7, m), fov: 34, az: tall ? .1 : .2, el: .02, lift: tall ? .1 : 0, shake, t, roll: calm ? 0 : -.02 }); vignette(.45);
+      if (close) shot({ at: [HALL + (tall ? 1.2 : lerp(1.25, 1.1, m)), tall ? 4.75 : 5.05, 2.4], w: tall ? lerp(10.2, 9.8, m) : lerp(10, 9.6, m), h: tall ? lerp(5.2, 4.8, m) : lerp(6.8, 6.4, m), fov: 30, az: tall ? .09 : .14, el: .01, lift: tall ? .1 : 0, shake, t }); else shot({ at: [HALL + (tall ? 1.15 : 1.1), lerp(4.1, 4.3, m) + (tall ? 0 : .35), 2.2], w: lerp(10.9, 10.4, m), h: lerp(8, tall ? 7 : 7.6, m), fov: 34, az: tall ? .1 : .2, el: .02, lift: tall ? .1 : 0, shake, t, roll: calm ? 0 : -.02 }); vignette(.45);
     },
   };
   // Somebody behind the round window: u along the door, y up it
-  const behind = (who, ajar, u, y, more) => { const c = Math.cos(ajar), n = Math.sin(ajar); who.pose({ x: HALL + HINGE + c * u + n * .62, y, z: n * u - c * .62, turn: -ajar, ...more }); };
+  const behind = (who, ajar, u, y, more) => { const c = Math.cos(ajar), n = Math.sin(ajar); who.pose({ x: HALL + HINGE + c * u + n, y, z: n * u - c, turn: -ajar, tucked: true, ...more }); };
   const door = (ajar, turn) => { leaf.rotation.y = -ajar; knob.rotation.z = -turn; beam.visible = spill.visible = ajar > .01; beam.scale.x = 1 + ajar * 26; beam.material.opacity = clamp(ajar * 5) * .6; beam.position.x = 3.1 + ajar * 2; beam.rotation.z = -.35; spill.material.opacity = clamp(ajar * 5) * .55; spill.scale.x = 1 + ajar * 6; spill.position.set(HINGE + Math.cos(ajar) * WIDE + .3, 4.5, .45); };
   // Reduced motion: for each beat, [from this second, hold this moment]
   const STILL = { calm: [[0, 4.1]], snack: [[0, 3.3]], saw: [[0, 3]], eyes: [[0, 3.6]], smash: [[0, .4], [.6, 1.15]], purpose: [[0, 1.3]], snap: [[0, 1.7], [2.2, 3.7]], heist: [[0, .8], [4.4, 5]], drain: [[0, 3.1], [3.6, 4.9]], handle: [[0, .52], [1.2, 2.1], [2.7, 3.6]], call: [[0, .2], [.4, 2.75], [3.3, 6.5]] };

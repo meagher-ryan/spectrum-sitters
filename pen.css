@@ -1,0 +1,84 @@
+/* Catch Marr: the snack bag, and the big breaker panel that slides up (or in from the side on a wide screen) */
+#pen{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;border-radius:inherit;touch-action:none}
+#pen:focus{outline:none;box-shadow:none}
+[data-mode=pen] #labels{display:none}
+[data-mode=pen] #gl,[data-mode=pen] #gl.hot{cursor:crosshair}
+
+.bag{position:absolute;left:10px;bottom:10px;display:flex;gap:3px;padding:5px 8px;border-radius:15px;background:var(--paper);box-shadow:0 4px 0 #0000003d}
+.bag i{position:relative;width:28px;height:28px;border-radius:50%;background:#e9dcc6}
+.bag svg{position:absolute;inset:0;width:28px;height:28px;display:none}
+.bag .on[data-k="0"] .k0,.bag .on[data-k="1"] .k1,.bag .on[data-k="2"] .k2{display:block;animation:pop .22s cubic-bezier(.3,1.8,.5,1)}
+.bag.no{animation:shake .3s}
+.bag.bop{animation:bop .3s}
+@keyframes bop{40%{transform:translateY(-7px) scale(1.05)}}
+@keyframes pop{from{transform:scale(.2)}}
+
+/* the panel: yellow enamel, a hazard stripe, dark wells, and switches you could hit with a mitten */
+.board{position:absolute;left:0;right:0;bottom:0;margin:auto;width:min(100%,560px);height:clamp(196px,51%,300px);display:grid;grid-template:minmax(0,1fr) auto/minmax(74px,25%) minmax(0,1fr);gap:8px;padding:19px 10px 10px;border-radius:22px 22px 0 0;background:repeating-linear-gradient(-45deg,#2b1637 0 10px,#fff3dc 10px 20px) top/100% 10px no-repeat,linear-gradient(#ffd24a,#f5b41c);box-shadow:inset 0 13px 0 -3px #0000,inset 0 -4px 0 #0000001f,0 -5px 0 #2b163759;pointer-events:auto;touch-action:none;transform:translateY(112%);transition:transform .42s cubic-bezier(.3,1.35,.5,1)}
+.board.up{transform:none}
+[data-side=right] .board{left:auto;right:0;top:0;margin:0;width:clamp(214px,44%,400px);height:100%;border-radius:22px 0 0 22px;box-shadow:inset 0 -4px 0 #0000001f,-5px 0 0 #2b163759;transform:translateX(112%)}
+[data-side=right] .board.up{transform:none}
+#screen:has(#pen[data-side=right] .board.up) #where{right:calc(clamp(214px,44%,400px) + 10px)}   /* so the panel never covers the instructions */
+.board.jolt{animation:jolt .16s}
+@keyframes jolt{25%{translate:0 4px}60%{translate:0 -2px}}
+.board button{position:relative;min-width:44px;min-height:44px;border:0;padding:0;margin:0;cursor:pointer;color:var(--type);font:800 15px/1 var(--toy);touch-action:none;-webkit-tap-highlight-color:transparent}
+.board b{font:inherit;display:block}
+
+/* the pump: a red T handle that sinks into the panel, with a gauge beside it */
+.pump{grid-row:1/3;border-radius:16px;background:#2b1637;box-shadow:inset 0 5px 0 #00000059,0 3px 0 #fff6;overflow:hidden}
+.pump b{position:absolute;left:0;right:0;bottom:0;background:var(--paper);padding:8px 0 5px;box-shadow:0 -3px 0 #0004}
+.gauge{position:absolute;left:8px;top:12px;bottom:38px;width:13px;border-radius:8px;background:#0d0711;box-shadow:0 0 0 2px #6a4177;overflow:hidden}
+.gauge i{position:absolute;inset:0;border-radius:8px;background:linear-gradient(#5ee06f,#ffce1f 55%,#ff8a1f);clip-path:inset(calc(100% - var(--fill,0)*100%) 0 0 0);transition:clip-path .22s cubic-bezier(.3,1.6,.5,1)}
+.rod{position:absolute;left:calc(50% + 10px);top:25%;bottom:20px;width:14px;margin-left:-7px;border-radius:7px 7px 0 0;background:linear-gradient(90deg,#8f86a0,#f3eefb 40%,#8f86a0);transition:transform .19s cubic-bezier(.3,1.5,.5,1)}
+.rod i{position:absolute;left:50%;top:-14px;width:54px;height:27px;margin-left:-27px;border-radius:14px;background:var(--red);box-shadow:inset 0 5px 0 #ffffff5c,inset 0 -5px 0 #00000038,0 4px 0 #0006}
+.pump.down .rod{transform:translateY(34%);transition:transform .07s ease-in}
+.board:not(.live) .pump .rod i{animation:tug 1.1s ease-in-out infinite}
+@keyframes tug{0%,55%,100%{transform:none}70%{transform:translateY(-7px)}82%{transform:translateY(5px)}}
+.pump.look{animation:shake .3s}
+.pump.full .rod i{background:#37a84a}
+
+/* six breakers. Down is off, up is on */
+.rows{display:grid;grid-template:repeat(2,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:8px}
+[data-side=right] .rows{grid-template:repeat(3,minmax(0,1fr))/repeat(2,minmax(0,1fr))}
+.brk{display:flex;flex-direction:column;border-radius:15px;background:var(--paper);box-shadow:0 4px 0 #0000003d,inset 0 -3px 0 #0000000f;overflow:hidden}
+.brk .slot{position:relative;flex:1;min-height:0;margin:6px 6px 0;border-radius:11px;background:#2b1637;box-shadow:inset 0 5px 0 #00000059}
+.brk b{padding:6px 0 4px}
+.brk .slot::before{content:"";position:absolute;left:50%;top:6px;bottom:6px;width:12px;margin-left:-6px;border-radius:6px;background:#0d0711}
+.brk .slot i{position:absolute;left:7px;right:7px;top:46%;bottom:4px;border-radius:9px;background:var(--c);box-shadow:inset 0 -6px 0 #0000004d,inset 0 3px 0 #ffffff4d,0 3px 0 #0007;transition:top .13s cubic-bezier(.5,0,.5,1.9),bottom .13s cubic-bezier(.5,0,.5,1.9),box-shadow .13s}
+.brk .slot i::after{content:"";position:absolute;left:18%;right:18%;top:calc(50% - 3px);height:5px;border-radius:3px;background:#0000002e}
+.brk.on .slot i,.brk.try .slot i{top:4px;bottom:46%;box-shadow:inset 0 6px 0 #ffffff66,inset 0 -3px 0 #0003,0 6px 0 #0007}
+.brk.on{background:var(--c);color:#fff;box-shadow:0 1px 0 #0000003d,0 0 0 3px #fff,0 0 18px var(--c);transform:translateY(2px)}
+.brk.on b{color:#fff;text-shadow:0 1px 2px #000a,0 0 3px #0008}.brk.on[data-i="1"] b,.brk.on[data-i="2"] b,.brk.on[data-i="3"] b{color:var(--type);text-shadow:none}
+.brk.on .slot{background:#fff3dc}
+.brk.bad{animation:shake .3s}
+.brk.bad::after{content:"";position:absolute;left:50%;top:34%;width:64px;height:64px;margin:-32px;background:#fff3a0;clip-path:polygon(50% 0,60% 34%,95% 14%,70% 46%,100% 62%,64% 64%,66% 100%,48% 70%,22% 94%,32% 60%,0 54%,33% 42%,14% 10%,43% 33%);animation:zap .34s both}
+@keyframes zap{from{transform:scale(.3) rotate(-20deg)}40%{transform:scale(1.15)}to{transform:scale(.8) rotate(25deg);opacity:0}}
+.brk.hint{animation:tug 1.1s ease-in-out infinite}
+.board:not(.live) .rows{filter:saturate(.45) brightness(.86)}
+.arc{display:none}
+
+/* a narrow side panel needs its room for the switches */
+@media(max-width:520px){[data-side=right] .board{grid-template-columns:58px minmax(0,1fr)}[data-side=right] .rod i{width:40px;margin-left:-20px}[data-side=right] .gauge{left:6px;width:11px}}
+
+#screen:has(#pen[data-side=right] .board.up) :is(#sign,#goal){flex-shrink:1;min-width:0}
+
+/* a phone on its side with the browser taking most of the height: a lower, wider panel with two rows */
+#pen[data-short] .board{width:clamp(286px,46%,380px);padding:14px 7px 6px;gap:6px;grid-template-columns:56px minmax(0,1fr)}
+#pen[data-short] .rows{grid-template:repeat(2,minmax(44px,1fr))/repeat(3,minmax(0,1fr));gap:5px}
+#pen[data-short] .brk .slot{margin:4px 4px 0;min-height:16px}#pen[data-short] .brk b{padding:4px 0 1px}
+#pen[data-short=tiny] .board{padding:8px 6px 3px;gap:5px;background-size:100% 5px,auto}#pen[data-short=tiny] .rows{gap:4px 5px}#pen[data-short=tiny] .brk .slot{margin-top:3px}
+#screen:has(#pen[data-short] .board.up) #where{right:calc(clamp(286px,46%,380px) + 10px)}
+
+/* phones: while Marr is out, the radio gets one row and the picture gets the rest */
+@media(max-width:520px){
+  [data-mode=pen] footer{grid-template-columns:minmax(0,1fr);gap:7px}
+  [data-mode=pen] #talk{height:66px}[data-mode=pen] #speech .row,[data-mode=pen] #camera,[data-mode=pen] #b-treat{display:none}
+  .board{padding-inline:8px;gap:7px}.rows{gap:7px}.board button{font-size:14px}
+}
+@media(max-height:500px){
+  .bag{left:8px;bottom:8px;padding:4px 7px}.bag i,.bag svg{width:25px;height:25px}
+  .board{padding:17px 8px 8px;gap:7px;grid-template-columns:62px minmax(0,1fr)}.rows{gap:6px}.board button{font-size:14px}.brk b{padding:5px 0 2px}.brk .slot{margin:5px 5px 0}
+  .rod i{width:40px;margin-left:-20px}.gauge{left:6px;width:11px}
+}
+#pen[data-short=tiny] .bag{bottom:4px;padding:2px 6px}#pen[data-short=tiny] .bag :is(i,svg){width:20px;height:20px}
+@media(prefers-reduced-motion:reduce){.brk.bad::after{opacity:.9}}

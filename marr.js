@@ -53,7 +53,9 @@ window.makeMarr = ({ T, scene, mat, sat, calm, folders }) => {
   const wayMap = (a, b) => { if (Math.abs(a.z - b.z) < 6) return [[b.x, b.z]]; const c = Math.abs(a.x + b.x) < 1 ? any([-16, 16]) : a.x + b.x < 0 ? -16 : 16; return [[c, a.z], [c, b.z], [b.x, b.z]]; };
   const wayIn = (a, b) => { if (Math.abs(a.z - b.z) < 1) return [[b.x, b.z]]; const s = Math.sign(b.gone ? b.x : a.gone ? a.x : 1) * 8.3; return a.gone ? [[s, a.z], [s, b.z], [b.x, b.z]] : [[s, a.z], [s, b.z], [b.x, b.z]]; };
 
-  let mode = 'off', dash = false, here, spot = null, todo = [], step = null, off = 0, t = 0, front = 14, view = { tall: false, dist: 88, bottom: 17 };
+  // pen.js can borrow the moving parts for its own game. Their usual places are kept here so they always go back
+  const joints = [body, head, jaw, tail, ...legs, ...arms], rest = joints.map(o => o.position.clone());
+  let driven = false, mode = 'off', dash = false, here, spot = null, todo = [], step = null, off = 0, t = 0, front = 14, view = { tall: false, dist: 88, bottom: 17 };
   const at = { x: 0, z: 0, y: 0, face: 0, size: 1.7 }, now = { duck: 1, lean: 0, open: 0, run: 0, wave: 0 }, aim = { ...now };
   const floor = () => here && Math.abs(at.x) < 9.6 && at.z > -14.4 && at.z < 9.9 ? 1.2 : 0;
   const plan = () => {
@@ -99,6 +101,7 @@ window.makeMarr = ({ T, scene, mat, sat, calm, folders }) => {
     // folder: the open folder or null. away: the flight or the film has the screen.
     // v: {tall: an upright phone, dist: how far the camera is, bottom: where the lower edge of the screen meets the floor}
     tick(dt, folder, away, v) {
+      if (driven) { pen.visible = false; return; }
       t += dt; pen.visible = !away; if (up !== upTo) { up = calm || Math.abs(up - upTo) < .004 ? upTo : lerp(up, upTo, Math.min(1, dt * 5)); } if (pen.visible) drawPen();
       off = Math.max(0, off - dt); if (away || mode === 'off' || off || folder?.id === 'doors') { root.visible = false; here = undefined; return; }
       const next = mode === 'pen' ? null : folder; if (next !== here) { here = next; view = v; front = clamp(v.bottom - (v.tall ? 2 : 4), 12.5, 30); enter(); }
@@ -107,11 +110,17 @@ window.makeMarr = ({ T, scene, mat, sat, calm, folders }) => {
     // loose, pen or off
     set(v) { if (v === mode) return; mode = v; upTo = v === 'loose' ? 0 : 1; here = undefined; },
     // How far along a ray Marr is, or null. Easier to tap on the map, where Marr is tiny.
-    hit(ray) { if (!root.visible || now.duck > .75) return null; middle.set(0, 2.3, .2).applyMatrix4(root.matrixWorld); ball.set(middle, (here ? 1.7 : 2.6) * at.size); return ray.intersectSphere(ball, P) ? P.distanceTo(ray.origin) : null; },
+    hit(ray) { if (driven || !root.visible || now.duck > .75) return null; middle.set(0, 2.3, .2).applyMatrix4(root.matrixWorld); ball.set(middle, (here ? 1.7 : 2.6) * at.size); return ray.intersectSphere(ball, P) ? P.distanceTo(ray.origin) : null; },
     // Caught! Roar, then run and hide. false = Marr is already doing that
     spook() { if (step?.caught) return false; if (calm || mode === 'pen') { step = { say: 'roar', s: 1.2, t: 0, caught: true }; return true; } const all = (here ? inside : mapSpots()).filter(p => !p.gone), to = any(all.filter(p => p !== spot && Math.hypot(p.x - at.x, p.z - at.z) > 2)), from = { x: at.x, z: at.z, gone: here && at.z > 9 }; todo = [...(here ? wayIn(from, to) : wayMap(from, to)).map(p => ({ go: p, v: here ? 13 : 30, caught: true })), { reach: to, caught: true }]; step = { say: 'roar', s: 1.05, t: 0, caught: true }; return true; },
     // Out of sight for a moment, while the big Marr has the screen. run = then come racing out across the front of the map
     away(s, run) { off = s; dash = !!run; },
+    // Catch Marr: drive(true) hands over his parts to pose by hand, drive(false) puts him back on the map as if nothing happened
+    drive(v) {
+      driven = !!v; here = undefined; todo = []; step = null; root.visible = driven; root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.scale.setScalar(1);
+      joints.forEach((o, i) => { o.position.copy(rest[i]); o.rotation.set(0, 0, 0); o.scale.setScalar(1); });
+      return driven ? { root, body, head, jaw, tail, legs, arms } : null;
+    },
     get now() { return !step ? '' : step.go ? 'go' : step.peek ? 'peek' : step.say || 'hide'; }, root, at,
   };
 };
