@@ -385,15 +385,15 @@
   };
 
   // ---------- the intro film, in whichever style is picked on the title card
-  let style = store.get('ss-intro') || 'book', intro = null;
-  const styleKeys = () => $('styles').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.v === style); b.onclick = () => { style = b.dataset.v; store.set('ss-intro', style); fx.tap(); styleKeys(); }; });
+  let style = 'book', intro = null;   // the picture book, unless somebody picks the film
+  const styleKeys = () => $('styles').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.v === style); b.onclick = () => { style = b.dataset.v; fx.tap(); styleKeys(); }; });
 
   // ---------- start, lose, win
   const start = () => {
     wake(); const relaxed = $('relaxed').checked; S = fresh(); store.set('ss-meat', lastMeat = String(S.meat)); S.relaxed = relaxed; newLamps(); mole = { file: 'sandbox.cfg', t: 0 }; shown = -1; $('log').textContent = '';
     dirs.forEach(d => d.files.forEach(f => W?.file(d.id, f.n, { h: 1, glow: 0, star: false }))); W?.party(false); shut();
     S.mode = 'film'; app.dataset.mode = 'film'; goal(''); filmBand = 5; meter(); paint(true); W?.mole(null);
-    if (style === 'none' || !intro?.play(style, taunt)) taunt();
+    if (style === 'none' /* only tests */ || !intro?.play(style, taunt) && !intro?.play('book', taunt)) taunt();   // no 3D, no film: then it's the book
   };
   const taunt = () => {
     S.mode = 'intro'; app.dataset.mode = 'play'; W?.go(null, true); fx.down(); paint(); sync(); meter(); setTimeout(fx.laugh, 900);
@@ -493,7 +493,6 @@
       return;
     }
     if (e.key === 'Escape' && S.mode === 'pen' && !dlg.open) { e.preventDefault(); $('b-home').click(); return; }
-    if (e.key === 'Escape' && S.mode === 'film') { intro.skip(); return; }
     if (e.target.matches('input,pre,#log') || dlg.open || e.ctrlKey || e.metaKey || e.altKey) return;
     if (keyOf(e)) { held.add(keyOf(e)); if (e.key.startsWith('Arrow')) e.preventDefault(); }
     else if (S.mode === 'play' && (e.key === '`' || e.key === '/')) { e.preventDefault(); toggleShell(true); }

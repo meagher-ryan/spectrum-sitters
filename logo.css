@@ -1,0 +1,6 @@
+/* the big title on the title screen. logo.js holds the drawing, twice: stacked for most screens, and wide for a phone on its side */
+#marquee{position:absolute;left:10px;right:10px;top:6px;height:min(var(--free,200px) - 12px,var(--top,300px),330px);display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);justify-items:center;align-items:center;pointer-events:none;z-index:5}
+#marquee svg{height:100%;width:100%;min-height:0;display:block;overflow:visible}#marquee .wide{display:none}
+#app:not([data-mode=title]) #marquee{display:none}[data-mode=title] header .logo{visibility:hidden}
+[data-mode=title] #title h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}
+@media(max-height:500px){[data-hud=side] #marquee .wide{display:block}[data-hud=side] #marquee .stacked{display:none}}

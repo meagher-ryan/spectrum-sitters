@@ -1,6 +1,6 @@
 // The intro: one script, two ways of drawing it (book.js and film.js).
 // This file owns the words, timing, sound and controls. A renderer only draws.
-// The picture book waits for Next, like a real book, and Back turns the page the other way. The film plays by itself and only has Skip.
+// The picture book waits for Next, like a real book, and Back turns the page the other way. The film plays by itself. Neither can be skipped; Home still leaves.
 //   renderer.show(i, beat, back)   a beat begins. back = the reader turned back to it
 //   renderer.tick(t, k, dt)   t = seconds into the beat (it runs on past beat.secs while a page waits or a shot holds), k = t / beat.secs (0 to 1)
 //   renderer.end()            clean up everything it made
@@ -50,7 +50,6 @@ window.makeIntro = ({ el, renderers, tone, band, calm }) => {
   const finish = () => { if (!r) return; const q = r, f = done; r = null; done = null; i = -1; el.hidden = true; try { q.end(); } catch (e) { console.error(e); } f?.(); };
   $('b-on').onclick = e => { e.stopPropagation(); if (r) beat(i + 1); };
   $('b-back').onclick = e => { e.stopPropagation(); if (r && i > 0) beat(i - 1, true); };
-  $('b-skip').onclick = e => { e.stopPropagation(); finish(); };
   return {
     get playing() { return !!r; }, get beat() { return i; },
     // Returns false if that style cannot run here
@@ -58,7 +57,7 @@ window.makeIntro = ({ el, renderers, tone, band, calm }) => {
       try { r = renderers[style]?.() || null; } catch (e) { console.error(e); r = null; } if (!r) return false;
       done = whenDone; book = style === 'book'; el.hidden = false; el.dataset.style = style; $('b-on').hidden = $('b-back').hidden = !book; beat(0); (book ? $('b-on') : el).focus({ preventScroll: true }); return true;
     },
-    skip: finish, quit() { done = null; finish(); }, go(n) { if (r) beat(n); },
+    quit() { done = null; finish(); }, go(n) { if (r) beat(n); },
     tick(dt) {
       if (!r) return; const b = B[i], [speed, hold] = book ? [1, 0] : b.film; dt *= speed; t += dt;
       cues = cues.filter(([at, f]) => { if (t < at) return true; f(); return false; }); r.tick(t, Math.min(1, t / b.secs), dt);
