@@ -152,7 +152,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
       mt.emissive = new T.Color(f.tint || '#ffb52e'); mt.emissiveIntensity = 0;
       o.userData.dir = d.id; o.userData.file = f.n; fileHit.push(o);
       const b = document.createElement('button'); b.className = 'f'; b.onclick = e => { if (e.detail && (moved > 12 || quick)) return; const h = e.detail ? pick(e) : null; if (h?.mole) onFile(h.dir, h.file, true); else onFile(d.id, f.n); };
-      f.n.split(/(?<=_)|(?=\.)|(?<=voice|switch|sand)(?=mail|board|box)/).forEach((part, k) => { if (k) b.append(document.createElement('wbr')); b.append(part); });
+      f.n.replace(/_|(?=\.)|(?:voice|switch|sand)(?=mail|board|box)/g, '$& ').split(' ').forEach((part, k) => { if (k) b.append(document.createElement('wbr')); if (part[0] !== '.') { b.append(part); return; } const x = document.createElement('span'); x.className = 'ext'; x.textContent = part; b.append(x); });   // .ext: left out where names have little room
       labels.append(b);
       files[f.n] = { o, h, tx: o.position.x, slide: 1, el: b, pad: f.act === 'pad', sy: 1, toy: 1, glow: 0, toGlow: 0, pulse: 0, col: c, row: r };
     });
@@ -199,9 +199,13 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     const top = at(d, head, -6.55), low = at(d, 0, near);
     return { x, y: SLAB, z: z + 2.4, dist: d, yaw: 0, pitch, f, cx, cy: t + (h - top + low) * (tall || rows < 2 ? .62 : .8) + top };
   };
+  // turned: the player has moved the picture. level() glides back to the normal view, with the names in sight all the way, and says whether there was anything to do
+  let turned = false, glide = false;
+  const crooked = () => { if (!turned || run || film || flyT < 1) return false; const v = viewOf(where); return Math.abs(cur.yaw) > .06 || Math.abs(cur.pitch - v.pitch) > .05 || Math.abs(cur.dist / v.dist - 1) > .04 || Math.hypot(cur.x - v.x, cur.z - v.z) > 1; };
+  const level = () => { if (!crooked()) return false; from = { ...cur }; goal = viewOf(where); flyT = 0; flyDur = calm ? .01 : .5; glide = true; turned = false; return true; };
   const been = new Set();   // the second trip anywhere is quicker, and so is every trip back
   const go = (id, instant) => {
-    where = id; idle = false; from = { ...cur }; goal = viewOf(id); flyT = instant || calm ? 1 : 0;
+    where = id; idle = turned = glide = false; from = { ...cur }; goal = viewOf(id); flyT = instant || calm ? 1 : 0;
     flyDur = clamp(Math.hypot(goal.x - cur.x, goal.z - cur.z) / 60 + .7, .9, 1.7) * (id && !been.has(id) ? .85 : .6); been.add(id);
     if (flyT === 1) Object.assign(cur, goal); aside.to = 0;
   };
@@ -241,8 +245,8 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     return h ? { dir: h.dir, file: h.dir === where ? h.file : undefined } : null;
   };
   const hold = e => { try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* the pointer has already gone */ } };
-  const zoom = k => { const b = viewOf(where).dist; cur.dist = clamp(cur.dist * k, b * .35, b * 1.5); };
-  const slide = (dx, dz) => { const b = viewOf(where), r = where ? 6 : 34; cur.x = clamp(cur.x + dx, b.x - r, b.x + r); cur.z = clamp(cur.z + dz, b.z - r * 1.4, b.z + r * .8); };
+  const zoom = k => { const b = viewOf(where).dist; cur.dist = clamp(cur.dist * k, b * .35, b * (Math.min(W, H) < 560 ? 1.15 : 1.5)); turned = true; };
+  const slide = (dx, dz) => { turned = true; const b = viewOf(where), r = where ? 6 : 34; cur.x = clamp(cur.x + dx, b.x - r, b.x + r); cur.z = clamp(cur.z + dz, b.z - r * 1.4, b.z + r * .8); };
   // The spot on the floor under a point on the screen, or null for the sky
   const floorAt = ([x, y]) => {
     const r = canvas.getBoundingClientRect(); P.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1);
@@ -258,12 +262,11 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     if (a && b) { slide(a[0] - b[0], a[1] - b[1]); place(); }
   };
   const lift = e => { fingers.delete(e.pointerId); if (!pinch) return false; if (fingers.size === 2) pinch = span(); else { pinch = null; down = [...fingers.values()][0] || null; } return true; };
-  ['gesturestart', 'gesturechange'].forEach(n => box.addEventListener(n, e => e.preventDefault()));   // older iPhones would zoom the page
   box.addEventListener('pointerdown', e => {
     if (!mine(e)) return;
     if (e.pointerType === 'touch') { if (e.isPrimary) fingers.clear(); fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 2 && !run) { pinch = span(); moved = 99; return; } if (fingers.size > 2) return; }
     down = start = [e.clientX, e.clientY]; moved = 0; quick = false; if (e.target === canvas) hold(e);
-    if (!run && enabled && flyT >= .95 && (where === 'playground' || where === 'bubbles') && D[where].sat.to < 1) {   // moving targets count when the finger lands, not when it lifts
+    if (!run && enabled && (flyT >= .95 || glide) && (where === 'playground' || where === 'bubbles') && D[where].sat.to < 1) {   // moving targets count when the finger lands, not when it lifts
       const h = pick(e), b = e.target !== canvas && Object.keys(D[where].files).find(n => D[where].files[n].el === e.target), n = h?.mole ? h.file : b || h?.file;
       if (n && (where === 'bubbles' || h?.mole || n === hop.file)) { quick = true; down = null; onFile(where, n, !!h?.mole); return; }
     } if (run && e.pointerType === 'mouse') aimAt(e); });
@@ -275,11 +278,11 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     if (down) {
       const dx = e.clientX - down[0], dy = e.clientY - down[1]; moved = Math.max(moved, Math.hypot(e.clientX - start[0], e.clientY - start[1])); down = [e.clientX, e.clientY];
       if (moved > 12 && e.target !== canvas) hold(e);
-      if (moved > 12 && flyT >= 1 && !film) { cur.yaw = clamp(cur.yaw - dx * .005, -1.1, 1.1); cur.pitch = clamp(cur.pitch + dy * .004, .14, 1.35); }
+      if (moved > 12 && flyT >= 1 && !film) { turned = true; cur.yaw = clamp(cur.yaw - dx * .005, -.8, .8); cur.pitch = clamp(cur.pitch + dy * .004, viewOf(where).pitch * .8, 1.35); }   /* any lower, and the names pile up */
     } else canvas.classList.toggle('hot', !!pick(e));
   });
   // A second click of a double-click lands while the camera is still flying: it must not press anything
-  box.addEventListener('pointerup', e => { if (lift(e)) return; const tap = down && moved <= 12 && e.target === canvas; down = null; if (run || !tap || !enabled || performance.now() - openAt < 350) return; const h = pick(e); if (!h || !h.marr && !h.file && h.dir === where) { onEmpty?.(); return; } if (h.marr) { if (marr.spook()) onMarr?.(); } else if (h.file) { if (flyT >= .95) onFile(h.dir, h.file, h.mole); } else if (h.dir !== where) onDir(h.dir); });
+  box.addEventListener('pointerup', e => { if (lift(e)) return; const tap = down && moved <= 12 && e.target === canvas; down = null; if (run || !tap || !enabled || performance.now() - openAt < 350) return; const h = pick(e); if (!h || !h.marr && !h.file && h.dir === where) { onEmpty?.(); return; } if (h.marr) { if (marr.spook()) onMarr?.(); } else if (h.file) { if (flyT >= .95 || glide) onFile(h.dir, h.file, h.mole); } else if (h.dir !== where) onDir(h.dir); });
   box.addEventListener('pointercancel', e => { lift(e); down = null; });
   box.addEventListener('wheel', e => { if (!mine(e)) return; e.preventDefault(); if (!run && !film && flyT >= 1) zoom(1 + clamp(e.deltaY, -60, 60) * (e.ctrlKey ? .01 : .002)); }, { passive: false });
   let enabled = false;
@@ -385,7 +388,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
   };
   const show = (el, v) => { const k = v ? '' : 'none'; if (el.style.display !== k) el.style.display = k; };
   const tickLabels = () => {
-    const flying = flyT < .95 || !!film, map = !where && !run && !flying;
+    const flying = flyT < .95 && !glide || !!film, map = !where && !run && !flying;
     for (const id in D) {
       const { d, el, files } = D[id], here = where === id && !run && !flying, exe = here && mole.visible && hop.dir === id ? shadowOf() : null;
       if (id === 'playground') { show(badge, !!exe); if (exe) { const q = sizeOf(badge, ''), [sx, sy, sz] = spot(mole.position.x, mole.position.y, mole.position.z + 1.6); pin(badge, q, sx, sy - q.h * .4, sz < 1); } }
@@ -400,7 +403,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
   const skyOn = ['#2f9fe6', '#d6f1fb'].map(c => new T.Color(c)), skyOff = ['#5b5f7d', '#b3b5c8'].map(c => new T.Color(c)), mix = new T.Color();
   let marrIn = null, lastSky = -1, lastHz = -1, sky = ['#2f9fe6', '#d6f1fb'], time = 0;
   const owed = [];   // arches to light when the player gets back to the map and can see them
-  const tick = dt => {
+  const tick = (dt, unseen) => {   // unseen: the picture book lies on top, so everything moves on but nothing is drawn
     time += dt;
     if (owed.length && !where && !run && !film && flyT >= .8) { const id = owed.shift(), a = arches[id]; a.userData.sat.to = 1; a.userData.flash = 1; onArch?.(id); }
     for (const id in arches) { const a = arches[id], u = a.userData; if (u.flash > 0) { u.flash = Math.max(0, u.flash - dt * 1.1); a.material.emissiveIntensity = .22 + u.flash * .8; const k = calm ? 1 : 1 + Math.sin(u.flash * Math.PI) * .05; a.scale.set(k, k, 1); } }
@@ -416,7 +419,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     if (run) tickRun(dt);
     if (film) film(dt); else if (!run) {
       if (flyT < 1) {
-        flyT = Math.min(1, flyT + dt / flyDur); const e = ease(flyT), up = Math.sin(e * Math.PI) * 14;
+        flyT = Math.min(1, flyT + dt / flyDur); const e = ease(flyT), up = glide ? 0 : Math.sin(e * Math.PI) * 14;
         for (const k in goal) cur[k] = lerp(from[k], goal[k], e);
         cur.dist += up; aside.k = Math.max(0, aside.k - dt / .3); place();
       } else { if (aside.k !== aside.to) aside.k = calm ? aside.to : clamp(aside.k + Math.sign(aside.to - aside.k) * dt / .3, 0, 1); if (idle && !calm) cur.yaw = Math.sin(time * .16) * .22; place(); }
@@ -441,6 +444,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     }
     if (marr) { const a = cur.pitch + Math.atan(Math.max(20, H - taken[where ? 'dir' : 'map'][2] - cur.cy) / cur.f) * .92, gone = !!run || !!film && !film.marr; marr.tick(dt, flyT > .45 ? where && D[where].d : marrIn, gone, { tall: aspect < 1, dist: cur.dist, bottom: cur.z + Math.cos(cur.pitch) * cur.dist - (cur.y + Math.sin(cur.pitch) * cur.dist) / Math.tan(Math.min(1.5, a)) }); if (flyT > .45) marrIn = where ? D[where].d : null; }
     if (conf.visible) { const k = Math.min(1, cur.dist / 62); bits.forEach((b, i) => { b[1] -= b[4] * dt; if (b[1] < 0) b[1] = 34; dum.position.set(cur.x + b[0] * k * Math.min(1, aspect * 1.2), b[1] * k, cur.z + b[2] * k); dum.scale.setScalar(k); dum.rotation.set(time * 2 + b[3], time * 3 + b[3], 0); dum.updateMatrix(); conf.setMatrixAt(i, dum.matrix); }); conf.instanceMatrix.needsUpdate = true; }
+    if (unseen) return;
     R.render(scene, cam); tickLabels();
   };
 
@@ -449,7 +453,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
   const ro = new ResizeObserver(resize); ro.observe(box);
 
   return {
-    tick, go, startRun, stopRun,
+    tick, go, startRun, stopRun, level, get crooked() { return crooked(); },
     enable(v) { enabled = v; openAt = performance.now(); }, refit /* console */,
     // The label to focus: a folder's first file, one file, or (map) the folder itself. false = not on screen yet.
     label(id, n, map) { const d = D[id]; if (!d) return null; const f = n && d.files[n]?.toy > 0 ? d.files[n] : Object.values(d.files).find(x => x.toy > 0), e = map ? d.el : f?.el; return !e ? null : e.style.display === 'none' || e.style.visibility === 'hidden' ? false : e; },

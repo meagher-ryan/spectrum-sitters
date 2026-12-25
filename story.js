@@ -11,12 +11,13 @@ window.STORY = (() => {
       goal: 'One file is hogging all the room. Find it and throw it away.',
       enter: ['al', 'The snack vault says it\'s full. It\'s a list of crackers, Billybob. In forty years, I have never seen a list get full.'],
       // After the raisin: two of the snacks are fakes, different ones in each game. A snack that can be a fake has "fake" below, and "nope" is for throwing out a real one
-      goals: { 2: 'Still full! Two of these are fakes. Read the files, and throw out both fakes.', 1: 'One fake left! Read the files, and throw it out.' },
-      josh: { 2: 'Fine, you found the raisin. But two of those snacks are FAKES, and you\'ll never guess which!', 1: 'You found the raisin AND a fake? Well, there\'s one more. It\'s my best one!' },
+      goals: { 2: 'Still full! Two of these are fakes. Read them, and throw both out.', 1: 'One fake left! Read the files, and throw it out.' },
+      josh: { 2: 'Fine, you found the raisin. But two of those snacks are FAKES, and you\'ll never guess which!', 1: 'You found the raisin AND a fake? Well, there\'s one more. It\'s my best one!', 0: 'That was my BEST fake!' },
       al: 'Fakes? In MY vault? Read them all, Billybob. If it doesn\'t belong at snack time, throw it out.',
       fakeHints: ['Open the files and read them. If it doesn\'t belong at snack time, it\'s a fake.', 'Look at who changed each file. I do the snacks around here, so Josh\'s name shouldn\'t be on any of them.', 'Read {F} again. Does that sound like snack time?'],
       fakeThints: ['Read the files with "cat". If it doesn\'t belong at snack time, it\'s a fake.', 'Type "ls -l" to see who changed each file. I do the snacks around here, so Josh\'s name shouldn\'t be on any of them.', 'Read {F} again. Does that sound like snack time?'],
       hints: ['The taller the block, the bigger the file. One of these is way too tall for what it says it is.', 'No raisin needs 48 gigabytes. Open one_raisin.txt and throw it away.'],
+      thints: ['Type "ls -S" to put the biggest file first. One of these is way too big for what it says it is.', 'No raisin needs 48 gigabytes. Type "rm one_raisin.txt" to throw it away.'],
       fixed: ['al', 'Snacks are back! I may shed a single dignified tear.'],
       files: [
         { n: 'crackers.inv', kb: 14, m: OLD, o: 'uncal', t: 'Fish-shaped crackers in stock: 4,112\nCrackers still shaped like a fish: 3',
@@ -89,7 +90,7 @@ window.STORY = (() => {
         { n: 'swings.cfg', kb: 44, m: OLD, o: 'uncal', t: 'higher = true\nhigher = true\nhigher = true' },
         { n: 'seesaw.cfg', kb: 12, m: OLD, o: 'uncal', t: 'balance = ERROR\nreason = one of them brought rocks' },
         { n: 'sandbox.cfg', kb: 300, m: OLD, o: 'bsandyturds', t: 'grain = medium\nmoisture = perfect\nraked_by = Billybob Sandyturds\nstatus = the only thing in this building that works' },
-        { n: 'gate.lock', kb: 9, m: NOW, o: 'jsalami', t: 'held by process: salami.exe\n\nMarr containment fence: DOWN\nMarr: T. rex (until dinner)', ok: 'held by: nobody\n\nMarr containment fence: UP\nMarr: still a T. rex, but on the correct side' },
+        { n: 'gate.lock', kb: 9, m: NOW, o: 'jsalami', t: 'held by process: salami.exe\n\nMarr containment fence: DOWN\nMarr: T. rex (until dinner)', loose: 'held by: nobody\n\nMarr containment fence: DOWN\nMarr: T. rex (until dinner)', ok: 'held by: nobody\n\nMarr containment fence: UP\nMarr: still a T. rex, but on the correct side' },
         { n: 'sticks.inv', kb: 80, m: OLD, o: 'uncal', t: 'Good sticks: 6\nGreat sticks: 2\nThe Stick: 1 (do not lose The Stick)' },
         { n: 'mud.cfg', kb: 26, m: OLD, o: 'uncal', t: 'enabled = false\nenabled = false\nenabled = true   # who keeps doing this' },
         { n: 'recess.sh', kb: 16, m: OLD, o: 'uncal', t: '#!/bin/sh\nopen gate\nwait 20m\ncount children\ncount again', run: 'recess.sh: not until nap time is over.' },
@@ -209,6 +210,7 @@ window.STORY = (() => {
     fly: ['Those snacks had SEVEN LAYERS, Sandyturds! They had a little FLAG!', 'You STILL owe me snacks!', 'I\'m almost out! Which way is the parking lot?'],
     ouch: ['Ow! Peppercorns!', 'Right in the deli!', 'Who stacks meat like this?', 'I smell like a sandwich now.', 'My beanie is full of mustard.'],
     tip: 'Toss the toddlers some crackers, Billybob. That\'ll buy us a moment.',
+    crooked: 'Picture gone crooked? Click the floor, and it straightens right out.',
     pops: [
       ['al', 'My juice is rippling. Billybob, WHY is my juice rippling?'],
       ['me', 'Nobody move! Marr can only see you if you have snacks.'],

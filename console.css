@@ -33,9 +33,9 @@
 /* the night-lights: on a narrow window a dot says it, so three of them fit on a line */
 .dot{display:none;width:.72em;height:.72em;margin:0 .5ch 0 0;border-radius:50%;box-shadow:inset 0 0 0 2px currentColor}td.lit .dot{background:currentColor}.narrow .dot{display:inline-block}.narrow .word{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tiny .lamps .ext{display:none}#log .ls td{white-space:nowrap}.tiny #log .ls td:nth-child(3){display:none}#log .lamps td.lit{font-weight:700}
 /* a name that can be pressed: dots under it, and it lights up like selected text */
-.go{cursor:pointer;color:var(--cream);text-decoration:underline dotted 1.5px #fbe9cf80;text-underline-offset:4px;border-radius:3px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:where(#shell) .go{cursor:pointer;color:var(--cream);text-decoration:underline dotted 1.5px #fbe9cf80;text-underline-offset:4px;border-radius:3px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .go.d{color:var(--blue)}.go.x{color:var(--mint)}td.lit .go,.note .go{color:var(--lit)}td.dim .go{color:#fbe9cfa6}.err .go{color:#ffd9d4}.help .go{color:var(--mint)}
-.go:active,.go.hit{background:var(--cream)!important;color:var(--bg)!important}@media(hover:hover){.go:hover{background:var(--cream);color:var(--bg)!important;text-decoration-color:#0000}}
+:where(#shell) .go:active,.go.hit{background:var(--cream)!important;color:var(--bg)!important}@media(hover:hover){:where(#shell) .go:hover{background:var(--cream);color:var(--bg)!important;text-decoration-color:#0000}}
 /* fingers get taller rows, and the whole row is the button */
 @media(pointer:coarse){#log tr:has(.go)>td{height:30px;vertical-align:middle}#log .help tr:has(.go)>td{height:26px}}
 .ruler{position:absolute;visibility:hidden;left:0;top:0;pointer-events:none}
@@ -131,12 +131,12 @@
 @media(max-width:1500px){[data-hud=float][data-shell=on][data-3d=on][data-at=map] #where{justify-content:flex-start}}
 /* the way back stays in the middle, unless the window needs that corner */
 [data-hud=float][data-shell=on][data-3d=on] #way{left:min(50%,calc(100% - 45.1em))}
-/* a file opened from the picture: the window makes room, and the file stands on top of it. The last lines and the line you type on stay in sight */
-[data-hud=float][data-shell=on][data-3d=on] #screen:has(#file:not([hidden])) #shell{height:clamp(13.5em,100% - 36em,39em)}[data-hud=float][data-shell=on][data-3d=on] #file{width:min(30.5em,48%);bottom:calc(clamp(13.5em,100% - 36em,39em) + 10.1em);max-height:calc(100% - clamp(13.5em,100% - 36em,39em) - 11.1em);box-shadow:0 0 0 4px var(--type),0 6px 0 4px #0000003d}
+/* a file opened from the picture: the window makes room, and the file stands on top of it. The last lines and the line you type on stay in sight, and on a low window the file still gets a few lines */
+[data-hud=float][data-shell=on][data-3d=on] #screen:has(#file:not([hidden])) #shell{height:clamp(clamp(7.6em,100% - 27.3em,13.5em),100% - 36em,39em)}[data-hud=float][data-shell=on][data-3d=on] #file{width:min(30.5em,48%);bottom:calc(clamp(clamp(7.6em,100% - 27.3em,13.5em),100% - 36em,39em) + 10.1em);max-height:calc(100% - clamp(clamp(7.6em,100% - 27.3em,13.5em),100% - 36em,39em) - 11.1em);box-shadow:0 0 0 4px var(--type),0 6px 0 4px #0000003d}
 /* a tablet held upright: the window goes across, between the blocks and the radio */
 @media(max-width:940px) and (orientation:portrait){[data-hud=float][data-3d=on] #shell{left:1em;width:auto;bottom:22.8em;height:min(24em,33%)}[data-hud=float][data-shell=on][data-3d=on] #where{right:1em}[data-hud=float][data-shell=on][data-3d=on] #way{visibility:hidden}[data-hud=float][data-shell=on] #marr{right:0}
   [data-hud=float][data-shell=on][data-3d=on] #screen:has(#file:not([hidden])) #shell{height:min(24em,33%)}[data-hud=float][data-shell=on][data-3d=on] #file{width:27em;bottom:9.4em;max-height:12.8em}}
-[data-hud=float] #sh-tab{font-size:inherit;grid-area:2/1;align-self:start;justify-self:end;z-index:2;width:clamp(9.6em,50% - 18.2em,21em);margin:calc(8px + 1em) calc(8px + 1em) 0 0;gap:10px}[data-hud=float][data-at=map] #sh-tab{margin-top:calc(8px + 5.2em)}[data-hud=float] #sh-last,[data-hud=float] #sh-slow{font-size:16px}
+[data-hud=float] #sh-tab{font-size:inherit;grid-area:2/1;align-self:start;justify-self:end;z-index:2;width:clamp(9.6em,50% - 18.2em,21em);margin:calc(8px + 1em) calc(8px + 1em) 0 0;gap:10px}[data-hud=float][data-at=map] #sh-tab{margin-top:calc(8px + 5.2em)}[data-hud=float] #sh-last{font-size:16px}[data-hud=float] #sh-slow{white-space:normal;text-align:center}[data-snug][data-hud=float][data-shell=on][data-at=dir][data-mode=play] #speech{max-width:22.5em}
 
 /* ---------- the phone's keyboard is up: the window is everything that's left above it. console.js sets the size */
 [data-keys=up] #screen{z-index:40}

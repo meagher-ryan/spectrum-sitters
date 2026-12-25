@@ -111,7 +111,7 @@ window.ART = (() => {
 
   // Epilogue: Salami in the sandbox, found by a toddler with a juice box
   const caught = `<svg viewBox="0 0 200 200" role="img" aria-label="Josh Salami buried in the sandbox, sprayed with juice by a toddler in a raptor onesie and a tutu" style="overflow:visible">
-    <rect width="200" height="200" fill="#7cc6ee"/><circle cx="164" cy="34" r="19" fill="#ffce1f"/>${PAST}<path class="past" d="M1 118q-120 14-301-10v92H1zM199 100q120-14 301 12v88H199z" fill="#6cbf5a"/><path d="M0 118q50-20 100-8t100-10v100H0z" fill="#6cbf5a"/><path d="M8 148h184v52H8z" fill="#b9774a"/><path d="M16 146q46-16 92-6t76-4v64H16z" fill="#f0cb85"/>
+    <rect width="200" height="200" fill="#7cc6ee"/><circle cx="164" cy="34" r="19" fill="#ffce1f"/>${PAST}<path class="past" d="M1 118q-120 14-301-10h-400v92H1zM199 100q120-14 301 12h400v88H199z" fill="#6cbf5a"/><path d="M0 118q50-20 100-8t100-10v100H0z" fill="#6cbf5a"/><path d="M8 148h184v52H8z" fill="#b9774a"/><path d="M16 146q46-16 92-6t76-4v64H16z" fill="#f0cb85"/>
     <circle cx="66" cy="128" r="31" fill="#8a2433"/><circle cx="66" cy="128" r="28" fill="#d2596a"/><g fill="#f8dcd3"><ellipse cx="48" cy="114" rx="4" ry="2.600"/><ellipse cx="68" cy="106" rx="4" ry="2.400"/><ellipse cx="85" cy="118" rx="2.600" ry="4"/></g>
     ${eye(56, 124, 7, 2)}${eye(78, 124, 7, 2)}<g fill="none" stroke="#2b1637" stroke-width="2.600"><circle cx="56" cy="124" r="9.400"/><circle cx="78" cy="124" r="9.400"/></g><circle cx="67" cy="142" r="5.500" fill="#5d1420"/>
     <path d="M16 158q48-14 104 0v42H16z" fill="#e3b768"/>

@@ -18,6 +18,7 @@
   const giant = () => !S.gone['snacks/' + RAISIN], fakesLeft = () => S.fakes.filter(n => !S.gone['snacks/' + n]);
   CAN.forEach(f => { const { t, m, o } = f, josh = fileOf('snacks', RAISIN), is = () => S.fakes.includes(f.n) && !S.fixed.snacks, live = (k, a, b) => Object.defineProperty(f, k, { get: () => is() ? a : b, enumerable: true }); live('t', f.fake.t, t); live('m', josh.m, m); live('o', josh.o, o); live('virus', true, false); });
   { const f = fileOf('snacks', 'vault.sh'), { t, run } = f; Object.defineProperty(f, 't', { get: () => giant() ? t : f.still, enumerable: true }); Object.defineProperty(f, 'run', { get: () => giant() ? run : f.stillRun, enumerable: true }); }
+  { const f = fileOf('playground', 'gate.lock'), { t } = f; Object.defineProperty(f, 't', { get: () => S.out ? f.loose : t, enumerable: true }); }
   const fresh = () => ({ fakes: pickFakes(), take: Math.random() * 2 | 0 /* door tunes: version A or B for this game */, mode: 'title', relaxed: false, door: 100, t: 0, fixed: {}, treats: 3, reach: { n: 0, rest: 0, on: false } /* reach */, treatT: 0, oops: 0, cwd: null, gone: {}, seen: {}, clues: {}, hint: {}, meat: pickMeat(), lamps: null, sol: null, star: false, pops: 0, locks: 0, song: 0, hits: 0, out: false, lured: 0, flipped: 0, fence: 'down', round: 0, tune: null, doorSaid: 0, arrived: false, grep: false, losses: 0 });
   let S = fresh(), W = null, open = null, mole = { file: null, t: 0 }, simon = { on: false, step: 0, id: 0 };
 
@@ -78,6 +79,14 @@
     song: () => [392, 440, 494, 392, 392, 440, 494, 392, 494, 523, 587].forEach((f, i) => tone(f, .24, 'square', .045, i * .25)),
   };
 
+  // ---------- one press does one thing
+  // twice: this is the second tap of a double tap, so whatever the first one brought up or used is not to be pressed again. Puzzle pieces don't ask
+  let last1 = [-1e4, 0, 0], twice = false, changed = -1e4;   // changed: when a folder, a file or a dialog last went away from under the finger
+  addEventListener('pointerdown', e => { const [t, x, y] = last1; last1 = [performance.now(), e.clientX, e.clientY]; twice = last1[0] - t < 500 && Math.hypot(e.clientX - x, e.clientY - y) < 30; }, true);
+  const dbl = e => twice && e.detail > 0, stale = () => twice && performance.now() - changed < 500;
+  // A key that is held down presses a button once
+  addEventListener('keydown', e => { if (e.repeat && e.key === 'Enter' && e.target.closest?.('button')) e.preventDefault(); }, true);
+
   // ---------- talking
   // One line at a time, in a bubble with a tail that points at whoever is on the radio. Josh cuts in from the right.
   let queue = [], saidAt = 0, local = false;   // local = the line is only about this folder, so it isn't worth finishing in the next one
@@ -105,16 +114,17 @@
   $('face').onclick = () => { if (queue.length) showLine(); };
 
   // ---------- dialogs. The clock stops while one is open.
-  let onEsc = null;
+  let onEsc = null, rush = 0;   // rush: it came up while the player was typing in the terminal. Until the hands have stopped, Space and Enter press nothing
+  dlg.addEventListener('keydown', e => { if (!rush) return; const t = performance.now(); if (e.key.length === 1 && e.key !== ' ') rush = t; else if ((e.key === ' ' || e.key === 'Enter') && e.target.matches('button') && t - rush < 900) e.preventDefault(); }, true);
   const ask = ({ pic, tint, title, html, buttons, esc }) => {
     $('d-pic').innerHTML = pic; const wide = pic === ART.caught; dlg.classList.toggle('scene', wide); if (wide) $('d-pic').firstElementChild.setAttribute('preserveAspectRatio', 'xMidYMax slice'); dlg.style.setProperty('--dc', tint || '#f6b8a8');
     const b = $('d-body'); b.innerHTML = `<h2 id="d-title">${title}</h2>${html || ''}<div class="row"></div>`; dlg.setAttribute('aria-labelledby', 'd-title');
-    buttons.forEach(([text, fn, cls], i) => { const k = document.createElement('button'); k.className = 'key ' + (cls || ''); k.textContent = text; k.type = 'button'; k.id = 'd-b' + i; k.onclick = fn; b.lastElementChild.append(k); });
+    buttons.forEach(([text, fn, cls], i) => { const k = document.createElement('button'); k.className = 'key ' + (cls || ''); k.textContent = text; k.type = 'button'; k.id = 'd-b' + i; k.onclick = e => { if (!dbl(e)) fn(); }; b.lastElementChild.append(k); });
     onEsc = esc || buttons[buttons.length - 1][1];
-    if (!dlg.open) dlg.showModal();
+    rush = $('shell').contains(document.activeElement) ? performance.now() : 0; if (!dlg.open) dlg.showModal();
     ((!finger.matches && b.querySelector('input')) || b.querySelector('.key')).focus({ preventScroll: true }); dlg.scrollTop = 0;
   };
-  const shut = () => { if (dlg.open) dlg.close(); };
+  const shut = () => { if (dlg.open) dlg.close(); changed = performance.now(); };
   dlg.addEventListener('cancel', e => { e.preventDefault(); onEsc?.(); });
 
   // ---------- heads-up display
@@ -138,7 +148,7 @@
     el.dataset.key = key; el.hidden = !all; el.innerHTML = Array.from({ length: all }, (x, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('');
   };
   const count = () => FIVE.filter(id => S.fixed[id]).length;
-  const goalOf = id => !id ? mapGoal() : id === 'playground' && S.out && !S.fixed[id] ? (W ? dirOf(id).outGoal : dirOf(id).outTgoal) : S.fixed[id] ? 'Fixed, and working again.' : id === 'snacks' && !giant() ? VAULT.goals[fakesLeft().length] : id === 'phones' && known() > 2 && W ? 'You have all 3 clues. Click switchboard.sh and type the password.' : clueGoal(id) || !W && dirOf(id).tgoal || dirOf(id).goal;
+  const goalOf = id => !id ? mapGoal() : id === 'playground' && S.out && !S.fixed[id] ? (W ? dirOf(id).outGoal : dirOf(id).outTgoal) : S.fixed[id] ? 'Fixed, and working again.' : id === 'snacks' && !giant() ? VAULT.goals[fakesLeft().length] : id === 'phones' && known() > 2 ? `You have all 3 clues. ${W ? 'Click switchboard.sh and type the password.' : 'Type "run switchboard.sh PASSWORD" to unlock it.'}` : id === 'doors' && S.locks ? `${S.locks} of 3 doors locked. Read the names carefully.` : clueGoal(id) || !W && dirOf(id).tgoal || dirOf(id).goal;
   // While the phones need a password, the three folders with a clue say so
   const known = () => [0, 1, 2].filter(i => S.clues[i]).length, clueIn = id => dirOf(id).files.find(f => f.clue !== undefined)?.clue;
   const clueGoal = id => { const i = clueIn(id); return i === undefined || S.fixed.phones ? '' : S.clues[i] ? known() > 2 ? 'Got it! That\'s all 3 phone clues.' : `Got it! That\'s ${known()} of 3 phone clues.` : S.seen.phones ? 'There\'s a phone clue in one of these files.' : ''; };
@@ -191,35 +201,38 @@
   let due = null;
   const clueCard = () => { const i = due; due = null; if (i === null || S.mode !== 'play' || !S.cwd || clueIn(S.cwd) !== i || S.fixed.phones) return; popUp('<em>?</em>', 'yellow', `Phone clue ${known()} of 3!`, clueText[i]()); };
   const read = (id, f) => { if (f.clue !== undefined) found(f.clue); return fill(S.fixed[id] && f.ok || f.t); };
-  const closeFile = () => { if (open && app.dataset.hud !== 'float') upAt = performance.now(); $('file').hidden = true; open = null; W?.select(); W?.aside(false); clueCard(); };
+  const closeFile = () => { changed = performance.now(); if (open && app.dataset.hud !== 'float') upAt = changed; $('file').hidden = true; open = null; W?.select(); W?.aside(false); clueCard(); };
   const showFile = (id, f) => {
     if (!W) { print(read(id, f)); return; }
     open = { id, n: f.n }; $('f-name').textContent = f.n; $('f-meta').textContent = `${SIZE(f.kb)}, changed ${f.m} by ${f.o}`; $('f-text').textContent = read(id, f); $('f-text').scrollTop = 0;
-    $('f-trash').hidden = !dirOf(id).sys || S.fixed[id]; $('file').dataset.hue = dirOf(id).hue; $('file').hidden = false; W.select(id, f.n); W.aside(true); W.file(id, f.n, { pulse: true }); fx.tap(); if (kb) $('file').focus();
+    $('f-trash').hidden = !dirOf(id).sys || S.fixed[id]; $('file').dataset.hue = dirOf(id).hue; $('file').hidden = false; more(); W.select(id, f.n); W.aside(true); W.file(id, f.n, { pulse: true }); fx.tap(); if (kb && !typing()) $('file').focus();
   };
-  $('f-close').onclick = () => { const o = open; closeFile(); fx.tap(); focusFile(o); };
+  // Text that goes on below the edge of its box fades away there
+  const more = () => { const t = $('f-text'); t.classList.toggle('more', t.scrollHeight - t.clientHeight - t.scrollTop > 6); };
+  $('f-text').addEventListener('scroll', more, { passive: true }); new ResizeObserver(more).observe($('f-text'));
+  $('f-close').onclick = e => { if (dbl(e)) return; const o = open; closeFile(); fx.tap(); focusFile(o); };
   // Keyboard players: put focus somewhere sensible once the labels for the new view are up
-  let kb = false, focusNext = null;
+  let kb = false, focusNext = null; const typing = () => { const s = $('shell'); return s.contains(document.activeElement) && getComputedStyle(s).visibility === 'visible'; };   // and leave it alone while it is in the terminal
   addEventListener('keydown', () => { kb = true; }, true); addEventListener('pointerdown', () => { kb = false; focusNext = null; }, true);
-  const focusFile = o => { if (o && kb) focusNext = () => W?.label(o.id, o.n) || W?.label(o.id); };
+  const focusFile = o => { if (o && kb && !typing()) focusNext = () => W?.label(o.id, o.n) || W?.label(o.id); };
   const trash = (id, n) => {
     const f = fileOf(id, n);
     if (f.virus && !S.fixed[id]) {
       const out = `removed ${n} (${SIZE(f.kb)} freed)`, F = f.fake; S.gone[id + '/' + n] = true; closeFile(); W?.file(id, n, { h: 0 }); const left = fakesLeft().length;
-      if (!left && !giant()) { fix(id, '', F && ['al', F.al]); return F ? `${out}\nIt was ${F.was}!` : out; }
+      if (!left && !giant()) { fix(id, F && count() < 4 && VAULT.josh[0], F && ['al', F.al]); return F ? `${out}\nIt was ${F.was}!` : out; }
       // One down, but the vault is still full. The door gets a little back for all the reading
-      unstick(); tone(660, .14, 'triangle', .14, .08); tone(990, .3, 'triangle', .14, .2); if (!S.relaxed) S.door = Math.min(100, S.door + 4); focusFile({ id, n }); goal(goalOf(id)); paint();
+      unstick(); tone(660, .14, 'triangle', .14, .08); tone(990, .3, 'triangle', .14, .2); if (!S.relaxed) S.door = Math.min(100, S.door + 4); focusFile({ id, n }); if (S.cwd === id) goal(goalOf(id)); paint();
       const more = giant() ? 'Something huge is still in here.' : `${left === 1 ? 'One fake' : 'Two fakes'} left.`; if (F) popUp('<em>!</em>', 'red', F.head, `It was ${F.was}. ${more}`, 2600);
       if (F) say(['al', F.al]); else { setTimeout(fx.laugh, 500); say(['salami', VAULT.josh[left]], ['al', VAULT.al]); }
       return `${out}\n${F ? `It was ${F.was}! ` : 'The vault is still full. '}${F ? more : VAULT.goals[left].replace('Still full! ', '')}`;
     }
     closeFile(); focusFile({ id, n }); nudge(-4); fx.bad(); const t = !S.fixed[id] && f.nope || f.o === 'jsalami' && 'That\'s evidence! Leave it right where it is.' || 'Hey! That one\'s real, and somebody needs it. Put it back.'; say(['al', t]); local = true; return `rm: ${n}: ${t}`;
   };
-  $('f-trash').onclick = () => { if (open) trash(open.id, open.n); };
+  $('f-trash').onclick = e => { if (open && !dbl(e)) trash(open.id, open.n); };
 
   // The three door scripts trade places after every press, so the names have to be read
   let settle = 0;
-  const shuffle = now => { settle = performance.now() + (now || calm ? 0 : 480); W?.shuffle('doors', 'lock_doors.sh', now); };
+  const shuffle = now => { settle = performance.now() + (now ? 0 : 480); W?.shuffle('doors', 'lock_doors.sh', now); };
 
   // Opening a file is the one verb. It returns a line for the terminal.
   const use = (id, n, viaMole) => {
@@ -236,7 +249,7 @@
       unstick(); if (++S.locks >= 3) { win(); return 'CLICK. All three doors are locked.'; }
       fx.thump(); tone(330 + S.locks * 110, .22, 'triangle', .16, .05); W?.file(id, n, { pulse: true }); goal(S.locks === 1 ? 'CLICK! 1 of 3 doors locked. Hey, the blocks are moving!' : 'CLICK! 2 of 3 doors locked. One more!'); if (S.quote && S.mode === 'play') { say(['al', S.quote]); S.quote = ''; } /* hack */ shuffle(); return `CLICK. ${S.locks} of 3 doors locked.`;
     }
-    if (f.act === 'unlock') { S.locks = Math.max(0, S.locks - 1); nudge(-10); fx.bad(); goal(`${S.locks} of 3 doors locked. Read the names!`); shuffle(); if (S.mode === 'play') say(['al', 'WHY did it just get EASIER for them? Billybob! The OTHER one!']); return 'All doors unlocked. Oh no.'; }
+    if (f.act === 'unlock') { const had = S.locks; S.locks = Math.max(0, S.locks - 1); nudge(-10); fx.bad(); goal(`${S.locks} of 3 doors locked. Read the names!`); shuffle(); if (S.mode === 'play') say(['al', 'WHY did it just get EASIER for them? Billybob! The OTHER one!']); return had ? `One door unlocked. Oh no. ${S.locks} of 3 doors locked.` : 'All doors unlocked. Oh no.'; }
     if (f.act === 'lick') { nudge(-5); fx.bad(); shuffle(); if (S.mode === 'play') say(['al', 'Something just licked the door. I thought that was the toddlers\' job.']); return 'Doors licked. Tastes like doors.'; }
     showFile(id, f); return '';
   };
@@ -290,7 +303,7 @@
   $('b-band').onclick = () => { fx.tap(); showBand(); };
   const fix = (id, line, first) => {
     S.fixed[id] = true; S.star = false; unstick(); fx.good(); if (id === 'playground') { S.fence = 'up'; print('The Marr containment fence is back up.', true); } if (!S.relaxed) S.door = Math.min(100, S.door + 12);
-    goal(id === 'doors' ? '' : goalOf(id)); paint(); sync(); upAt = performance.now(); const at = S.cwd; clearTimeout(cheerOff); cheerOff = setTimeout(() => { if (S.cwd === at && S.fixed[id] && S.mode === 'play') cheer(id); }, calm ? 0 : 550);   /* first the player sees what changed, then the card */ W?.party(true); setTimeout(() => { if (S.mode !== 'won') W?.party(false); }, 2400); if (kb && S.cwd === id && $('shell').hidden) $('b-up').focus();
+    goal(id === 'doors' ? '' : goalOf(S.cwd)); paint(); sync(); upAt = performance.now(); const at = S.cwd; clearTimeout(cheerOff); cheerOff = setTimeout(() => { if (S.cwd === at && S.fixed[id] && S.mode === 'play') cheer(id); }, calm ? 0 : 550);   /* first the player sees what changed, then the card */ W?.party(true); setTimeout(() => { if (S.mode !== 'won') W?.party(false); }, 2400); if (kb && S.cwd === id && $('shell').hidden) $('b-up').focus();
     const n = count(), taunt = n === 5 ? gloats.last : id === 'phones' && !S.clues[0] ? gloats.lucky : gloats[id]; setTimeout(fx.laugh, 650); say(...(first ? [first] : []), ['salami', line || taunt], dirOf(id).fixed, ...(n === 5 ? [['al', 'That is everything but the locks! Go, Billybob! Hold on to your juice boxes!']] : []));
     print(`${dirOf(id).name}: working again.${BAND[id].back ? ` ${BAND[id].color} is back! ${BAND[id].back}` : ''}`, true);
   };
@@ -313,10 +326,12 @@
     const found = [0, 1, 2].filter(i => S.clues[i]); fx.laugh();
     ask({ pic: ART.salami, title: 'Say the magic word', html: `<div class="quote"><p>"This is my switchboard now. No password, no phones."</p><p id="pw-no" role="alert"></p></div><ul class="notes" aria-label="Phone clues">${[0, 1, 2].map(i => found.includes(i) ? `<li>${clueText[i]()}</li>` : `<li class="no"><b>?</b> ${['Look in Salami\'s folder', 'Look in your folder', 'Look in the lost and found'][i]}</li>`).join('')}</ul><input id="pw" aria-label="Password" placeholder="${S.clues[2] ? [...word()].map((c, i) => !i && S.clues[1] ? c.toUpperCase() : '_').join(' ') : S.clues[1] ? word()[0].toUpperCase() + '...' : ''}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="24">`,
       buttons: [['Try it', tryPw, 'go'], found.length < 3 ? ['Go and look for clues', () => { shut(); cd(null); }] : ['Not yet', shut]], esc: shut });
-    $('pw').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); tryPw(); } };
+    $('pw').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) tryPw(); } };
   };
+  let tried = '', triedAt = 0;
   const tryPw = () => {
     const v = $('pw').value; if (!v.trim()) { $('pw').focus(); return; }
+    if (v === tried && performance.now() - triedAt < 700) return; tried = v; triedAt = performance.now();   // the same press twice
     const ok = guess(v); if (ok) { shut(); fix('phones', ok === 2 && 'That\'s not how you spell it! ...Fine. I can\'t spell it either.'); return; }
     const g = v.toLowerCase().trim(); $('pw-no').textContent = wrong[S.oops % wrong.length] + (g === 'salami' ? ' Everybody tries salami.' : g === 'please' ? ' Nice manners, though.' : ''); $('pw').select(); fx.laugh(); if (Object.keys(S.clues).length) nudge(-4); else stuck.bad++; if (S.mode === 'lost') return;
     if (!calm) { $('d-pic').classList.remove('shake'); void $('d-pic').offsetWidth; $('d-pic').classList.add('shake'); }
@@ -358,6 +373,8 @@
     setTimeout(() => { if (simon.id !== id) return; simon.on = 'play'; goal(`Round ${S.round + 1} of 3. Your turn!`); }, 700 + seq.length * gap);
     return names();
   };
+  // Nobody hears a tune while the game is in the background, so it starts over when the player is back
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { simon.cut = simon.on === 'show'; if (simon.cut) { simon.on = false; simon.id++; } } else if (simon.cut) { simon.cut = false; again(600); } });
   const again = ms => { const id = ++simon.id; setTimeout(() => { if (simon.id === id && S.cwd === 'bubbles' && S.mode === 'play') print(playTune()); }, ms); };
   const pad = i => {
     if (simon.on === 'show') return 'Wait for the tune to finish.';
@@ -393,7 +410,7 @@
     if (!hack) return; if (W) toggleShell(false); hideMarr(); focusNext = null; S.mode = app.dataset.mode = 'hack'; W?.enable(false); W?.go('doors', true); paint(); goal('');
     hack.play({ done: () => {
       S.hacked = true; S.mode = app.dataset.mode = 'play'; W?.enable(true); shuffle(true); S.quote = hack.read; paint(); goal(goalOf('doors')); say(dirOf('doors').enter); W?.party(true); setTimeout(() => { if (S.mode !== 'won') W?.party(false); }, 2400);
-      print('$ cat what_i_typed.js\n' + (hack.typed.slice(W ? -24 : -9).join('\n').trim() || '// nothing at all')); if (!W) { print('ACCESS GRANTED. The three locks are in here: "ls" lists them, "run" runs one.', true); $('log').scrollTop = 1e6; } $('sign').tabIndex = -1; if (W && kb) focusNext = () => $('sign') /* Enter does nothing there */; else if (!W && !finger.matches) $('line').focus();
+      print('$ cat what_i_typed.js\n' + (hack.typed.slice(W ? -24 : -9).join('\n').trim() || '// nothing at all')); if (!W) { print('ACCESS GRANTED. The three locks are in here: "ls" lists them, "run" runs one.', true); $('log').scrollTop = 1e6; } $('labels').tabIndex = -1; if (W && kb) focusNext = () => $('labels') /* Enter does nothing there, and Tab goes to the first script */; else if (!W && !finger.matches) $('line').focus();
     } });
   };
 
@@ -462,12 +479,13 @@
   };
 
   // ---------- helpers on the console
-  $('b-treat').onclick = () => { if (!S.treats || S.mode !== 'play') return; if (S.door > 88) { fx.tap(); say(['al', 'Save the crackers. The door is fine. I\'m the one who\'s hungry.']); return; }
+  $('b-treat').onclick = e => { if (dbl(e) || !S.treats || S.mode !== 'play') return; if (S.door > 88) { fx.tap(); say(['al', 'Save the crackers. The door is fine. I\'m the one who\'s hungry.']); return; }
     const cb = $('camera'); cb.querySelectorAll('.fish').forEach(e => e.remove()); for (let i = 0; i < 7; i++) { const e = document.createElement('i'); e.className = 'fish'; e.style.animationDelay = i * 70 + 'ms'; e.style.setProperty('--x', 50 + i * 4 % 17 + 'px'); cb.append(e); }
     say(['al', S.spare ? treats[1] : treats[3 - S.treats]], ...(S.treats === 1 && !S.spare ? [['al', window.STORY.reachTip]] : []) /* reach */); S.treats--; S.treatT = 12; S.door = Math.min(100, S.door + 12); fx.good(); const had = document.activeElement === $('b-treat'); paint(); if (had && !S.treats) $('b-hint').focus(); };
   const hints = () => {
     if (S.cwd === 'snacks' && !S.fixed.snacks && !giant()) return ['fakes', VAULT[W ? 'fakeHints' : 'fakeThints'].map(t => t.replace('{F}', fakesLeft()[0]))];
-    const k = S.cwd || (count() < 5 ? 'map' : 'last'), next = FIVE.find(i => !S.fixed[i]) || 'doors', list = k === 'playground' && S.out && !S.fixed[k] ? dirOf(k)[W ? 'outHints' : 'outThints'] : k === 'map' ? [`Anything ${W ? 'with a red light' : 'marked DOWN'} is broken, and you can fix them in any order. Try this one next: ${dirOf(next).name}.`, `Still down: ${FIVE.filter(i => !S.fixed[i]).map(i => dirOf(i).name).join(', ')}.`] : k === 'last' ? [W ? 'Click "Door locks", under the rainbow.' : 'Type "cd /doors".'] : S.fixed[k] || (!dirOf(k).sys && S.fixed.phones) ? [W ? 'Nothing left to do in here. Head back to the map.' : 'Nothing left to do in here. Type "ls /" to see what\'s still down.'] : !W && dirOf(k).thints || dirOf(k).hints;
+    if (known() > 2 && !S.fixed.phones && (!S.cwd || S.cwd === 'phones')) return ['clues-' + S.cwd, [S.cwd ? dirOf('phones').hints[2] : W ? mapGoal() : 'You have all 3 phone clues. Type "cd /phones".']];
+    const k = S.cwd || (count() < 5 ? 'map' : 'last'), next = FIVE.find(i => !S.fixed[i]) || 'doors', list = k === 'playground' && S.out && !S.fixed[k] ? dirOf(k)[W ? 'outHints' : 'outThints'] : k === 'map' ? [`Anything ${W ? 'with a red light' : 'marked DOWN'} is broken, and you can fix them in any order. Try this one next: ${dirOf(next).name}.`, `Still down: ${FIVE.filter(i => !S.fixed[i]).map(i => dirOf(i).name).join(', ')}.`] : k === 'last' ? [W ? 'Click "Door locks", under the rainbow.' : 'Type "cd /doors".'] : S.fixed[k] || (!dirOf(k).sys && S.fixed.phones) ? [W ? 'Nothing left to do in here. Head back to the map.' : 'Nothing left to do in here. Type "ls /" to see what\'s still down.'] : !dirOf(k).sys && done(k) ? [`You've got the clue from in here. ${W ? 'Head back to the map.' : 'Type "ls /" to see what\'s still down.'}`] : !W && dirOf(k).thints || dirOf(k).hints;
     return [k, list];
   };
   // One dot for each hint that is left in here
@@ -478,7 +496,7 @@
     if (k === 'phones' && n === 2) S.clues[1] = S.clues[2] = true; paint();
     const t = fill(list[n]); say(['al', t]); local = true; return t + (k === 'naptime' && S.star ? ' (' + S.sol.map((v, i) => v ? dirOf('naptime').files[i].n : '').filter(Boolean).join(', ') + ')' : '');
   };
-  $('b-hint').onclick = () => { fx.tap(); const t = hint(); if (!W) print(t); };
+  $('b-hint').onclick = e => { if (dbl(e)) return; fx.tap(); const t = hint(); if (!W) print(t); };
   $('b-sound').onclick = () => { snd.on = !snd.on; store.set('ss-sound', snd.on ? 'on' : 'off'); soundKey(); wake(); fx.tap(); music(); paint(); };
   const soundKey = () => { $('b-sound').title = snd.on ? 'Sound is on' : 'Sound is off'; $('b-sound').setAttribute('aria-pressed', snd.on); };
 
@@ -497,6 +515,9 @@
     if (S.mode === 'pen' && !ENDING.includes(pen?.stage)) { ask({ pic: ART.me, tint: '#7cc6ee', title: 'Leave Marr for now?', html: '<p>You can go back to the map and catch him later. He\'ll wait. Probably.</p><p>Going to the title screen ends this game.</p>', buttons: [['Keep playing', shut, 'big'], ['Back to the map', leaveMarr], ['Title screen', home]], esc: shut }); return; }
     ask({ pic: ART.me, tint: '#7cc6ee', title: 'Back to the title screen?', html: '<p>This game will end, and anything you\'ve fixed will be broken again.</p>', buttons: [['Keep playing', shut, 'big'], ['Title screen', home]], esc: shut });
   };
+
+  // The page itself never zooms, two fingers only zoom the picture. style.css says so too, but older iPhones ask here
+  ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
 
   // ---------- keyboard
   const held = new Set(), KEY = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'u', w: 'u', ArrowDown: 'n', s: 'n' }, keyOf = e => KEY[e.key?.length === 1 ? e.key.toLowerCase() : e.key];
@@ -535,19 +556,20 @@
     if (queue.length > 1 && !dlg.open && !open && S.mode === 'play' && performance.now() - saidAt > 1800 + queue[0][1].length * 45) { queue.shift(); showLine(); }
     // A bubble on top of the picture leaves once it has been read. Pressing the portrait brings it back.
     if (queue.length === 1 && !dlg.open && !$('talk').classList.contains('off') && performance.now() - saidAt > 4000 + queue[0][1].length * 70 && floats() && !$('speech').matches(':hover')) $('talk').classList.add('off');
+    if (W?.crooked && !S.level && S.mode === 'play' && !dlg.open && !open && queue.length < 2 && !reading() && performance.now() - saidAt > 4500) { S.level = 1; say(['al', window.STORY.crooked]); }
     const wave = S.mode === 'play' && (stuck.t > 40 || stuck.bad > 1); if (wave !== waving) { waving = wave; $('b-hint').classList.toggle('wave', wave); }
     if (focusNext && !dlg.open) { const f = focusNext(); if (f === null || f === undefined) focusNext = null; else if (f !== false) { focusNext = null; f.focus({ preventScroll: true }); } }
     if (S.mode === 'film') intro.tick(dt);
     con.tick(dt);   // console
     reach?.tick(dt);   // reach
-    meter(); music(); if (S.mode !== 'hack') /* hack: it covers the picture */ W?.tick(dlg.open && ['run', 'pen'].includes(S.mode) ? 0 : dt);
+    meter(); music(); if (S.mode !== 'hack') /* hack: it covers the picture */ W?.tick(dlg.open && ['run', 'pen'].includes(S.mode) ? 0 : dt, intro.covers);
   };
 
   // ---------- boot, with the game put back if the page reloads
   const boot = data => {
-    try { W = window.makeWorld({ canvas: $('gl'), box: $('screen'), labels: $('labels'), dirs, calm, onDir: id => cd(id), onFile: (d, n, m) => d === 'doors' && performance.now() < settle ? '' : use(d, n, m), onMarr: () => caught(), onEmpty: () => { if (open) { closeFile(); fx.tap(); } }, onArch: id => [0, 4, 7, 12].forEach((k, n) => tone([392, 440, 494, 523, 587][FIVE.indexOf(id)] * 2 ** (k / 12), .35, 'triangle', .12, n * .08)) }); } catch (e) { W = null; console.error(e); }
+    try { W = window.makeWorld({ canvas: $('gl'), box: $('screen'), labels: $('labels'), dirs, calm, onDir: id => { if (!stale()) cd(id); }, onFile: (d, n, m) => stale() || d === 'doors' && performance.now() < settle ? '' : use(d, n, m), onMarr: () => caught(), onEmpty: () => { if (stale()) return; if (open) { closeFile(); fx.tap(); } else if (W.level()) fx.tap(); }, onArch: id => [0, 4, 7, 12].forEach((k, n) => tone([392, 440, 494, 523, 587][FIVE.indexOf(id)] * 2 ** (k / 12), .35, 'triangle', .12, n * .08)) }); } catch (e) { W = null; console.error(e); }
     intro = window.makeIntro({ el: $('intro'), tone, calm, band: n => { filmBand = n; }, renderers: { book: () => window.makeBook?.({ box: $('stage'), ART, calm }), film: () => W && window.makeFilm?.({ W, calm }) } });
-    pen = W && window.makePen?.({ W, box: $('screen'), el: $('pen'), calm, tone, fx, roar: rawwwr, goal, say, relaxed: () => S.relaxed }) || null;
+    pen = W && window.makePen?.({ W, box: $('screen'), el: $('pen'), calm, tone, fx, roar: rawwwr, goal, say, relaxed: () => S.relaxed, keys: () => kb }) || null;
     reach = window.makeReach?.({ box: $('screen'), button: $('b-reach'), ART, calm, tone, paint, print: (...l) => { print(...l); $('log').scrollTop = 1e6; }, state: () => S, busy: () => dlg.open, words: () => !W });   // reach
     hack = window.makeHack?.({ box: app, ART, calm, tone, fx, finger: finger.matches, door: () => S.door, sag: d => { if (!S.relaxed) S.door = Math.min(100, Math.max(5, S.door - d)); }, busy: () => dlg.open }) || null;   // hack
     app.dataset['3d'] = W ? 'on' : 'off'; $('loading').remove(); soundKey();

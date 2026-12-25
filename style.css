@@ -5,10 +5,11 @@
      under  phones: the same pieces in a panel under the picture
      side   phones on their side: the same pieces in a column on the right */
 :root{color-scheme:light dark;
-  --case:light-dark(#ffc629,#43264d);--case-lo:light-dark(#e09c00,#29142f);--case-hi:light-dark(#ffe07a,#6a4177);
-  --ink:light-dark(#2b1637,#fff3dc);--paper:#fffaf0;--type:#2b1637;--salami:#b02e3e;--sky:#2386e0;--go:#1c7a34;--alarm:#c9222b;--al:#0d6f6b;--me:#1a62ad;
+  --case:#ffc629;--case-lo:#e09c00;--case-hi:#ffe07a;--ink:#2b1637;--paper:#fffaf0;--type:#2b1637;--salami:#b02e3e;--sky:#2386e0;--go:#1c7a34;--alarm:#c9222b;--al:#0d6f6b;--me:#1a62ad;
   --red:#e8382f;--orange:#ff8a1f;--yellow:#ffce1f;--green:#37a84a;--blue:#2386e0;--violet:#7b46c9;
   --toy:Grandstander,"Comic Sans MS",cursive;--mono:"Red Hat Mono",ui-monospace,Menlo,monospace}
+/* phones from before iOS 17.5 don't know light-dark(), so they stay yellow at night */
+@supports (color:light-dark(#000,#fff)){:root{--case:light-dark(#ffc629,#43264d);--case-lo:light-dark(#e09c00,#29142f);--case-hi:light-dark(#ffe07a,#6a4177);--ink:light-dark(#2b1637,#fff3dc)}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 /* a folder's color, and the color of words that sit on it */
 [data-hue]{--c:var(--type);--k:#fff}
@@ -16,7 +17,7 @@
 [data-hue=sand]{--c:#e3b768;--k:#2b1637}[data-hue=salami]{--c:#b02e3e}[data-hue=teal]{--c:#34b5af;--k:#2b1637}
 *{box-sizing:border-box;min-width:0}*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{height:100%;overscroll-behavior:none}
+html,body{height:100%;overscroll-behavior:none}html{touch-action:pan-x pan-y}/* two fingers zoom the toy map, never the page */
 #app{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}pre,#log,input{-webkit-user-select:text;user-select:text}button,label{touch-action:manipulation}
 body{margin:0;background:var(--case);color:var(--ink);font:16px/1.45 Andika,"Trebuchet MS",sans-serif;overflow:hidden}
 h1,h2,p,ol,pre{margin:0}ol{padding:0;list-style:none}
@@ -35,7 +36,7 @@ h1,h2,p,ol,pre{margin:0}ol{padding:0;list-style:none}
 svg path{vector-effect:none}
 
 /* ---------- the top of the case */
-header{display:flex;align-items:center;gap:9px}
+header{display:flex;align-items:center;gap:9px}[data-hud=side]:is([data-mode=title],[data-mode=film]) header{grid-column:1/-1}
 .logo{font:900 22px/1 var(--toy);padding-top:5px;white-space:nowrap;display:none}
 #b-band{width:max-content;margin-right:auto;min-width:0;border:0;background:none;padding:0;color:inherit;cursor:pointer;min-height:44px;display:flex;align-items:center;touch-action:manipulation}
 #bands{display:flex;gap:4px;align-items:flex-end}
@@ -95,6 +96,7 @@ nav{display:flex;gap:7px}nav .key{padding-inline:11px}
 /* a star is a badge on the corner too */
 /* a night-light's name shows if it is on, because on a small phone the name can hide most of the block */
 #labels .f[data-lamp=on],#labels .f[data-lamp=off]{white-space:nowrap;max-width:none!important}
+@media(max-height:620px){#app:not([data-hud=float]) #labels [data-lamp] .ext{display:none}}/* or a star sits on the next light's name */
 #labels .f[data-lamp=on]{box-shadow:0 0 0 2.5px var(--yellow),0 3px 0 2px #0003}#labels .f[data-lamp=off]{background:var(--type);color:#fff}
 #labels .f.star[data-lamp]{box-shadow:0 0 0 4px var(--yellow),0 0 0 6px var(--type)}#labels .f.star[data-lamp]::before{content:"\2605";position:absolute;left:-18px;top:-16px;width:24px;height:24px;border-radius:50%;background:var(--yellow);color:var(--type);box-shadow:0 0 0 2px var(--type);font-size:16px;line-height:26px;text-align:center}
 /* salami.exe wears his own name, and the names he stands on step out of the way */
@@ -178,6 +180,7 @@ nav{display:flex;gap:7px}nav .key{padding-inline:11px}
 #file{border-top:9px solid var(--c)}#file .key{box-shadow:0 4px 0 #0000003d,inset 0 0 0 2px #2b163726}
 #f-meta{font-size:14px;line-height:1.35}
 pre{white-space:pre-wrap;overflow:auto;font:500 14px/1.5 var(--mono);background:#efe4d2;border-radius:12px;padding:12px 14px;overflow-wrap:anywhere}
+#f-text.more{-webkit-mask:linear-gradient(#000 calc(100% - 30px),#0000);mask:linear-gradient(#000 calc(100% - 30px),#0000)}
 /* console: the terminal has its own file, console.css */
 /* on a computer both sit above the door monitor, on the right, so the blocks can still be seen */
 [data-hud=float] #file{left:auto;right:1em;bottom:9.6em;width:min(24em,calc(100% - 2em));max-height:calc(100% - 15em);padding:1em 1.1em 1.2em;gap:.6em;border-top-width:.7em}
@@ -198,7 +201,7 @@ h1{font:900 clamp(34px,6vw,50px)/1 var(--toy);padding-top:6px}
 #cap{position:absolute;left:0;right:0;bottom:0;padding:16px 22px 74px;background:var(--paper);color:var(--type);font:800 clamp(20px,2.7vw,30px)/1.2 var(--toy);text-align:center;text-wrap:balance;white-space:pre-line}
 #reel{position:absolute;left:16px;right:16px;bottom:15px;display:flex;gap:10px;align-items:center}
 #dots{display:flex;gap:6px;flex:1}#dots li{width:9px;height:9px;border-radius:50%;background:#2b163733}#dots .was{background:#2b163780}#dots .now{background:var(--go)}
-#reel .key{background:#efe4d2}#intro:focus{outline:none;box-shadow:none}
+#reel .key{background:#efe4d2}#intro{touch-action:none}#intro:focus{outline:none;box-shadow:none}
 #b-back,#b-on{min-width:76px}#reel .ready{background:var(--go);color:#fff;animation:nudge 1.6s ease-in-out infinite}
 @keyframes nudge{0%,70%,100%{transform:none}80%{transform:translateY(-5px)}90%{transform:translateY(1px)}}
 #loading{position:absolute;inset:0;display:grid;place-items:center;font:800 20px var(--toy);color:var(--type);background:#9fd4f0;z-index:8}
@@ -390,10 +393,13 @@ dialog[open]{display:grid;grid-template-columns:200px minmax(0,1fr)}
 @media(max-width:520px) and (max-height:620px){[data-hud=under][data-at=dir] #sign{line-height:1.3;padding-block:7px 6px}[data-hud=under][data-at=dir]:not([data-mode=run],[data-mode=pen]) :is(#spot,#goal){display:inline}[data-hud=under][data-at=dir] #spot{padding:3px 8px 1px;margin:0 5px 0 -5px}#screen{--dir:4.4 .2 4.5 .2!important}}
 /* dialogs on short screens: a small portrait, so the buttons stay in view */
 @media(max-width:520px) and (max-height:700px){#d-pic svg{width:104px}#d-body{padding:13px 16px 15px;gap:9px}#d-body h2{font-size:27px}#d-body p,#d-body ul{line-height:1.35}#d-body .key.big{min-height:50px;font-size:20px}}
+/* the ending on a phone: Play again stays in sight, and longer text fades away above it. A short phone gets only the lower part of the picture */
+@media(max-width:520px){.scene .row{position:sticky;bottom:0;margin-bottom:-20px;padding-bottom:20px;background:var(--paper)}.scene .row::before{content:"";position:absolute;inset:auto 0 100%;height:9px;background:linear-gradient(#fffaf000,var(--paper));pointer-events:none}}
+@media(max-width:520px) and (max-height:700px){.scene .row{margin-bottom:-15px;padding-bottom:15px}}@media(max-width:520px) and (max-height:620px){.scene #d-pic{overflow:hidden}.scene #d-pic svg{height:66px}}
 @media(max-height:500px) and (min-width:560px){
   #title{width:min(660px,calc(100% - 20px))!important}#title p{font-size:14.5px;line-height:1.28}
   #labels .dir{font-size:13px;line-height:1.02;max-width:114px;padding:5px 7px 2px;border-bottom-width:4px}#labels .dir.down::after{margin-left:5px;width:11px;height:11px}
-  #file h2{font-size:18px}#d-body .row{position:sticky;bottom:-14px;padding-bottom:4px;background:var(--paper)}
+  #file h2{font-size:18px}#d-body .row{position:sticky;bottom:-14px;padding-bottom:4px;background:var(--paper)}.scene #d-body .row{bottom:0;padding-bottom:8px}
   dialog[open]{grid-template-columns:150px minmax(0,1fr)}dialog{width:min(700px,calc(100vw - 24px));max-height:calc(100dvh - 14px)}#d-body{padding:13px 18px 14px;gap:7px}#d-body h2{font-size:25px}#d-body p,#d-body ul{font-size:15px;line-height:1.32}#d-body .key.big{min-height:46px;font-size:19px}#d-body dd{font-size:22px}#d-body input{height:44px}.band li{font-size:14px}#d-body .band{gap:3px;grid-template-columns:1fr 1fr;column-gap:18px}
 }
 /* the book has three buttons, so on a phone the dots get their own row, and Skip sits apart from the page turning */

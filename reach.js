@@ -281,7 +281,7 @@ window.makeReach = ({ box, button, ART, calm, tone, print, paint, state, busy, w
   const turn = i => { show.i = i; show.t = 0; show.heard = 0; line.textContent = OPENING[i]; next.textContent = i < OPENING.length - 1 ? 'Next' : 'Got it'; light(i); label = ''; if (i === 1) hear('yay'); mini.hidden = i !== 3; typed.textContent = calm ? TYPED : ''; if (i === 3) show.S.heardShell = true; };
   const ended = fast => { if (!show) return; const done = show.done; show = null; mini.hidden = true; label = ''; light(-1); quiet(false); cap.append(line); foot.hidden = away.hidden = true; tip.hidden = skip.hidden = false; close(fast); if (!fast) done(); };
   // nothing behind it can be pressed meanwhile, except Home and Sound
-  const quiet = on => ['cam', 'talk', 'b-hint', 'b-shell'].forEach(id => { const e = document.getElementById(id); if (e) e.inert = on; });
+  const quiet = on => ['cam', 'talk', 'b-hint', 'b-shell', 'labels'].forEach(id => { const e = document.getElementById(id); if (e) e.inert = on; });
   const opening = done => {
     if (words() || state().relaxed) return false;
     try { film = film || window.makeReachFilm(ART); if (!film.el.parentNode) pic.append(film.el); } catch (e) { console.error(e); return false; }

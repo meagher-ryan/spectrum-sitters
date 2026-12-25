@@ -1,7 +1,7 @@
 // Catch Marr: lead him home with snacks, then flip the fence breakers in rainbow order before he wanders out again.
 // It builds a small backyard far from the town, borrows the camera and the real Marr, and gives everything back at the end.
 // Order of this file: numbers, words, the set, the camera, Marr, part 1 (snacks), part 2 (breakers), the ending, input, start and stop.
-window.makePen = ({ W, box, el, calm, tone, fx, roar, goal, say, relaxed }) => {
+window.makePen = ({ W, box, el, calm, tone, fx, roar, goal, say, relaxed, keys }) => {
   const K = W?.stage, marr = W?.marrAt; if (!K || !marr?.drive || !el) return null;
   const { T, scene, cam, sun, mat, sat, slab, canvasTex, HUE } = K, PI = Math.PI;
   const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), any = a => a[Math.random() * a.length | 0], rnd = (a, b) => a + Math.random() * (b - a);
@@ -475,7 +475,7 @@ window.makePen = ({ W, box, el, calm, tone, fx, roar, goal, say, relaxed }) => {
     if (G.stage === 'trail') {
       if (e.key.startsWith('Arrow')) { e.preventDefault(); if (document.activeElement !== el) el.focus({ preventScroll: true }); if (!G.keys || !G.aim) { if (!G.keys && !G.used) goal(L.keys); G.keys = true; G.aim = G.aim && !G.aim.on ? G.aim : route(G.M)?.[0] || { x: G.M.x, z: G.M.z + 4 }; } G.held.add(e.key); }
       else if ((e.key === 'Enter' || e.key === ' ') && (!btn || !btn.offsetParent)) { e.preventDefault(); if (e.repeat) return; G.keys = true; if (!G.aim) G.aim = route(G.M)?.[0] || { x: G.M.x, z: G.M.z + 4 }; else toss(G.aim); }
-    } else { G.keys = true; if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault(); if (e.key.startsWith('Arrow') && G.stage === 'breakers' && el.contains(e.target)) { const all = [...el.querySelectorAll('.board button')], i = all.indexOf(btn), n = all[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length]; e.preventDefault(); n?.focus({ preventScroll: true }); } }
+    } else { G.keys = true; if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault(); if (e.key.startsWith('Arrow') && G.stage === 'breakers' && el.contains(e.target)) { const all = [...el.querySelectorAll('.board button')], i = all.indexOf(btn), at = b => { const q = b.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }, up = e.key === 'ArrowUp' ? -1 : 1, [x, y] = at(btn || el), n = /Up|Down/.test(e.key) ? all.map(b => [b, ...at(b)]).filter(q => (q[2] - y) * up > 8).sort((p, q) => Math.hypot(p[1] - x, p[2] - y) - Math.hypot(q[1] - x, q[2] - y))[0]?.[0] : all[(i + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length]; e.preventDefault(); n?.focus({ preventScroll: true }); } }
   };
   const onKeyUp = e => G?.held.delete(e.key), onBlur = () => { if (G) { G.held.clear(); G.finger = G.hover = null; if (!G.keys) G.aim = null; } };
   // Switches answer the moment a finger lands. Keyboards and screen readers send only a click, which counts if no finger did it first
@@ -500,7 +500,7 @@ window.makePen = ({ W, box, el, calm, tone, fx, roar, goal, say, relaxed }) => {
       const hemi = scene.children.find(o => o.isHemisphereLight); was = { hemi, sky: hemi?.color.clone(), power: hemi?.intensity, sun: sun.intensity, side: sc.right, bias: sun.shadow.normalBias, fov: cam.fov };
       S = build(); G.glow = S.bulbs.map(() => 0); R = marr.drive(true); yard.value = yard.to = .62; sc.left = sc.bottom = -30; sc.right = sc.top = 30; sc.updateProjectionMatrix(); sun.shadow.normalBias = .05;
       el.innerHTML = html(order); el.hidden = false; el.tabIndex = -1; bag(); paint(); boardOf().inert = true; LISTEN.forEach(([o, n, f, first]) => o.addEventListener(n, f, !!first)); W.film(film); el.focus({ preventScroll: true });
-      goal(L.start); say(TALK.start); measure(); film(0);
+      goal(keys?.() ? L.keys : L.start); say(TALK.start); measure(); film(0);
       // a first look at the pen, then back to Marr
       if (!calm) { const v = fit([[-HALF, 0, BACK], [HALF, 0, BACK], [0, 4, GATE], [-HALF, 0, GATE - 4], [HALF, 0, GATE - 4]], G.view.az, .5, 34, { w: G.ui.w, h: G.ui.h, l: 8, r: 8, t: 40, b: 20 }); Object.assign(G.view, v); G.pace = .2; camera(0); }
       return true;

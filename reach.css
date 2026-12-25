@@ -69,7 +69,7 @@
 @keyframes look{to{outline-color:var(--yellow);transform:scale(1.035)}}@media(prefers-reduced-motion:reduce){.look{animation:none;outline-color:var(--yellow)}}
 #app:has(#reach.opening:not([hidden])) #speech{visibility:hidden}/* what he said before the trouble started is out of date */
 /* the last step: a little terminal types on his camera, and the real button lights up */
-#reach .mini{position:absolute;left:4%;top:36%;width:43%;display:flex;gap:7px;align-items:center;background:#231129;color:#fff;border-radius:11px;padding:8px 9px;font:700 14px/1.2 var(--mono);box-shadow:0 0 0 3px #6a4177,0 5px 0 #0000004d;white-space:nowrap;min-height:40px}#reach .mini[hidden]{display:none}
+#reach .mini{position:absolute;left:4%;top:36%;width:43%;min-width:max-content;display:flex;gap:7px;align-items:center;background:#231129;color:#fff;border-radius:11px;padding:8px 9px;font:700 14px/1.2 var(--mono);box-shadow:0 0 0 3px #6a4177,0 5px 0 #0000004d;white-space:nowrap;min-height:40px}#reach .mini[hidden]{display:none}
 #reach .mini b{background:#ffce1f;color:#2b1637;border-radius:6px;padding:4px 5px;font-size:12px;line-height:1}#reach .mini span::after{content:"";display:inline-block;width:.55em;height:1.05em;background:#ffce1f;vertical-align:-.18em;margin-left:1px}
 #b-shell.look{outline-color:var(--type);background:#8df0d2;opacity:1;animation:look-top .7s ease-in-out infinite alternate}@keyframes look-top{to{outline-offset:3px;transform:scale(1.06)}}@media(prefers-reduced-motion:reduce){#b-shell.look{animation:none}}
 @container (min-width:620px) and (min-height:420px){#reach .mini{font-size:22px;padding:13px 14px;gap:11px;border-radius:15px}#reach .mini b{font-size:18px;padding:6px 7px}}

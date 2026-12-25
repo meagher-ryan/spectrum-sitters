@@ -24,7 +24,7 @@ window.INTRO = [
 
 window.makeIntro = ({ el, renderers, tone, band, calm }) => {
   const B = window.INTRO, $ = id => el.querySelector('#' + id);
-  let r = null, i = -1, t = 0, done = null, cues = [], book = false, waiting = 0;   // waiting: 1 = the page has finished moving, 2 = and has been sitting for a while
+  let r = null, i = -1, t = 0, done = null, cues = [], book = false, turnedAt = 0, waiting = 0;   // waiting: 1 = the page has finished moving, 2 = and has been sitting for a while
   $('dots').innerHTML = B.map(() => '<li></li>').join('');
   // Sounds: [seconds into the beat, function]
   const boom = () => { tone(120, .5, 'sine', .4, 0, 32); };
@@ -41,7 +41,7 @@ window.makeIntro = ({ el, renderers, tone, band, calm }) => {
     call: b => [[b.hit, boom], [.9, () => tone(1500, .06, 'square', .05)], [1, () => tone(1500, .06, 'square', .05)]],
   };
   const beat = (n, back) => {
-    i = n; t = 0; waiting = 0; if (i >= B.length) { finish(); return; }
+    i = n; t = 0; waiting = 0; turnedAt = performance.now(); if (i >= B.length) { finish(); return; }
     const b = B[i]; cues = SOUND[b.id]?.(b) || []; band(b.band); $('cap').textContent = b.cap; $('b-on').className = 'key'; $('b-on').textContent = i === B.length - 1 ? 'Play' : 'Next';
     [...$('dots').children].forEach((d, k) => { d.className = k < i ? 'was' : k === i ? 'now' : ''; });
     r.show(i, b, back); r.tick(0, 0, 0);
@@ -50,8 +50,15 @@ window.makeIntro = ({ el, renderers, tone, band, calm }) => {
   const finish = () => { if (!r) return; const q = r, f = done; r = null; done = null; i = -1; el.hidden = true; try { q.end(); } catch (e) { console.error(e); } f?.(); };
   $('b-on').onclick = e => { e.stopPropagation(); if (r) beat(i + 1); };
   $('b-back').onclick = e => { e.stopPropagation(); if (r && i > 0) beat(i - 1, true); };
+  // A swipe turns the page of the book too, and so does a tap on the picture, but not a second one by accident
+  let from = null;
+  el.addEventListener('pointerdown', e => { const b = !!e.target.closest('button'); from = e.isPrimary && !(b && e.pointerType === 'mouse') ? [e.clientX, e.clientY, b] : null; });
+  el.addEventListener('pointerup', e => {
+    if (!from || !r || !book) return; const dx = e.clientX - from[0], dy = e.clientY - from[1], key = from[2]; from = null; if (performance.now() - turnedAt < 700) return;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { if (dx < 0) beat(i + 1); else if (i > 0) beat(i - 1, true); } else if (!key && Math.hypot(dx, dy) < 12) beat(i + 1);
+  });
   return {
-    get playing() { return !!r; }, get beat() { return i; },
+    get playing() { return !!r; }, get covers() { return !!r && book; }, get beat() { return i; },
     // Returns false if that style cannot run here
     play(style, whenDone) {
       try { r = renderers[style]?.() || null; } catch (e) { console.error(e); r = null; } if (!r) return false;

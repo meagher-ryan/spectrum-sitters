@@ -51,23 +51,23 @@ window.makeConsole = h => {
 
   const paintWin = () => {
     const now = want(), was = shown; if (now === was) return; const inside = shell.contains(document.activeElement) || tab.contains(document.activeElement);
-    remember(); shown = now; if (now === 'on') fit(); if (now !== 'on') { line.blur(); keysDown(); }
+    remember(); shown = now; if (now === 'on') fit(); if (now !== 'on') { if (away || !plays()) back ||= document.activeElement === line; line.blur(); keysDown(); }
     shell.hidden = now !== 'on'; tab.hidden = now !== 'tab'; app.dataset.shell = now;
     topKey.setAttribute('aria-expanded', now === 'on'); topKey.setAttribute('aria-label', now === 'on' ? 'Close the terminal' : 'Terminal'); topKey.title = now === 'on' ? 'Close the terminal' : 'Terminal (press `)';
     if (now === 'on') {
-      const first = !C().login; C().fresh = false; tidy(); if (first) login(); size(); prompt(); keyRow();
+      const first = !C().login; C().fresh = false; if (first) login(); size(); prompt(); keyRow();
       if (first || !spot || spot.follow) snap(); else { tty.scrollTop = spot.top; edges(); }
       caretAt();
     }
     if (now === 'tab') lastLine();
-    size(); frame(); return inside;
+    size(); frame(); const was0 = back; if (now === 'on') back = false; return inside || was0;
   };
   const open = () => { if (!plays()) return; adopt(); away = false; C().win = 'on'; paintWin(); if (!finger.matches) line.focus({ preventScroll: true }); };
   const fold = () => { if (!W() || shown !== 'on') return; C().win = 'tab'; paintWin(); tab.classList.toggle('plain', !byKey); tab.focus({ preventScroll: true }); };
   const close = () => { if (!W()) return; C().win = 'off'; paintWin(); topKey.classList.toggle('plain', !byKey); topKey.focus({ preventScroll: true }); };
   // For the rest of the game. true = open it. false = away for a scene: it comes back the way it was when the game is back on, or with 'back'.
   const toggle = v => { if (v === 'back') { away = false; paintWin(); } else if (v) open(); else { adopt(); if (!W() && S().mode === 'play') return; away = true; left = S().mode !== 'play'; paintWin(); } };
-  let left = false, byKey = false; addEventListener('keydown', () => { byKey = true; topKey.classList.remove('plain'); tab.classList.remove('plain'); }, true); addEventListener('pointerdown', () => { byKey = false; }, true);
+  let left = false, back = false /* the player was typing when the window went away for a scene */, byKey = false; addEventListener('keydown', () => { byKey = true; topKey.classList.remove('plain'); tab.classList.remove('plain'); }, true); addEventListener('pointerdown', () => { byKey = false; }, true);
 
   topKey.onclick = () => { fx.tap(); if (shown === 'on') { if (W()) close(); else line.focus(); } else open(); };
   $('sh-min').onclick = () => { fx.tap(); fold(); }; $('sh-x').onclick = () => { fx.tap(); close(); };
@@ -95,16 +95,17 @@ window.makeConsole = h => {
   const low = matchMedia('(max-width:439px) and (max-height:640px)');   // the same rule as in console.css
   const frame = () => {
     if (!W() || app.dataset.big === 'on') return; const s = screen.style; s.removeProperty('--map'); s.removeProperty('--dir'); s.removeProperty('--file');
-    if (shown === 'on' && !app.dataset.keys) {
-      const cs = getComputedStyle(screen), em = parseFloat(cs.fontSize) || 16, b = screen.getBoundingClientRect(), w = shell.getBoundingClientRect(), hud = app.dataset.hud, sign = (8 + signs()) / em;
+    let file = '', snug = false; if (shown === 'on' && !app.dataset.keys) {
+      const cs = getComputedStyle(screen), em = parseFloat(cs.fontSize) || 16, b = screen.getBoundingClientRect(), w = shell.getBoundingClientRect(), hud = app.dataset.hud, sign = (8 + signs()) / em; if (hud === 'side' || hud === 'under' && w.width < b.width * .8) file = cs.getPropertyValue('--dir');   // there the window hides behind an open file, so the blocks come back to the middle
       ['map', 'dir'].forEach(k => { let [t, r, d, l] = cs.getPropertyValue('--' + k).trim().split(/\s+/).map(Number);
-        if (hud === 'float' && w.width < b.width * .8) { r = (b.right - w.left) / em + (k === 'dir' ? .3 : 1); if (b.width / em - r - l < 20) l = 1; }
+        if (hud === 'float' && w.width < b.width * .8) { r = (b.right - w.left) / em + (k === 'dir' ? .3 : 1); if (b.width / em - r - l < 20) { l = 1; if (k === 'dir') { d = 19; snug = true; } } }   // no room beside the bubble, so the blocks go above it
+
         else if (hud === 'side') { r = (b.right - w.left) / em + (k === 'map' ? 1.7 : .2); l = .3; t = k === 'map' ? sign * .6 : sign + .3; d = .4; }
         else if (w.width < b.width * .8) { r = (b.right - w.left) / em + (k === 'map' ? 1.7 : .2); l = .3; d = .4; t = k === 'map' ? sign * .6 : sign + .3; }   // it stands beside the blocks
         else { d = (b.bottom - w.top) / em + (hud === 'float' ? 1.4 : k === 'map' && low.matches ? 1 : .3); t = k === 'map' ? sign * .3 : sign + .2; }   // on the map the sky may sit behind the goal
         s.setProperty('--' + k, [t, r, d, l].map(v => v.toFixed(2)).join(' '), 'important'); });
     }
-    if (s.getPropertyValue('--dir')) s.setProperty('--file', s.getPropertyValue('--dir')); const key = s.getPropertyValue('--map') + s.getPropertyValue('--dir'); if (key !== framed) { framed = key; W().refit?.(); }
+    app.toggleAttribute('data-snug', snug); if (s.getPropertyValue('--dir')) s.setProperty('--file', file || s.getPropertyValue('--dir')); const key = s.getPropertyValue('--map') + s.getPropertyValue('--dir'); if (key !== framed) { framed = key; W().refit?.(); }
   };
 
   // ---------- the keyboard of a phone
@@ -126,6 +127,8 @@ window.makeConsole = h => {
   };
   addEventListener('resize', () => { fit(); later(refresh); }); vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit);
   line.addEventListener('focus', () => { if (finger.matches) { follow = true; newest(); } fit(); caretAt(); }); line.addEventListener('blur', () => { fit(); caretAt(); });
+  // With a mouse, a press outside the window leaves the cursor on the line, so typing just goes on
+  app.addEventListener('mousedown', e => { if (!finger.matches && shown === 'on' && document.activeElement === line && !shell.contains(e.target) && !e.target.closest('pre,input')) e.preventDefault(); });
   let soon = 0; const later = fn => { cancelAnimationFrame(soon); soon = requestAnimationFrame(fn); };
   const refresh = () => { size(); prompt(); if (shown === 'on') { if (follow) newest(); else edges(); caretAt(); } frame(); };
   const watch = new ResizeObserver(() => later(refresh)); [shell, $('sign'), $('fence')].forEach(e => watch.observe(e));
@@ -334,7 +337,7 @@ window.makeConsole = h => {
   const cd = a => {
     let p = a.join(' '); const c = C(); if (p === '--') p = ''; if (p === '-') { if (!c.prev) return bad('cd: OLDPWD not set', 'You haven\'t been anywhere yet.'); p = c.prev; }
     const back = where(), x = look(p || '~'), s = S(); if (x.none || !x.dir) return bad(x.none ? `cd: ${p}: ${NOFILE}` : `cd: ${p}: Not a directory`, x.none ? guess(p) : `That's a file. Try "${runs(x) ? 'run' : 'cat'} ${p}".`);
-    if (x.d) { const d = x.d; if (d.id === 'doors' && h.count() < 5) { h.cd('doors'); return bad('doors: locked until everything else works'); } h.cd(d.id); if (s.cwd !== d.id) return ''; c.at = null; if (back !== x.path) c.prev = back; return s.fixed[d.id] ? h.goalOf(d.id) : (d.id !== 'naptime' ? d.tgoal || d.goal : (W() ? T.nap : d.tgoal) + '\n' + h.lampMap()); }
+    if (x.d) { const d = x.d; if (d.id === 'doors' && h.count() < 5) { h.cd('doors'); return bad('doors: locked until everything else works'); } h.cd(d.id); if (s.cwd !== d.id) return ''; c.at = null; if (back !== x.path) c.prev = back; return s.fixed[d.id] ? h.goalOf(d.id) : (d.id !== 'naptime' ? d.id === 'phones' && [0, 1, 2].every(i => s.clues[i]) ? d.tgoal.replace(/Look for clues.*/, 'You have all 3 clues.') : d.tgoal || d.goal : (W() ? T.nap : d.tgoal) + '\n' + h.lampMap()); }
     h.cd(null); c.at = x.path === '/' ? null : { p: x.path, on: s.cwd }; if (back !== x.path) c.prev = back;
     return x.path === '/staff' ? 'Two folders in /staff: /staff/sandyturds and /staff/salami' : a[0] === '-' ? x.path : '';
   };
@@ -582,7 +585,8 @@ window.makeConsole = h => {
     if (e.key === 'Escape') return; e.stopPropagation();   // Escape belongs to the game, which asks esc()
     if (e.target !== line) { if ((e.target === tty || e.target === log) && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && e.key !== ' ') line.focus({ preventScroll: true }); if (/^(Arrow|Page|Home|End)/.test(e.key)) { follow = false; settle(); } return; }
     const c = C(), ctrl = e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey, k = e.key.toLowerCase();
-    if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) { if (complete()) e.preventDefault(); }
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (!e.repeat) enter(); }   // not left to the form: some frames don't let a page send one
+    else if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) { if (complete()) e.preventDefault(); }
     else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); seek = null; older(e.key === 'ArrowUp' ? -1 : 1); }
     else if (ctrl && (k === 'p' || k === 'n')) { e.preventDefault(); seek = null; older(k === 'p' ? -1 : 1); }
     else if (ctrl && k === 'r') { e.preventDefault(); search(); }
@@ -599,7 +603,7 @@ window.makeConsole = h => {
   const slowSign = $('sh-slow'), chip = $('sh-door'); let wasSlow = null, chipped = '', cwd = '', carded = false, lent = false, tipOff = 0;
   addEventListener('pointerdown', e => { if (!shell.contains(e.target) && !card.contains(e.target)) lent = !finger.matches && shown === 'on' && document.activeElement === line; }, true);
   // A new game, or one that came back after a reload
-  const adopt = () => { const c = C(); if (c === mine) return; mine = c; redraw(); line.value = c.draft || ''; hist = c.past.length; follow = true; spot = null; away = left = false; joshAt = 90; cwd = rowed = rowAt = prompted = framed = lastRead = stash = ''; seek = null; until = -1e6; c.owe ||= []; c.riddle ||= 0; clearTimeout(tipOff); topKey.classList.remove('tip'); hat(); shown = 'none'; };
+  const adopt = () => { const c = C(); if (c === mine) return; mine = c; redraw(); line.value = c.draft || ''; hist = c.past.length; follow = true; spot = null; away = left = back = false; joshAt = 90; cwd = rowed = rowAt = prompted = framed = lastRead = stash = ''; seek = null; until = -1e6; c.owe ||= []; c.riddle ||= 0; clearTimeout(tipOff); topKey.classList.remove('tip'); hat(); shown = 'none'; };
   const tick = dt => {
     const c = C();
     adopt();
@@ -624,7 +628,6 @@ window.makeConsole = h => {
   // Escape: fold the window first, unless a file was opened from the picture after it. Says whether it did something
   const esc = (target, fileOpen) => { if (shown !== 'on' || !W() || fileOpen) return false; fold(); return true; };
   // The part of a block's name after the dot can be left out where names are short of room (console.css)
-  const tidy = () => { if (W()) $('labels').querySelectorAll('.f').forEach(b => { const n = b.lastChild; if (n?.nodeType === 3 && n.data[0] === '.') { const x = el('span', 'ext', n.data); n.replaceWith(x); } }); };
   fit();
   topKey.title = 'Terminal (press `)';
   return { print, toggle, tick, pace, esc, exec, get shown() { return shown; }, get found() { return C().found.length; }, total: NAMES.length, SLOW_DOOR, SLOW_SECS, READ_SECS, READ_MAX, commands: () => Object.keys(CMDS) };
