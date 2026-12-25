@@ -278,7 +278,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     if (down) {
       const dx = e.clientX - down[0], dy = e.clientY - down[1]; moved = Math.max(moved, Math.hypot(e.clientX - start[0], e.clientY - start[1])); down = [e.clientX, e.clientY];
       if (moved > 12 && e.target !== canvas) hold(e);
-      if (moved > 12 && flyT >= 1 && !film) { turned = true; cur.yaw = clamp(cur.yaw - dx * .005, -.8, .8); cur.pitch = clamp(cur.pitch + dy * .004, viewOf(where).pitch * .8, 1.35); }   /* any lower, and the names pile up */
+      if (moved > 12 && flyT >= 1 && !film) { turned = true; { const most = Math.min(W, H) < 480 ? .43 : .8; cur.yaw = clamp(cur.yaw - dx * .005, -most, most); } cur.pitch = clamp(cur.pitch + dy * .004, viewOf(where).pitch * .8, 1.35); }   /* any lower, and the names pile up */
     } else canvas.classList.toggle('hot', !!pick(e));
   });
   // A second click of a double-click lands while the camera is still flying: it must not press anything
@@ -357,8 +357,9 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
   document.fonts?.ready.then(() => { worn++; });
   const sizes = new Map(), sizeOf = (el, key) => { const k = worn + key, q = sizes.get(el); if (q?.k === k && q.w) return q; const n = { k, w: el.offsetWidth, h: el.offsetHeight }; sizes.set(el, n); return n; };
   // (sx, sy) is where the middle of the label's top edge goes
+  // edge: a folder's name on the map. It stays in the picture even when its folder is just outside, unless the player has zoomed in
   const pin = (el, q, sx, sy, on, edge) => {
-    on = on && sx > -40 && sx < W + 40 && sy > -10 && sy < H - 6; const v = on ? 'visible' : 'hidden'; if (el.style.visibility !== v) el.style.visibility = v;
+    const far = edge && cur.dist > viewOf('').dist * .85 ? 90 : 0; on = on && sx > -40 - far && sx < W + 40 + far && sy > -10 && sy < H - 6 + far; const v = on ? 'visible' : 'hidden'; if (el.style.visibility !== v) el.style.visibility = v;
     if (on) { const t = `translate(${clamp(sx - q.w / 2, 5, Math.max(5, W - q.w - 5)).toFixed(1)}px,${(edge ? Math.min(sy, H - q.h - 7) : sy).toFixed(1)}px)`; if (el.style.transform !== t) el.style.transform = t; }
   };
   const flag = (f, name, v) => { if (!!f[name] !== v) { f[name] = v; f.el.toggleAttribute('data-' + name, v); } };

@@ -20,7 +20,7 @@ window.makePen = ({ W, box, el, calm, tone, fx, roar, goal, say, relaxed, keys }
     start: 'Click the grass to drop a snack. Lead Marr to his pen.', keys: 'Arrow keys aim the snack, Enter drops it. Lead Marr to his pen.',
     good: ['Good. Now steer him around the ducks. They squeak.', 'It\'s working. Keep going toward the pen.', 'That\'s it. Keep the snacks coming.'], trail: 'Nice trail. Let him follow it.', near: 'Nearly there. Drop one inside the pen.',
     far: 'He can\'t smell that one. Drop it inside his ring.', close: 'Too close! He startles easily.', duck: 'Squeaky duck! Hold and slide to see his path.', off: 'Too far out. Drop it on the grass.', empty: 'Bag\'s empty. Another one is on its way.', bored: 'He\'s getting bored. Drop a snack inside his ring.',
-    inside: 'He\'s in!', pump: 'Prime the pump! Click the handle.', pumping: n => n > 1 ? `Keep pumping. ${n} more.` : 'One more!', flip: 'Flip them in rainbow order. Red first.', on: (c, n) => `${c} is on. ${n > 1 ? n + ' to go.' : 'One to go!'}`,
+    inside: 'He\'s in!', pump: 'Prime the pump! Click the handle.', pumpKeys: 'Prime the pump! Press Enter on the handle.', pumping: n => n > 1 ? `Keep pumping. ${n} more.` : 'One more!', flip: 'Flip them in rainbow order. Red first.', on: (c, n) => `${c} is on. ${n > 1 ? n + ' to go.' : 'One to go!'}`,
     next: (c, was) => was ? `After ${was} comes ${c}.` : `Rainbows start with ${c}.`, hurry: 'He\'s at the gap. Quick!', wrong: (c, was) => `Not that one yet. ${was ? `After ${was} comes ${c}.` : `Rainbows start with ${c}.`}`, dead: 'No power yet. Pump the handle first.', out: 'He\'s out! Lead him back in.', again: 'Quick, back to the breakers.', six: 'That\'s all six. Stand back!', done: 'The fence is back up!',
   };
   const TALK = { start: ['me', 'Here, Marr. It\'s artisanal. It\'s gluten-curious. It\'s a cookie.'], duck: ['al', 'Who left all those ducks out? Never mind, it was me.'], inside: ['al', 'Clever boy. Now get that power on before he remembers there\'s a gap.'], back: ['al', 'In he goes. Again. I\'d hurry this time.'], pumped: ['al', 'Charged! Follow the rainbow behind him. I painted it for exactly this.'], hurry: ['al', 'He\'s found the gap. Act natural. And fast.'], done: ['me', 'Unc Al, I think we\'re back in business.'], out: ['me', 'He giggled at me. He looked me right in the eye and giggled.'], wrong: ['al', 'Same order as the rainbow, Billybob. It\'s right there. It\'s huge.'] };
@@ -336,7 +336,7 @@ window.makePen = ({ W, box, el, calm, tone, fx, roar, goal, say, relaxed, keys }
   };
   const caught = () => {
     if (G.stage !== 'trail') return; G.stage = 'caught'; G.pace = .4; G.food.forEach(q => q.s !== 'gone' && lose(q, 'poof')); say(G.outs ? TALK.back : TALK.inside); mood('pen'); G.slip = 0; S.ring.visible = S.spot.visible = S.dots.visible = S.ghost.visible = false; el.querySelector('.bag').hidden = true;
-    after(calm ? .3 : .7, () => { G.stage = G.pumped >= PUMPS ? 'breakers' : 'pump'; G.pace = .6; showBoard(true); goal(G.pumped >= PUMPS ? L.again : L.pump); if (G.pumped >= PUMPS) after(1.4, () => { if (G.stage === 'breakers') goal(nextLine()); }); });
+    after(calm ? .3 : .7, () => { G.stage = G.pumped >= PUMPS ? 'breakers' : 'pump'; G.pace = .6; showBoard(true); goal(G.pumped >= PUMPS ? L.again : G.keys ? L.pumpKeys : L.pump); if (G.pumped >= PUMPS) after(1.4, () => { if (G.stage === 'breakers') goal(nextLine()); }); });
   };
 
   // ---------- part 2: the pump and the breakers

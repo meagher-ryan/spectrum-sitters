@@ -204,8 +204,8 @@
   const closeFile = () => { changed = performance.now(); if (open && app.dataset.hud !== 'float') upAt = changed; $('file').hidden = true; open = null; W?.select(); W?.aside(false); clueCard(); };
   const showFile = (id, f) => {
     if (!W) { print(read(id, f)); return; }
-    open = { id, n: f.n }; $('f-name').textContent = f.n; $('f-meta').textContent = `${SIZE(f.kb)}, changed ${f.m} by ${f.o}`; $('f-text').textContent = read(id, f); $('f-text').scrollTop = 0;
-    $('f-trash').hidden = !dirOf(id).sys || S.fixed[id]; $('file').dataset.hue = dirOf(id).hue; $('file').hidden = false; more(); W.select(id, f.n); W.aside(true); W.file(id, f.n, { pulse: true }); fx.tap(); if (kb && !typing()) $('file').focus();
+    open = { id, n: f.n }; $('f-name').textContent = f.n; $('f-meta').textContent = `${SIZE(f.kb)}, changed ${f.m} by ${f.o}`; $('f-text').textContent = read(id, f);
+    $('f-trash').hidden = !dirOf(id).sys || S.fixed[id]; $('file').dataset.hue = dirOf(id).hue; $('file').hidden = false; $('f-text').scrollTop = 0; /* only counts once it shows */ more(); W.select(id, f.n); W.aside(true); W.file(id, f.n, { pulse: true }); fx.tap(); if (kb && !typing()) $('file').focus();
   };
   // Text that goes on below the edge of its box fades away there
   const more = () => { const t = $('f-text'); t.classList.toggle('more', t.scrollHeight - t.clientHeight - t.scrollTop > 6); };
@@ -375,7 +375,7 @@
   };
   // Nobody hears a tune while the game is in the background, so it starts over when the player is back
   document.addEventListener('visibilitychange', () => { if (document.hidden) { simon.cut = simon.on === 'show'; if (simon.cut) { simon.on = false; simon.id++; } } else if (simon.cut) { simon.cut = false; again(600); } });
-  const again = ms => { const id = ++simon.id; setTimeout(() => { if (simon.id === id && S.cwd === 'bubbles' && S.mode === 'play') print(playTune()); }, ms); };
+  const again = ms => { const id = ++simon.id; setTimeout(() => { if (simon.id !== id || S.cwd !== 'bubbles' || S.mode !== 'play') return; if (document.hidden) simon.cut = true; else print(playTune()); }, ms); };
   const pad = i => {
     if (simon.on === 'show') return 'Wait for the tune to finish.';
     W?.file('bubbles', PADS()[i].n, { pulse: true }); fx.pad(i);
@@ -558,6 +558,7 @@
     if (queue.length === 1 && !dlg.open && !$('talk').classList.contains('off') && performance.now() - saidAt > 4000 + queue[0][1].length * 70 && floats() && !$('speech').matches(':hover')) $('talk').classList.add('off');
     if (W?.crooked && !S.level && S.mode === 'play' && !dlg.open && !open && queue.length < 2 && !reading() && performance.now() - saidAt > 4500) { S.level = 1; say(['al', window.STORY.crooked]); }
     const wave = S.mode === 'play' && (stuck.t > 40 || stuck.bad > 1); if (wave !== waving) { waving = wave; $('b-hint').classList.toggle('wave', wave); }
+    if (focusNext && typing()) focusNext = null;   /* the cursor is back on the terminal's line, and stays there */
     if (focusNext && !dlg.open) { const f = focusNext(); if (f === null || f === undefined) focusNext = null; else if (f !== false) { focusNext = null; f.focus({ preventScroll: true }); } }
     if (S.mode === 'film') intro.tick(dt);
     con.tick(dt);   // console
