@@ -38,27 +38,43 @@
   // ---------- music: the band comes back one part per repair
   let tunes = null, mood = '', hush = 0, duck = [0, 0], filmBand = 5;
   const BAND = window.STORY.band; let heard = [];
-  // The title screen has a tune of its own, The Big Gate (theme.js). It lets the band finish before it starts, and fades out before the band is back
-  let theme = null, gateAt = 0, gateLoud = -1;
-  const bigGate = on => {   // true = the speakers are taken, so no band yet
-    const t = performance.now(), going = !!theme?.playing, loud = !on ? 0 : dlg.open ? .3 : .5; if (on ? !window.makeTheme : !going) { gateAt = 0; return false; }
-    if (on && tunes.playing) { tunes.stop(); mood = ''; }
-    // The wait means a press on Start, quick or slow, never sets off half a note. The tune is only built once it is needed
-    if (on === going || on && $('b-start').matches(':active')) gateAt = 0; else if (!gateAt) gateAt = t + (on ? 450 : 650); else if (t >= gateAt) { gateAt = 0; if (!on) { theme.stop(); return false; } try { theme = theme || window.makeTheme(snd.ctx, snd.limit); theme.play(); } catch (e) { window.makeTheme = null; return false; } }
-    if (theme && loud !== gateLoud) theme.volume(gateLoud = loud); return true;
+  // Three tunes play without the band: The Big Gate on the title screen (theme.js), and The Smallest Orchestra (toys.js) and the tiptoe tune (dread-a.js) in the picture book.
+  // One at a time: the old one fades out, then the next one starts
+  const MAKE = { gate: 'makeTheme', toys: 'makeToys', tiptoe: 'dreadA' }, acts = {}, FULL = [1.5, 1.25, 1.05, .9, .8, .7]; let act = '', actAt = 0, actLoud = 0, actBand = -1;
+  const solo = (want, loud, n = 5) => {   // true = the speakers are taken, so no band yet. want: '' = the band, 'hush' = nobody
+    const t = performance.now(); if (want === 'hush') { want = act; loud = 0; if (!act) { hushBand(); return true; } }
+    if (act && act !== want) { if (!actAt) { actAt = t + (!actLoud ? 0 : act === 'gate' ? 650 : 350); acts[act].volume(actLoud = 0); } if (t < actAt) return true; acts[act].stop(); act = ''; actAt = 0; }
+    if (!window[MAKE[want]]) { actAt = 0; return false; }
+    hushBand();
+    if (act) actAt = 0; else {
+      // On the title screen it waits a moment, so a press on Start, quick or slow, never sets off half a note. Each tune is only built once it is needed
+      if (want === 'gate') { if ($('b-start').matches(':active')) actAt = 0; else actAt = actAt || t + 450; if (!actAt || t < actAt) return true; }
+      try { acts[want] = acts[want] || window[MAKE[want]](snd.ctx, snd.limit); actAt = 0; actLoud = actBand = -1; if (want === 'tiptoe') tiptoe(n, true); acts[want].play(want === 'tiptoe' ? 1 : false); act = want; } catch (e) { console.error(e); window[MAKE[want]] = null; return false; }
+    }
+    if (act === 'tiptoe') tiptoe(n); if (loud !== actLoud) acts[act].volume(actLoud = loud); return true;
   };
+  const hushBand = () => { if (tunes.playing) { tunes.stop(); mood = ''; } }, unsolo = () => { if (act) acts[act].stop(); act = ''; actAt = 0; };
+  const tiptoe = (n, now) => { if (n !== actBand) { actBand = n; for (let i = 0; i < 6; i++) acts.tiptoe.part(i, i <= n, now); } };
+  // The picture book: a proud toy orchestra for the snack tower, silence for the crime, tiptoes for the heist until the instruments drop out one by one, and at the end the band's music box, which leads into the game
+  // The numbers leave room for the page's own sounds: it ducks for the flag, and goes silent for the big button, the eyes in the windows and "...Never mind"
+  const bookTune = () => {
+    const i = intro.beat, t = intro.t, n = filmBand, gap = (a, b) => t > a && t < b;
+    if (i < 3) return solo('toys', [.42, gap(1.3, 2.2) ? .3 : .5, .3][i]);
+    return i > 9 ? solo('') : n < 0 || i === 7 && gap(3.7, 5.8) || i === 8 && gap(3.6, 7) ? solo('hush') : solo('tiptoe', FULL[n] * (i === 7 ? .4 : i === 8 ? 1 : .6), n);
+  };
+  const callQuiet = () => S.mode !== 'film' || !intro?.covers ? 1 : intro.t > 2.8 && intro.t < 3.6 ? .04 : .55;
   // No sound before the first touch: that is the browser's rule, so the title screen mentions it
   const tapTune = () => { const e = $('tap-tune'), no = S.mode !== 'title' || !snd.on || snd.ctx?.state === 'running' || !(window.AudioContext || window.webkitAudioContext); if (e.hidden !== no) { e.hidden = no; e.textContent = tapWords('Click for music'); } };
   const music = () => {
-    tapTune(); if (!snd.on || document.hidden) { tunes?.stop(); theme?.stop(); gateAt = 0; mood = ''; return; } if (snd.ctx?.state !== 'running' || !window.makeMusic) return;
+    tapTune(); if (!snd.on || document.hidden) { tunes?.stop(); unsolo(); mood = ''; return; } if (snd.ctx?.state !== 'running' || !window.makeMusic) return;
     try { tunes = tunes || (window.makeDoorMusic && window.dreadA && window.dreadB ? window.makeDoorMusic(snd.ctx, snd.limit, [window.dreadA, window.dreadB]) : window.makeMusic(snd.ctx, snd.limit)); } catch (e) { return; }
-    if (bigGate(S.mode === 'title')) return;
-    // Darker tunes as the door gives way. The flight, the intros and the ending keep the original.
+    if (S.mode === 'title' ? solo('gate', dlg.open ? .3 : .5) : S.mode === 'film' && intro?.covers ? bookTune() : solo('')) return;
+    // Darker tunes as the door gives way. The flight and the ending keep the original.
     if (tunes.door) { tunes.door(S.relaxed || ['title', 'intro', 'film', 'run', 'won'].includes(S.mode) ? 100 : S.door); tunes.take(S.take); }
     if (!tunes.playing) tunes.play();
     const n = S.mode === 'film' ? Math.max(0, filmBand) : S.mode === 'title' || S.mode === 'won' ? 5 : FIVE.filter(id => S.fixed[id]).length, hb = S.mode === 'hack' ? hack.beat : 0 /* hack: faster with each beat, nearly silent for the giant key, then everything */, hurry = !S.relaxed && (S.mode === 'play' || S.mode === 'hack') && S.door < 25 || hb === 2 || hb === 4;
-    const t = performance.now(), full = [1.5, 1.25, 1.05, .9, .8, .7][n] * (t > duck[0] && t < duck[1] ? .3 : 1) * (hb === 3 ? .14 : 1);   // fewer parts playing, so each one is turned up
-    const quiet = performance.now() < hush || (S.mode === 'film' && filmBand < 0) ? 0 : S.mode === 'film' ? full : S.cwd === 'bubbles' && !S.fixed.bubbles && S.tune ? 0 : S.mode === 'lost' ? full * .4 : dlg.open && S.mode !== 'won' ? full * .6 : full;
+    const t = performance.now(), full = FULL[n] * (t > duck[0] && t < duck[1] ? .3 : 1) * (hb === 3 ? .14 : 1);   // fewer parts playing, so each one is turned up
+    const quiet = performance.now() < hush || (S.mode === 'film' && filmBand < 0) ? 0 : S.mode === 'film' ? full * callQuiet() : S.cwd === 'bubbles' && !S.fixed.bubbles && S.tune ? 0 : S.mode === 'lost' ? full * .4 : dlg.open && S.mode !== 'won' ? full * .6 : full;
     // In play, each repaired system brings back its own instrument. The music box never stops.
     const all = S.mode === 'film' || S.mode === 'title' || S.mode === 'won', parts = [0, 1, 2, 3, 4, 5].map(i => all ? i <= n : !i || FIVE.some(id => BAND[id].part === i && S.fixed[id]));
     const now = [parts, S.mode === 'run', hurry, quiet, S.mode === 'won', hb].join(); if (now === mood) return; mood = now;
@@ -426,7 +442,7 @@
   };
 
   // ---------- the intro
-  let style = 'book', intro = null;   // the picture book. 'film' is the 3D film, which is hidden for now
+  let foley = null, style = 'book', intro = null;   // the picture book. 'film' is the 3D film, which is hidden for now
 
   // ---------- start, lose, win
   const start = () => {
@@ -581,7 +597,7 @@
   // ---------- boot, with the game put back if the page reloads
   const boot = data => {
     try { W = window.makeWorld({ canvas: $('gl'), box: $('screen'), labels: $('labels'), dirs, calm, onDir: id => { if (!stale()) cd(id); }, onFile: (d, n, m) => stale() || d === 'doors' && performance.now() < settle ? '' : use(d, n, m), onMarr: () => caught(), onEmpty: () => { if (stale()) return; if (open) { closeFile(); fx.tap(); } else if (W.level()) fx.tap(); }, onArch: id => [0, 4, 7, 12].forEach((k, n) => tone([392, 440, 494, 523, 587][FIVE.indexOf(id)] * 2 ** (k / 12), .35, 'triangle', .12, n * .08)) }); } catch (e) { W = null; console.error(e); }
-    intro = window.makeIntro({ el: $('intro'), tone, calm, band: n => { filmBand = n; }, renderers: { book: () => window.makeBook?.({ box: $('stage'), ART, calm }), film: () => W && window.makeFilm?.({ W, calm }) } });
+    intro = window.makeIntro({ el: $('intro'), calm, foley: () => { if (!snd.on || snd.ctx?.state !== 'running') return null; return foley = foley || window.makeFoley?.(snd.ctx, snd.loud); }, band: n => { filmBand = n; }, renderers: { book: () => window.makeBook?.({ box: $('stage'), ART, calm }), film: () => W && window.makeFilm?.({ W, calm }) } });
     pen = W && window.makePen?.({ W, box: $('screen'), el: $('pen'), calm, tone, fx, roar: rawwwr, goal, say, relaxed: () => S.relaxed, keys: () => kb }) || null;
     reach = window.makeReach?.({ box: $('screen'), button: $('b-reach'), ART, calm, tone, paint, print: (...l) => { print(...l); $('log').scrollTop = 1e6; }, state: () => S, busy: () => dlg.open, words: () => !W });   // reach
     hack = window.makeHack?.({ box: app, ART, calm, tone, fx, finger: finger.matches, door: () => S.door, sag: d => { if (!S.relaxed) S.door = Math.min(100, Math.max(5, S.door - d)); }, busy: () => dlg.open }) || null;   // hack

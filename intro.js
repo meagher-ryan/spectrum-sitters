@@ -22,32 +22,37 @@ window.INTRO = [
   { id: 'call', secs: 7, film: [.8, 1], band: 0, hit: .4, cap: '"Billybob. What did you DO?"', then: [3.3, '"...Never mind. How are you with computers?"'] },
 ];
 
-window.makeIntro = ({ el, renderers, tone, band, calm }) => {
+window.makeIntro = ({ el, renderers, band, calm, foley = () => null }) => {
   const B = window.INTRO, $ = id => el.querySelector('#' + id);
   let r = null, i = -1, t = 0, done = null, cues = [], book = false, turnedAt = 0, waiting = 0;   // waiting: 1 = the page has finished moving, 2 = and has been sitting for a while
   $('dots').innerHTML = B.map(() => '<li></li>').join('');
-  // Sounds: [seconds into the beat, function]
-  const boom = () => { tone(120, .5, 'sine', .4, 0, 32); };
-  const crunch = () => { boom(); [0, .03, .07, .12, .19, .28].forEach((at, k) => tone(900 - k * 110, .06, 'sawtooth', .09, at, 160)); };
-  const heart = at => [[at, () => tone(70, .16, 'sine', .3, 0, 44)], [at + .2, () => tone(62, .16, 'sine', .22, 0, 40)]];
+  // Sounds: [seconds into the beat, function]. s(second, name of a sound in foley.js, loudness, ...anything else that sound needs)
+  // Each second is when book.js draws it. calm: the picture holds still, so sounds that only fit something moving are left out
+  let hush = null;   // stops the sounds of this page
+  const s = (at, name, ...more) => [at, () => { const f = foley(); if (f) { hush = f.stop; f[name](0, ...more); } }];
+  const hearts = [.5, 1.5, 2.5].map(at => s(at, 'heart')), row = (list, name, ...more) => list.map(at => s(at, name, ...more));
   const SOUND = {
-    eyes: () => [...heart(.5), ...heart(1.5), ...heart(2.5)],
-    smash: b => [[.12, () => tone(240, .42, 'sine', .1, 0, 900)], [b.hit, crunch]],
-    purpose: () => [[.9, () => tone(2100, .05, 'triangle', .05)], [1.6, () => tone(1700, .05, 'triangle', .04)]],
-    snap: b => [[.3, () => tone(48, 2, 'sawtooth', .05, 0, 76)], [b.hit, () => tone(1300, .05, 'square', .1, 0, 300)]],
-    heist: b => [[b.hit, () => { tone(180, .05, 'square', .16); tone(90, .3, 'sine', .3, .02, 40); }]],
-    drain: b => [0, 1, 2, 3, 4, 5].map(k => [b.hit + k * b.every, () => { band(Math.max(0, 4 - k)); tone(620 - k * 80, .4, 'triangle', .12, 0, 90); }]),
-    handle: b => [[b.hit, () => { tone(300, .3, 'sawtooth', .04, 0, 420); tone(420, .3, 'sawtooth', .04, .4, 330); }], [2.7, () => tone(140, .14, 'sine', .3, 0, 60)]],
-    call: b => [[b.hit, boom], [.9, () => tone(1500, .06, 'square', .05)], [1, () => tone(1500, .06, 'square', .05)]],
+    calm: () => [s(.75, 'phew'), s(1.75, 'toy'), s(2.75, 'snore'), s(4.05, 'phew')],   // in time with Marr's hood
+    snack: () => [...calm ? [] : [523, 587, 659, 784, 880, 1047].map((hz, k) => s(.45 + k * .155, 'plink', 1, hz)), s(calm ? .8 : 1.52, 'ting'), ...calm ? [] : [s(3.05, 'peek'), s(4.12, 'peek', .8, true)]],
+    saw: () => calm ? [s(.5, 'whistle', 1, 420, 1500, .5)] : [s(.15, 'whistle', 1, 420, 640, .3), s(.8, 'whistle', 1, 640, 860, .22), s(1.1, 'blink'), s(1.6, 'whistle', 1, 860, 1650, .3), s(2.04, 'shing'), s(2.71, 'blink')],
+    eyes: () => [s(.3, 'wind'), ...hearts, ...calm ? [] : [s(1.13, 'slam'), ...[[2.05, .5], [2.39, .9], [2.74, 1], [3.09, .8], [3.44, .45]].map(([at, v]) => s(at, 'weed', v))]],
+    smash: b => [s(.38, 'whoosh'), s(b.hit, 'splat'), s(1.05, 'crumbs'), ...calm ? [] : [s(1.02, 'twirl'), s(b.hit + 1.62, 'land')]],
+    purpose: () => [...calm ? [] : [s(1.05, 'squeak'), s(1.68, 'squeak', .7, true)], s(2.71, 'crumb')],   // and nothing else. That is the joke
+    snap: b => [s(1.05, 'tink'), s(1.22, 'bend'), s(b.hit, 'snap'), ...calm ? [] : [s(3.05, 'twitch'), s(3.75, 'twitch', .7)]],
+    heist: b => [...calm ? [] : [s(.4, 'step', 1.3, 330), s(.85, 'step', 1.3, 311), s(1.15, 'step', 1.3, 370)], s(.5, 'keys', 1.5), s(1.62, 'squelch', 1.3), ...calm ? [] : [s(2.3, 'lid', 1.2), s(2.54, 'lid', .7), s(2.78, 'lid', .45)], s(b.hit, 'clunk')],
+    drain: b => [...[0, 1, 2, 3, 4, 5].flatMap(k => [[b.hit + k * b.every, () => band(Math.max(0, 4 - k))], s(b.hit + k * b.every, 'power', 1, k)]), ...[[0, 330], [.12, 392], [.25, 440], [.4, 523]].map(([at, hz]) => s((calm ? 3.65 : 4.05) + at, 'pop', 1, hz)), s(5, 'chirp')],
+    handle: b => calm ? [s(.3, 'creak', 1, [[0, 34], [.4, 62], [.85, 41]], .9), s(b.hit, 'latch'), s(b.hit + .1, 'pad'), s(1.7, 'giggle', 1, 560, 4), s(2.3, 'giggle', .8, 680, 3)]
+      : [...row([.55, .78, 1], 'pad', .8), s(b.hit, 'creak', .9, [[0, 38], [.4, 66]], .42), s(b.hit + .5, 'latch', .7), s(b.hit + .75, 'creak', 1, [[0, 30], [.4, 58], [.6, 44], [1, 82]], 1.02), s(2.82, 'pad'), s(2.93, 'pad', .85), s(3.04, 'pad', .7), s(3.5, 'giggle', 1, 560, 4), s(3.86, 'giggle', .8, 680, 3), ...row([4.55, 4.85, 5.15], 'tap')],
+    call: b => [calm ? s(b.hit, 'shove') : s(b.hit, 'door'), s(.62, 'radio', 1.2), ...calm ? [] : row([1.35, 4.35, 6.35], 'shove', .8), s(3.08, 'radio', 1, true), s(3.42, 'radio'), s(6.2, 'radio', 1, true)],
   };
   const beat = (n, back) => {
-    i = n; t = 0; waiting = 0; turnedAt = performance.now(); if (i >= B.length) { finish(); return; }
-    const b = B[i]; cues = SOUND[b.id]?.(b) || []; band(b.band); $('cap').textContent = b.cap; $('b-on').className = 'key'; $('b-on').textContent = i === B.length - 1 ? 'Play' : 'Next';
+    hush?.(); i = n; t = 0; waiting = 0; turnedAt = performance.now(); if (i >= B.length) { finish(); return; }
+    const b = B[i]; cues = SOUND[b.id]?.(b) || []; if (book && (i || back)) cues.push(s(0, 'turn', b.id === 'smash' ? .6 : 1, back)); band(b.band); $('cap').textContent = b.cap; $('b-on').className = 'key'; $('b-on').textContent = i === B.length - 1 ? 'Play' : 'Next';
     [...$('dots').children].forEach((d, k) => { d.className = k < i ? 'was' : k === i ? 'now' : ''; });
     r.show(i, b, back); r.tick(0, 0, 0);
     const first = book && !i; if (first && document.activeElement === $('b-back')) $('b-on').focus({ preventScroll: true }); $('b-back').style.visibility = first ? 'hidden' : '';   // keeps its place, so Next never moves
   };
-  const finish = () => { if (!r) return; const q = r, f = done; r = null; done = null; i = -1; el.hidden = true; try { q.end(); } catch (e) { console.error(e); } f?.(); };
+  const finish = () => { if (!r) return; hush?.(); hush = null; const q = r, f = done; r = null; done = null; i = -1; el.hidden = true; try { q.end(); } catch (e) { console.error(e); } f?.(); };
   $('b-on').onclick = e => { e.stopPropagation(); if (r) beat(i + 1); };
   $('b-back').onclick = e => { e.stopPropagation(); if (r && i > 0) beat(i - 1, true); };
   // A swipe turns the page of the book too, and so does a tap on the picture, but not a second one by accident
@@ -58,7 +63,7 @@ window.makeIntro = ({ el, renderers, tone, band, calm }) => {
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { if (dx < 0) beat(i + 1); else if (i > 0) beat(i - 1, true); } else if (!key && Math.hypot(dx, dy) < 12) beat(i + 1);
   });
   return {
-    get playing() { return !!r; }, get covers() { return !!r && book; }, get beat() { return i; },
+    get playing() { return !!r; }, get covers() { return !!r && book; }, get beat() { return i; }, get t() { return t; },
     // Returns false if that style cannot run here
     play(style, whenDone) {
       try { r = renderers[style]?.() || null; } catch (e) { console.error(e); r = null; } if (!r) return false;
@@ -67,6 +72,7 @@ window.makeIntro = ({ el, renderers, tone, band, calm }) => {
     quit() { done = null; finish(); }, go(n) { if (r) beat(n); },
     tick(dt) {
       if (!r) return; const b = B[i], [speed, hold] = book ? [1, 0] : b.film; dt *= speed; t += dt;
+      if (hush && !foley()) { hush(); hush = null; }   // the player turned the sound off
       cues = cues.filter(([at, f]) => { if (t < at) return true; f(); return false; }); r.tick(t, Math.min(1, t / b.secs), dt);
       // The book adds the second line under the first, so nothing disappears while someone is reading it
       const cap = b.then && t >= b.then[0] ? (book ? b.cap + '\n' : '') + b.then[1] : b.cap; if ($('cap').textContent !== cap) $('cap').textContent = cap;
