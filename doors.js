@@ -1,6 +1,7 @@
-// The original and the door tunes as one player. door(p) follows the door: down at 75, 50 and 25, back up 4 points later, so it never flickers.
+// The original and the door tunes as one player. door(p) follows the door: the original down to 50, then "Hold the door!" (tune 3), version A or B.
+// The original is back at 54, so it never flickers. Tunes 1 and 2, the slow build-up, are not used now: LINE = [75, 50, 25] brings them back.
 window.makeDoorMusic = (ctx, out, takes) => {
-  const song = window.makeMusic(ctx, out), books = takes.map(f => f(ctx, out)), all = [song, ...books], LINE = [75, 50, 25];
+  const song = window.makeMusic(ctx, out), books = takes.map(f => f(ctx, out)), all = [song, ...books], LINE = [50, 50, 50];
   let book = books[0], lv = 0, on = false, wait = 0, last = 0, hear = null;
   const cancel = () => { clearTimeout(wait); wait = 0; }, later = (f, s) => { cancel(); wait = setTimeout(() => { wait = 0; f(); }, Math.max(0, s * 1000)); };
   const sing = () => { song.play(); last = ctx.currentTime + .08; };
