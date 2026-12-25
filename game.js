@@ -81,6 +81,11 @@
     parts.forEach((v, i) => { if (v !== heard[i]) tunes.part(i, v); }); heard = parts; tunes.volume(quiet); tunes.feel(S.mode === 'run' ? { bpm: 148, key: 2, rush: true } : { bpm: S.mode === 'won' ? 132 : hb ? [0, hurry ? 138 : 130, 138, 138, 148][hb] : hurry ? 138 : 104 + n * 4, key: 0, rush: hurry });
   };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && snd.ctx) wake(); music(); });
+  // The helicopter chops along under the music while it flies, and at no other time: this looks again on every frame, so every way out of the flight stops it
+  let chops = null, chopAt = 0;
+  const chopper = () => { if (snd.ctx?.state !== 'running' || !window.makeChop) return null; if (chops?.ctx !== snd.ctx) chops = window.makeChop(snd.ctx, snd.limit); return chops; };
+  const chop = gone => { if (gone === true || S.mode !== 'run' || !snd.on || document.hidden || dlg.open) chops?.stop(); else if (!chops?.playing) chopper()?.play(performance.now() - chopAt > 1500); };
+  document.addEventListener('visibilitychange', () => chop()); addEventListener('pagehide', () => chop(true));
   const wake = () => { try {
     if (!snd.ctx) {
       const c = new (window.AudioContext || window.webkitAudioContext)(), l = c.createDynamicsCompressor(), g = c.createGain();
@@ -96,7 +101,7 @@
   const rawwwr = (at, loud = 1.15) => {
     if (!snd.on || snd.ctx?.state !== 'running' || !window.makeRawr) return;
     const c = snd.ctx; if (!roar) { const d = window.makeRawr(c.sampleRate); roar = c.createBuffer(1, d.length, c.sampleRate); roar.getChannelData(0).set(d); }
-    const s = c.createBufferSource(), g = c.createGain(); g.gain.value = loud; s.buffer = roar; s.connect(g).connect(snd.limit); s.start(c.currentTime + at); duck = [performance.now() + at * 1000 - 120, performance.now() + at * 1000 + 1350];
+    const s = c.createBufferSource(), g = c.createGain(); g.gain.value = loud; s.buffer = roar; s.connect(g).connect(snd.limit); s.start(c.currentTime + at); duck = [performance.now() + at * 1000 - 120, performance.now() + at * 1000 + 1350]; return s;
   };
   const fx = {
     tap: () => tone(520, .07, 'triangle', .08, 0, 660), bad: () => { tone(190, .22, 'sawtooth', .07, 0, 110); }, whoosh: () => tone(180, .5, 'sine', .09, 0, 420),
@@ -179,7 +184,7 @@
   // While the phones need a password, the three folders with a clue say so
   const known = () => [0, 1, 2].filter(i => S.clues[i]).length, clueIn = id => dirOf(id).files.find(f => f.clue !== undefined)?.clue;
   const clueGoal = id => { const i = clueIn(id); return i === undefined || S.fixed.phones ? '' : S.clues[i] ? known() > 2 ? 'Got it! That\'s all 3 phone clues.' : `Got it! That\'s ${known()} of 3 phone clues.` : S.seen.phones ? 'There\'s a phone clue in one of these files.' : ''; };
-  const mapGoal = () => { const n = 5 - count(), c = known(); return n && !S.fixed.phones && (S.seen.phones || c) ? c > 2 ? 'You have all 3 phone clues. Click Phones.' : `Phone clues found: ${c} of 3. Look in the folders with a "?".` : n ? 'Click a folder with a red light.' : W ? 'Click the door locks, under the rainbow.' : 'Type "cd /doors".'; };
+  const mapGoal = () => { const n = 5 - count(), c = known(); return n && !S.fixed.phones && (S.seen.phones || c) ? c > 2 ? 'You have all 3 phone clues. Click Phones.' : `Phone clues found: ${c} of 3. Look in the folders with a "?".` : n ? 'Click a folder with a red light.' : W ? S.arrived ? 'Click the door locks, under the rainbow.' : 'Click the helicopter or the door locks.' : 'Type "cd /doors".'; };
   const left = () => 5 - count(), title = () => { const n = left(); return S.cwd ? dirOf(S.cwd).name : n ? `${n} thing${n > 1 ? 's' : ''} to fix` : 'One last thing'; };
   // Done in here: the folder is fixed, or its phone clue is found
   const done = id => !!S.fixed[id] || !S.fixed.phones && !!S.clues[clueIn(id)];
@@ -200,6 +205,7 @@
     const fe = $('fence'); fe.className = S.fence; fe.hidden = S.mode !== 'play' || !!S.cwd || S.fence === 'gone';
     const alarm = S.fence === 'down' ? 'The Marr containment fence is down!' : 'The Marr containment fence is back up.'; if (!fe.hidden && fe.textContent !== alarm) fe.textContent = alarm;
     W?.marr(S.fence === 'down' && ['play', 'lost', 'run', 'pen'].includes(S.mode) ? 'loose' : 'pen');
+    W?.heli?.park(S.flown ? 'doors' : 'pad');   // it stays where the player left it
     if (W) { W.colours(S.fixed, ['title', 'won', 'film'].includes(S.mode), now); dirs.forEach(d => { const st = state(d), clue = S.mode === 'play' && S.seen.phones && !S.fixed.phones && d.files.some(f => f.clue !== undefined && !S.clues[f.clue]); W.status(d.id, S.mode === 'title' || S.mode === 'film' ? '' : clue ? 'clue' : ({ working: 'ok', down: 'down' }[st] || '') + (d.id === first ? ' first' : ''), d.id === first ? st + ', go here next' : clue ? 'has a phone clue' : st); }); }
   };
   let shown = -1;
@@ -284,6 +290,8 @@
   // ---------- folders
   const cd = (id, now) => {
     if (S.mode !== 'play') return;
+    if (id === 'heli') { tapHeli(); return; }   // not a folder: the helicopter on the map
+    if (id && performance.now() - rattled < 450) return;   // an iPhone also gives a tap to the nearest name, and the helicopter stands close to four of them
     const was = S.cwd;
     if (id === S.cwd && !now) return;
     if (id === 'doors' && count() < 5) { fx.laugh(); const n = 5 - count(); say(['salami', `Nope! ${n} thing${n > 1 ? 's' : ''} to fix first. I built it that way on purpose. It's terrible design.`]); return; }
@@ -417,17 +425,21 @@
   };
 
   // ---------- the flight to the doors
-  const ready = () => ask({ pic: ART.me, tint: '#7cc6ee', title: 'It\'s a long way to the doors', html: '<p>Josh has covered the road in salami. ' + (finger.matches ? 'Put a thumb anywhere and slide it left or right to steer your paper plane.' : 'Steer your paper plane with the arrow keys or the mouse.') + '</p><p>' + (S.relaxed ? 'Grab the juice boxes if you like. They\'re just a bonus.' : 'Every salami you hit weakens the door, and every juice box makes it stronger.') + '</p>',
+  const ready = () => ask({ pic: ART.me, tint: '#7cc6ee', title: 'It\'s a long way to the doors', html: '<p>Josh has covered the road in salami. ' + (finger.matches ? 'Put a thumb anywhere and slide it left or right to steer the helicopter.' : 'Steer the helicopter with the arrow keys or the mouse.') + '</p><p>' + (S.relaxed ? 'Grab the juice boxes if you like. They\'re just a bonus.' : 'Every salami you hit weakens the door, and every juice box makes it stronger.') + '</p>',
     buttons: [['Fly', () => { shut(); fly(); }, 'big'], [S.relaxed ? 'Walk around the side' : 'Walk instead (door -10%)', () => { shut(); if (!S.relaxed) S.door = Math.max(5, S.door - 10); S.arrived = true; cd('doors'); }], ['Not yet', shut]] });
+  // Tapping the helicopter on the map: too soon and it only rattles, otherwise it is the same as pressing the door locks
+  // Whatever was still waiting to be said comes after it: the first thing in line may be how to play
+  let rattled = -1e4;
+  const tapHeli = () => { if (twice) return; const n = left(); if (!n) { cd('doors'); return; } rattled = performance.now(); W?.heli?.rattle(); if (snd.on) chopper()?.rattle(); say(['al', window.STORY.heli.early[n]], ...queue.slice(1)); };
   const fly = () => {
-    closeFile(); toggleShell(false); hideMarr(); S.mode = 'run'; app.dataset.mode = 'run'; paint(); goal('Fly! Dodge the salami.'); fx.whoosh(); say(['me', 'I\'ve pitched a lot of paper planes, but I\'ve never been ON one.']);
+    closeFile(); toggleShell(false); hideMarr(); S.mode = 'run'; app.dataset.mode = 'run'; paint(); goal('Fly! Dodge the salami.'); fx.whoosh(); chopAt = performance.now(); say(['me', window.STORY.heli.off]);
     let told = 0, hits = 0, juice = 0, flash = 0;
     W.startRun({
       hit() { fx.hit(); nudge(-Math.max(.01, Math.min(6, S.door - 8))); if (S.mode === 'run' && performance.now() - saidAt > 1500) say(['me', ouch[hits++ % ouch.length]]); },
       near() { tone(300, .22, 'sawtooth', .05, 0, 900); flash = performance.now() + 900; if (!S.relaxed) S.door = Math.min(100, S.door + 1); },
       juice() { tone(880, .12, 'sine', .15); tone(1175, .16, 'sine', .15, .08); if (!juice++) say(['me', 'Hydration is a growth strategy.']); if (!S.relaxed) S.door = Math.min(100, S.door + 2); },
       progress(p) { if (told < 3 && p * 4 > told + 1) say(['salami', TAUNTS[told++]]); goal(performance.now() < flash ? 'Ooh, close one!' : 'Fly! Dodge the salami.'); const far = `${Math.round(p * 20) * 5}% of the way there.`; if ($('pct').textContent !== far) $('pct').textContent = far; },
-      done() { S.mode = app.dataset.mode = 'play'; S.arrived = true; S.cwd = null; cd('doors'); },
+      done() { S.mode = app.dataset.mode = 'play'; S.arrived = S.flown = true; S.cwd = null; cd('doors'); },
     });
   };
 
@@ -505,6 +517,18 @@
     if (gift) { S.treats++; fx.good(); paint(); } if (gift || queue.length < 2) say(['me', !loose ? MARR.pen : gift ? MARR.gift : MARR.found[(n - 1) % MARR.found.length]]);
   };
 
+  // ---------- Biscuit chases Marr across the map, and Marr chases him back (chase.js)
+  // go: a good moment to start. busy: there is something to read or to watch, so none starts. wait: the clock has stopped. stop: something covers the map, so Biscuit runs off. door: Unc Al reaches for crackers, and Biscuit is in that picture
+  const chaseMood = () => dlg.open || document.hidden || S.mode === 'lost' ? 'wait' : S.mode !== 'play' || con.shown === 'on' ? 'stop' : $('reach')?.hidden === false ? 'door' : queue.length > 1 || reading() || floats() && innerHeight > innerWidth && !$('talk').classList.contains('off') /* on an upright tablet the bubble hides the road */ || !$('cheer').hidden || !$('marr').hidden ? 'busy' : 'go';
+  // There is only one Biscuit: while he is out on the map he isn't beside the radio
+  let growl = null; const noGrowl = () => { try { growl?.stop(); } catch (e) { /* over already */ } growl = null; };
+  const chased = what => {
+    const pup = window.game?.pup; if (what === 'woof') (fx.woof || pup?.bark)?.(.5); else if (what === 'rawr') growl = rawwwr(0, .4);
+    else if (what === 'start') pup?.go?.('map'); else if (!pup?.at || pup.at === 'map') pup?.go?.('radio');   // unless he has been called away to the door already
+    if (what === 'end' && S.mode !== 'play') noGrowl();   // gone Home
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) noGrowl(); }); addEventListener('click', () => { if (!snd.on) noGrowl(); });   // on the window, so after the Sound button has done its work
+
   // ---------- helpers on the console
   $('b-treat').onclick = e => { if (dbl(e) || !S.treats || S.mode !== 'play') return; if (S.door > 88) { fx.tap(); say(['al', 'Save the crackers. The door is fine. I\'m the one who\'s hungry.']); return; }
     const cb = $('camera'); cb.querySelectorAll('.fish').forEach(e => e.remove()); for (let i = 0; i < 7; i++) { const e = document.createElement('i'); e.className = 'fish'; e.style.animationDelay = i * 70 + 'ms'; e.style.setProperty('--x', 50 + i * 4 % 17 + 'px'); cb.append(e); }
@@ -564,6 +588,7 @@
 
   // ---------- the loop
   let last = 0, thump = 0, waving = false, reach = null;   // reach
+  let pup = null;   // Unc Al's corgi beside the radio. pup.js runs him. Other parts of the game may use pup.go('map' | 'door' | 'radio'), pup.mood(m) and pup.bark(loud)
   const frame = now => {
     requestAnimationFrame(frame);
     const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
@@ -590,17 +615,20 @@
     if (focusNext && !dlg.open) { const f = focusNext(); if (f === null || f === undefined) focusNext = null; else if (f !== false) { focusNext = null; f.focus({ preventScroll: true }); } }
     if (S.mode === 'film') intro.tick(dt);
     con.tick(dt);   // console
+    pup?.tick(dt);   // pup
     reach?.tick(dt);   // reach
+    chop();
     meter(); music(); if (S.mode !== 'hack') /* hack: it covers the picture */ W?.tick(dlg.open && ['run', 'pen'].includes(S.mode) ? 0 : dt, intro.covers);
   };
 
   // ---------- boot, with the game put back if the page reloads
   const boot = data => {
-    try { W = window.makeWorld({ canvas: $('gl'), box: $('screen'), labels: $('labels'), dirs, calm, onDir: id => { if (!stale()) cd(id); }, onFile: (d, n, m) => stale() || d === 'doors' && performance.now() < settle ? '' : use(d, n, m), onMarr: () => caught(), onEmpty: () => { if (stale()) return; if (open) { closeFile(); fx.tap(); } else if (W.level()) fx.tap(); }, onArch: id => [0, 4, 7, 12].forEach((k, n) => tone([392, 440, 494, 523, 587][FIVE.indexOf(id)] * 2 ** (k / 12), .35, 'triangle', .12, n * .08)) }); } catch (e) { W = null; console.error(e); }
+    try { W = window.makeWorld({ canvas: $('gl'), box: $('screen'), labels: $('labels'), dirs, calm, onChase: chased, chaseMood, onDir: id => { if (!stale()) cd(id); }, onFile: (d, n, m) => stale() || d === 'doors' && performance.now() < settle ? '' : use(d, n, m), onMarr: () => caught(), onEmpty: () => { if (stale()) return; if (open) { closeFile(); fx.tap(); } else if (W.level()) fx.tap(); }, onArch: id => [0, 4, 7, 12].forEach((k, n) => tone([392, 440, 494, 523, 587][FIVE.indexOf(id)] * 2 ** (k / 12), .35, 'triangle', .12, n * .08)) }); } catch (e) { W = null; console.error(e); }
     intro = window.makeIntro({ el: $('intro'), calm, foley: () => { if (!snd.on || snd.ctx?.state !== 'running') return null; return foley = foley || window.makeFoley?.(snd.ctx, snd.loud); }, band: n => { filmBand = n; }, renderers: { book: () => window.makeBook?.({ box: $('stage'), ART, calm }), film: () => W && window.makeFilm?.({ W, calm }) } });
     pen = W && window.makePen?.({ W, box: $('screen'), el: $('pen'), calm, tone, fx, roar: rawwwr, goal, say, relaxed: () => S.relaxed, keys: () => kb }) || null;
     reach = window.makeReach?.({ box: $('screen'), button: $('b-reach'), ART, calm, tone, paint, print: (...l) => { print(...l); $('log').scrollTop = 1e6; }, state: () => S, busy: () => dlg.open, words: () => !W });   // reach
     hack = window.makeHack?.({ box: app, ART, calm, tone, fx, finger: finger.matches, door: () => S.door, sag: d => { if (!S.relaxed) S.door = Math.min(100, Math.max(5, S.door - d)); }, busy: () => dlg.open }) || null;   // hack
+    try { pup = window.makePup?.({ $, app, dlg, calm, snd, say, S: () => S, count, free: () => queue.length < 2 && !reading() && !dlg.open && !open }) || null; } catch (e) { console.error(e); }   // pup
     app.dataset['3d'] = W ? 'on' : 'off'; $('loading').remove(); soundKey(); if (snd.on && !finger.matches) wake();   // some computers allow sound straight away
     const old = data?.S;
     const title = () => { S = fresh(); app.dataset.mode = 'title'; greet(); paint(true); sync(); };
@@ -614,5 +642,6 @@
   };
   const hot = window.claude?.hot; hot?.snapshot?.(() => ({ S }));
   window.game = { get S() { return S; }, get W() { return W; }, get intro() { return intro; }, get pen() { return pen; }, get hack() { return hack; }, get mole() { return mole.file; }, use, cd };   // handy in the browser console
+  Object.defineProperty(window.game, 'pup', { get: () => pup });   // pup
   if (hot?.ready) hot.ready(boot); else boot(hot?.data ?? {});
 }

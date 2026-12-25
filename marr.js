@@ -1,7 +1,7 @@
 // Marr, loose on the map: a small 3D toddler in a T. rex onesie. Marr runs along the roads, hides behind buildings
 // and blocks, peeks out, and goes back into the pen beside the playground once the fence is up.
 // world.js calls tick() every frame and hit() on every tap. Everything here is decoration: no puzzle depends on it.
-window.makeMarr = ({ T, scene, mat, sat, calm, folders }) => {
+window.makeMarr = ({ T, scene, mat, sat, calm, folders, eye, mood, onChase }) => {
   const alive = sat(1), made = {}, m = c => made[c] = made[c] || mat(c, alive);   // Marr keeps their color when the world loses its own
   const PI = Math.PI, lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), any = a => a[Math.random() * a.length | 0], rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -60,6 +60,7 @@ window.makeMarr = ({ T, scene, mat, sat, calm, folders }) => {
   const floor = () => here && Math.abs(at.x) < 9.6 && at.z > -14.4 && at.z < 9.9 ? 1.2 : 0;
   const plan = () => {
     if (mode === 'pen') { todo.push({ go: [HOME[0], HOME[1] + rnd(-4.4, 4.4)], v: 6 }, { say: any(['look', 'look', 'roar', 'hop']), s: rnd(1.2, 2.6) }); return; }
+    if (!here && hunt?.soon) { if (spot.gone) todo.push({ hide: true, s: .4 }); else { const to = edge(any([-1, 1])); todo.push(...wayMap(spot, to).map(p => ({ go: p, v: 17 })), { reach: to }); } return; }   // he goes off to one side, and comes back with Biscuit after him
     const all = here ? inside : mapSpots(), shy = here ? 2.2 : 1;
     todo.push({ hide: true, s: rnd(1.4, 3) * shy });
     if (!spot.gone) for (let i = 1 + (Math.random() * 2 | 0); i--;) { const s = spot.lean || any([-1, 1]) * spot.side; todo.push({ peek: s, s: rnd(1.3, 2.2) }, { hide: true, s: rnd(.7, 1.6) * shy }); }
@@ -73,6 +74,7 @@ window.makeMarr = ({ T, scene, mat, sat, calm, folders }) => {
     if (mode === 'pen') { spot = { x: HOME[0], z: HOME[1] }; now.duck = 0; } else { spot = any((here ? inside : mapSpots()).filter(p => !p.gone)); now.duck = 1; todo.push({ hide: true, s: here ? rnd(2, 4) : rnd(.6, 1.6) }); }
     at.x = spot.x; at.z = spot.z; at.face = 0; Object.assign(aim, { duck: now.duck, lean: 0, open: 0, run: 0, wave: 0 });
     if (dash && !calm && !here && mode === 'loose') { spot = edge(1); at.x = spot.x; at.z = spot.z; now.duck = aim.duck = 0; todo = [{ go: [gap(), front], v: 34 }, { say: 'roar', s: 1.4 }, { go: [edge(-1).x, front], v: 28 }, { reach: edge(-1) }]; }
+    else if (!here && mode === 'loose' && hunt?.soon) { spot = edge(any([-1, 1])); at.x = spot.x; at.z = spot.z; todo = [{ hide: true, s: .4 }]; }
     dash = false; if (calm && mode === 'loose') { at.x += here ? 2.5 : 6.4; now.duck = aim.duck = .1; }
   };
   const walk = (x, z, v, dt) => { const dx = x - at.x, dz = z - at.z, d = Math.hypot(dx, dz), s = v * dt; if (d > .05) turn(Math.atan2(dx, dz), dt * 10); if (d <= s) { at.x = x; at.z = z; return true; } at.x += dx / d * s; at.z += dz / d * s; return false; };
@@ -96,31 +98,43 @@ window.makeMarr = ({ T, scene, mat, sat, calm, folders }) => {
     legs.forEach((g, i) => { g.rotation.x = Math.sin(beat + i * PI) * .95 * stride; }); arms.forEach((g, i) => { g.rotation.x = -.25 - Math.sin(t * (now.wave > .4 ? 26 : 13) + i * PI) * (.5 * now.wave + .3 * stride); });
   };
 
+  // ---------- now and then Biscuit chases him along the front, and then he chases Biscuit (chase.js). me: all that the chase may do with Marr
+  const GO = { go: [0, 0] }, ROAR = { say: 'roar', s: 9, t: 0 };
+  const hunt = !calm && eye && window.makeChase?.({ T, eye, mood, tell: onChase, model: { node, orb, bake, scene }, me: { at, aim, turn,
+    begin() { todo = []; step = null; now.duck = aim.duck = 0; }, say(v) { step = v === 'go' ? GO : v ? ROAR : null; }, fresh() { here = undefined; todo = []; step = null; },
+    leave() { const to = edge(at.x < 0 ? -1 : 1); step = null; todo = [{ go: [to.x, at.z], v: 30 }, { reach: to }]; },
+    side: () => !here && spot?.gone && step?.hide && Math.abs(at.x - spot.x) < 1 ? Math.sign(spot.x) : 0,   // where he waits outside the picture, or 0
+  } }) || null;
+
   const middle = new T.Vector3(), P = new T.Vector3(), ball = new T.Sphere();
   return {
     // folder: the open folder or null. away: the flight or the film has the screen.
     // v: {tall: an upright phone, dist: how far the camera is, bottom: where the lower edge of the screen meets the floor}
     tick(dt, folder, away, v) {
       if (driven) { pen.visible = false; return; }
+      const led = hunt ? hunt.tick(dt, away || !!folder || mode !== 'loose', off > 0) : 0; if (led > 1) return;   // the chase holds its breath, and Marr too
       t += dt; pen.visible = !away; if (up !== upTo) { up = calm || Math.abs(up - upTo) < .004 ? upTo : lerp(up, upTo, Math.min(1, dt * 5)); } if (pen.visible) drawPen();
       off = Math.max(0, off - dt); if (away || mode === 'off' || off || folder?.id === 'doors') { root.visible = false; here = undefined; return; }
       const next = mode === 'pen' ? null : folder; if (next !== here) { here = next; view = v; front = clamp(v.bottom - (v.tall ? 2 : 4), 12.5, 30); enter(); }
+      if (led) { root.visible = true; pose(dt); return; }
       root.visible = true; if (!calm) act(dt); else if (step?.say) { step.t += dt; aim.open = step.t < step.s ? 1 : .1; if (step.t >= step.s) step = null; } pose(dt);
     },
     // loose, pen or off
-    set(v) { if (v === mode) return; mode = v; upTo = v === 'loose' ? 0 : 1; here = undefined; },
+    set(v) { if (v === mode) return; hunt?.reset(); mode = v; upTo = v === 'loose' ? 0 : 1; here = undefined; },
     // How far along a ray Marr is, or null. Easier to tap on the map, where Marr is tiny.
     hit(ray) { if (driven || !root.visible || now.duck > .75) return null; middle.set(0, 2.3, .2).applyMatrix4(root.matrixWorld); ball.set(middle, (here ? 1.7 : 2.6) * at.size); return ray.intersectSphere(ball, P) ? P.distanceTo(ray.origin) : null; },
     // Caught! Roar, then run and hide. false = Marr is already doing that
-    spook() { if (step?.caught) return false; if (calm || mode === 'pen') { step = { say: 'roar', s: 1.2, t: 0, caught: true }; return true; } const all = (here ? inside : mapSpots()).filter(p => !p.gone), to = any(all.filter(p => p !== spot && Math.hypot(p.x - at.x, p.z - at.z) > 2)), from = { x: at.x, z: at.z, gone: here && at.z > 9 }; todo = [...(here ? wayIn(from, to) : wayMap(from, to)).map(p => ({ go: p, v: here ? 13 : 30, caught: true })), { reach: to, caught: true }]; step = { say: 'roar', s: 1.05, t: 0, caught: true }; return true; },
+    spook() { hunt?.solo(); if (step?.caught) return false; if (calm || mode === 'pen') { step = { say: 'roar', s: 1.2, t: 0, caught: true }; return true; } const all = (here ? inside : mapSpots()).filter(p => !p.gone), to = any(all.filter(p => p !== spot && Math.hypot(p.x - at.x, p.z - at.z) > 2)), from = { x: at.x, z: at.z, gone: here && at.z > 9 }; todo = [...(here ? wayIn(from, to) : wayMap(from, to)).map(p => ({ go: p, v: here ? 13 : 30, caught: true })), { reach: to, caught: true }]; step = { say: 'roar', s: 1.05, t: 0, caught: true }; return true; },
     // Out of sight for a moment, while the big Marr has the screen. run = then come racing out across the front of the map
-    away(s, run) { off = s; dash = !!run; },
+    away(s, run) { hunt?.solo(); off = s; dash = !!run; },
     // Catch Marr: drive(true) hands over his parts to pose by hand, drive(false) puts him back on the map as if nothing happened
     drive(v) {
-      driven = !!v; here = undefined; todo = []; step = null; root.visible = driven; root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.scale.setScalar(1);
+      hunt?.cut(); driven = !!v; here = undefined; todo = []; step = null; root.visible = driven; root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.scale.setScalar(1);
       joints.forEach((o, i) => { o.position.copy(rest[i]); o.rotation.set(0, 0, 0); o.scale.setScalar(1); });
       return driven ? { root, body, head, jaw, tail, legs, arms } : null;
     },
+    // The chase. chase(side) starts one now, 1 = in from the left, and says whether it could. settle() ends it at once. pet: is Biscuit on this ray, and how far? pat: he was tapped
+    chase: side => !driven && !off && mode === 'loose' && !here && hunt?.start(side) || false, settle() { hunt?.cut(); }, pet: ray => hunt ? hunt.hit(ray) : null, pat() { hunt?.pat(); }, get hunt() { return hunt; },
     get now() { return !step ? '' : step.go ? 'go' : step.peek ? 'peek' : step.say || 'hide'; }, root, at,
   };
 };

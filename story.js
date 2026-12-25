@@ -171,11 +171,19 @@ window.STORY = (() => {
 
   return {
     dirs,
+    // Unc Al's corgi. His name is written here and nowhere else: {P} in a line is his name. The first line is the one that introduces him (pup.js)
+    pup: 'Biscuit',
+    pupSays: ['{P} is head of security. He\'s paid in crackers.', 'Good boy! ...I was talking to {P}, Billybob.', '{P} barks at the toddlers. They think it\'s a song.', 'We have the same hat. {P} had it first.', '{P} has short legs, so he\'s always close to the crackers.'],
     // Tapping the little Marr who runs around the map
     marr: {
       found: ['Marr! Back behind the fence, please. ...That was a no.', 'Found you, Marr! Aaand Marr\'s gone again.', 'Marr is very fast for someone who naps this much.', 'I offered Marr equity. Marr wants a banana.'],
       gift: 'Gotcha! Marr dropped a box of crackers. I\'m keeping it.',
       pen: 'Marr is back behind the fence, and Marr would like to speak to a manager.',
+    },
+    // The helicopter on the map. early: Unc Al, when somebody taps it too soon, by how many repairs are left
+    heli: {
+      early: ['', 'One more, Billybob! Somebody find the seat belts.', 'Two more, Billybob. Helicopters can count.', 'Three more, Billybob. I can almost feel a breeze.', 'Four more, Billybob. Right now it\'s just a fancy chair.', 'Not yet, Billybob. It needs all five.'],
+      off: 'I\'ve had nine startups. This is the first one that ever took off!',
     },
     // Each system gives back one color of the rainbow and one instrument (part = its number in music.js)
     band: {

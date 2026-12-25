@@ -81,6 +81,8 @@ nav{position:relative}#tap-tune{position:absolute;right:100%;margin-right:8px;to
 /* names of folders and files */
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #labels button{position:absolute;left:0;top:0;pointer-events:auto;border:0;cursor:pointer;color:var(--type);background:var(--paper);touch-action:none;will-change:transform}
+#labels .shout{position:absolute;left:0;top:0;z-index:4;pointer-events:none;will-change:transform}#labels .shout[hidden]{display:none}/* WOOF! and RAWR! in the chase */
+#labels .shout svg{display:block;width:100%;overflow:visible}#labels .shout text{font:900 30px var(--toy);text-anchor:middle;stroke:var(--paper);stroke-width:7px;stroke-linejoin:round;paint-order:stroke}
 #labels .dir{font:800 15px/1.05 var(--toy);padding:8px 11px 4px;border-radius:10px;border-bottom:5px solid var(--c);box-shadow:0 3px 0 #0003;text-align:center}
 [data-hud=float] #labels .dir{font-size:max(16px,1em);padding:9px 13px 5px;white-space:nowrap}
 #labels .dir.down::after{content:"";display:inline-block;width:13px;height:13px;margin:-3px 0 -2px 7px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 2px #8a1320;animation:blink 1s steps(2,jump-none) infinite}
@@ -90,6 +92,8 @@ nav{position:relative}#tap-tune{position:absolute;right:100%;margin-right:8px;to
 /* one arrow over the one thing to press next: the first folder, and later wherever there is only one right answer */
 #labels .dir.first::before,#labels [data-point]::before{content:"";position:absolute;left:50%;bottom:calc(100% + 6px);width:var(--ar,46px);height:calc(var(--ar,46px)*1.1);margin-left:calc(var(--ar,46px)/-2);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 44'%3E%3Cpath d='M13 4h14v16h9L20 40 4 20h9z' fill='%231c7a34' stroke='%23fff' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;animation:bounce .62s cubic-bezier(.4,0,.6,1) infinite alternate}
 @media(max-height:760px){#labels{--ar:28px}}[data-hud=side] #labels{--ar:34px}[data-hud=under] #labels{--ar:30px}[data-hud=under] :is(.dir.first,[data-point])::before{bottom:calc(100% + 3px)!important}
+/* on the lowest phones the Door locks label sits a little higher, clear of the helicopter, so its arrow is a little shorter to stay under the goal */
+@media(max-height:620px){[data-hud=under][data-at=map] #labels{--ar:26px}}
 #labels .dir.first,#labels [data-point]{box-shadow:0 0 0 4px var(--go);z-index:2}#labels :is(.dir.first,[data-point]):focus-visible{outline-offset:6px}
 @keyframes bounce{from{transform:translateY(3px)}to{transform:translateY(-15px)}}
 #labels .f{font:600 13px/1.05 var(--toy);padding:5px 5px 3px;border-radius:7px;max-width:112px;overflow-wrap:anywhere;text-align:center;box-shadow:0 2px 0 #0003}

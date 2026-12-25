@@ -1,7 +1,7 @@
 // The 3D toy-block file system. Knows how to draw and move things; game.js decides what they mean.
 // makeWorld returns null when 3D is unavailable, and the game then runs in the terminal alone.
 
-window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, onEmpty, calm }) => {
+window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, onEmpty, calm, onChase, chaseMood }) => {
   const T = window.THREE;
   if (!T) return null;
   let R;
@@ -119,6 +119,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     scene.add(g); return { g, at };
   });
   const loop = [[-48.6, 14.6], [48.6, 14.6], [48.6, -86.6], [-48.6, -86.6]];
+  let pulled = 0;   // how far the cars on the front road have pulled over, 0 to 1
 
   // ---- a landmark on each folder so you can tell them apart from far away
   const landmark = {
@@ -173,7 +174,13 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
   }
   // He wears his own name, and tapping it goes through to him
   const badge = document.createElement('span'); badge.className = 'f exe'; badge.textContent = 'salami.exe'; badge.style.display = 'none'; labels.append(badge);
-  const marr = window.makeMarr?.({ T, scene, mat, sat, calm, folders: dirs });
+  // What the chase (chase.js) has to know about the picture. at: where a spot in the world is on the screen. names: where the folders' names are, as [left, top, right, bottom], and a fifth 1 for the arrow over one, at the top of its bounce.
+  // open: the player is looking at the map. still: and the camera has arrived. free: the part between the top row and the bottom edge, for words
+  // lane: how near the front anybody may run. On a wide screen the radio and the door camera float over what is in front of the road
+  const eye = { box: labels, get w() { return W; }, get h() { return H; }, get open() { return !where && !run && !film; }, get still() { return !where && !run && !film && flyT >= 1; }, look() { cam.updateMatrixWorld(); }, at: (x, y, z) => spot(x, y, z), free: () => [taken.map[0], H - 2], get lane() { return W > H && taken.map[2] > 40 ? 16.5 : 27; },
+    names() { const all = [], ar = (parseFloat(getComputedStyle(labels).getPropertyValue('--ar')) || 46) * 1.1 + 21; for (const id in D) { const el = D[id].el, p = el.style.transform.match(/-?[\d.]+/g); if (!p || el.style.display === 'none' || el.style.visibility === 'hidden') continue; const q = sizeOf(el, el.className), x = +p[0], y = +p[1], c = el.classList.contains('clue') ? 10 : 0; all.push([x, y - c, x + q.w + c, y + q.h]); if (el.classList.contains('first')) all.push([x + q.w / 2 - ar / 2, y - ar, x + q.w / 2 + ar / 2, y, 1]); } return all; } };
+  const marr = window.makeMarr?.({ T, scene, mat, sat, calm, folders: dirs, eye, mood: chaseMood || (() => 'go'), onChase: onChase || (() => {}) });
+  const heli = window.makeHeli?.({ T, scene, mat, sat, slab, canvasTex, calm });   // the toy helicopter on its pad (heli.js)
   const hop = { from: V(0, 0, 0), to: V(0, 0, 0), t: 1, dir: null, file: null };
   const topOf = (id, n) => { const f = D[id].files[n]; return V(D[id].d.at[0] + f.o.position.x, SLAB + f.h * f.toy, D[id].d.at[1] + f.o.position.z); };
 
@@ -205,6 +212,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
   const level = () => { if (!crooked()) return false; from = { ...cur }; goal = viewOf(where); flyT = 0; flyDur = calm ? .01 : .5; glide = true; turned = false; return true; };
   const been = new Set();   // the second trip anywhere is quicker, and so is every trip back
   const go = (id, instant) => {
+    if (instant) marr?.settle();   // no way there to be seen, so the chase is over at once
     where = id; idle = turned = glide = false; from = { ...cur }; goal = viewOf(id); flyT = instant || calm ? 1 : 0;
     flyDur = clamp(Math.hypot(goal.x - cur.x, goal.z - cur.z) / 60 + .7, .9, 1.7) * (id && !been.has(id) ? .85 : .6); been.add(id);
     if (flyT === 1) Object.assign(cur, goal); aside.to = 0;
@@ -241,6 +249,8 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     if (where && mole.visible && hop.dir === where && ray.intersectObject(mole, true).length) return { dir: hop.dir, file: hop.file, mole: true };
     const hits = ray.intersectObjects([...dirHit, ...fileHit.filter(o => o.visible)]);
     const m = marr?.hit(ray.ray); if (m && !(hits[0]?.distance < m - 1)) return { marr: true };   // only when nothing stands in front of Marr
+    const b = marr?.pet(ray.ray); if (b && !(hits[0]?.distance < b - 1)) return { pup: true };   // Biscuit, while he is out on the map
+    const a = where ? null : heli?.hit(ray.ray); if (a && !(hits[0]?.distance < a)) return { dir: 'heli' };   // the sandcastle in front of it, Marr and the rainbow around it still get their own taps
     const h = hits[0]?.object.userData;
     return h ? { dir: h.dir, file: h.dir === where ? h.file : undefined } : null;
   };
@@ -281,6 +291,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
       if (moved > 12 && flyT >= 1 && !film) { turned = true; { const most = Math.min(W, H) < 480 ? .43 : .8; cur.yaw = clamp(cur.yaw - dx * .005, -most, most); } cur.pitch = clamp(cur.pitch + dy * .004, viewOf(where).pitch * .8, 1.35); }   /* any lower, and the names pile up */
     } else canvas.classList.toggle('hot', !!pick(e));
   });
+  box.addEventListener('pointerup', e => { if (!down || pinch || moved > 12 || e.target !== canvas || run || film || !enabled || performance.now() - openAt < 350 || !pick(e)?.pup) return; down = null; marr.pat(); });   // before the next one, which then has nothing left to press
   // A second click of a double-click lands while the camera is still flying: it must not press anything
   box.addEventListener('pointerup', e => { if (lift(e)) return; const tap = down && moved <= 12 && e.target === canvas; down = null; if (run || !tap || !enabled || performance.now() - openAt < 350) return; const h = pick(e); if (!h || !h.marr && !h.file && h.dir === where) { onEmpty?.(); return; } if (h.marr) { if (marr.spook()) onMarr?.(); } else if (h.file) { if (flyT >= .95 || glide) onFile(h.dir, h.file, h.mole); } else if (h.dir !== where) onDir(h.dir); });
   box.addEventListener('pointercancel', e => { lift(e); down = null; });
@@ -294,13 +305,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
 
   // ---- the salami run
   let run = null, film = null;
-  const plane = new T.Group();
-  {
-    const g = new T.BufferGeometry(), v = [0, .1, -3, -2.6, .5, 2, 0, .3, 2, 0, .1, -3, 0, .3, 2, 2.6, .5, 2, 0, .1, -3, 0, .3, 2, 0, -1.2, 2];
-    g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
-    put(g, mat('#ffffff', sat(1), { side: T.DoubleSide, emissive: '#8c8fa0', emissiveIntensity: .5 }), 0, 0, 0, plane);
-    plane.visible = false; scene.add(plane);
-  }
+  const plane = new T.Group(); plane.add(heli?.craft || new T.Group()); plane.visible = false; scene.add(plane);   // whatever flies. For now that is the helicopter
   const startRun = cb => {
     const g = new T.Group(), rows = [], own = sat(1); own.value = own.to = 1;
     const skin = [mat('#a92f41', own), mat('#c9505c', own), mat('#8a2433', own)], end = mat('#e58a93', own), fat = mat('#f8dcd3', own), box = mat('#7b46c9', own), white = mat('#ffffff', own);
@@ -319,8 +324,9 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     scene.add(g); plane.visible = true;
     run = { g, rows, x: 0, aim: 0, z: -76, v: 0, key: 0, hurt: 0, shake: 0, cb, roll: 0, spin: 1, tilt: 0, loose: [], end: RUN1 + 6 }; grip = null;
     down = null; where = 'doors'; canvas.style.cursor = 'none'; plain();
+    heli?.lift();
   };
-  const stopRun = () => { if (!run) return; scene.remove(run.g); run.g.traverse(o => o.geometry?.dispose()); run = null; where = null; plane.visible = false; canvas.style.cursor = ''; };
+  const stopRun = () => { if (!run) return; scene.remove(run.g); run.g.traverse(o => o.geometry?.dispose()); run = null; where = null; plane.visible = false; heli?.land(); canvas.style.cursor = ''; };
   const tickRun = dt => {
     const r = run, top = calm ? 19 : 26 + 12 * clamp((r.z + 76) / (r.end + 76), 0, 1);
     for (const c of r.loose) { c.v[1] -= 60 * dt; ['x', 'y', 'z'].forEach((q, i) => { c.k.position[q] += c.v[i] * dt; }); c.k.rotation.z -= c.v[0] * .5 * dt; c.k.rotation.x -= 7 * dt; }
@@ -331,6 +337,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     const bank = clamp((r.aim - r.x) * .12, -.6, .6);
     plane.position.set(r.x, 4 + (calm ? 0 : Math.sin(r.z * .08) * .3), r.z); r.tilt = lerp(r.tilt, -bank, .2); plane.rotation.z = calm ? 0 : r.tilt + r.spin * ease(r.roll) * Math.PI * 2;
     plane.children[0].visible = calm || !(r.hurt > 0 && (r.hurt * 12 | 0) % 2);
+    heli?.fly(plane, r, dt);
     for (const w of r.rows) {
       if (w.done) continue;
       if (w.juice) { w.juice.rotation.y += dt * 2; if (Math.abs(w.z - r.z) < 2 && Math.abs((w.jl - 2) * 5 - r.x) < 2.4) { w.juice.visible = false; w.juice = null; r.cb.juice(); if (!run) return; } }
@@ -342,6 +349,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     cam.position.set(r.x * .55 + s, 9.5 + s, r.z + back); cam.lookAt(r.x * .7, 4.5, r.z - 16);
     scene.fog.near = 70; scene.fog.far = 250; sun.target.position.set(0, 0, r.z - 30); sun.position.set(-50, 90, r.z + 26);
     r.cb.progress(clamp((r.z + 76) / (r.end + 76), 0, 1));
+    if (r.z <= r.end) down = null;   // the thumb is often still sliding when the flight ends. That slide was for the plane, and must not turn the picture
     if (r.z <= r.end) { const cb = r.cb; stopRun(); Object.assign(cur, { x: 0, y: 5, z: RUN1 - 10, dist: 26, yaw: 0, pitch: .24 }); go('doors'); cb.done(); }
   };
 
@@ -395,7 +403,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
       if (id === 'playground') { show(badge, !!exe); if (exe) { const q = sizeOf(badge, ''), [sx, sy, sz] = spot(mole.position.x, mole.position.y, mole.position.z + 1.6); pin(badge, q, sx, sy - q.h * .4, sz < 1); } }
       show(el, map);
       if (map) {   // a folder's name hangs on the front edge of its own mat
-        const doors = id === 'doors', q = sizeOf(el, el.className), [sx, sy, sz] = doors ? spot(0, H < 440 ? 6 : 15, -104) : spot(d.at[0], SLAB, d.at[1] + 9.8); pin(el, q, sx, doors ? sy - q.h : sy - q.h * .3, sz < 1, true);
+        const doors = id === 'doors', q = sizeOf(el, el.className), [sx, sy, sz] = doors ? spot(0, H < 440 ? 9 : 15, -104) : spot(d.at[0], SLAB, d.at[1] + 9.8); pin(el, q, sx, doors ? sy - q.h : sy - q.h * .3, sz < 1, true);
       }
       for (const n in files) { const f = files[n], on = here && f.toy > 0 && !behind(files, f, d); show(f.el, on); if (on) { const b = sticker(d, files, f); flag(f, 'under', !!exe && b[0] < exe[2] && b[2] > exe[0] && b[1] < exe[3] && b[3] > exe[1]); } }
     }
@@ -441,8 +449,10 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     }
     if (!calm) {
       cars.forEach(c => { c.at = (c.at + dt * .016) % 1; const p = c.at * 4, i = p | 0, a = loop[i], b = loop[(i + 1) % 4]; c.g.position.set(lerp(a[0], b[0], p - i), 0, lerp(a[1], b[1], p - i)); c.g.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); });
+      if (pulled = clamp(pulled + (marr?.hunt?.on ? 2.5 : -1.2) * dt, 0, 1)) cars.forEach(c => { const p = c.g.position; if (c.at < .25) p.z -= 3.1 * pulled * Math.min(1, (48.6 - Math.abs(p.x)) / 8); });   // the chase needs the front road: pull over to the kerb
       floats.forEach(o => { o.position.x = o.userData.float + Math.sin(time + o.userData.float) * .3; }); clouds.forEach((c, i) => { c.position.x += dt * (.4 + i * .08); if (c.position.x > 170) c.position.x = -170; });
     }
+    heli?.tick(dt, !where && !run && !film && flyT >= .8, H < 440, W > 700 && H > 500);
     if (marr) { const a = cur.pitch + Math.atan(Math.max(20, H - taken[where ? 'dir' : 'map'][2] - cur.cy) / cur.f) * .92, gone = !!run || !!film && !film.marr; marr.tick(dt, flyT > .45 ? where && D[where].d : marrIn, gone, { tall: aspect < 1, dist: cur.dist, bottom: cur.z + Math.cos(cur.pitch) * cur.dist - (cur.y + Math.sin(cur.pitch) * cur.dist) / Math.tan(Math.min(1.5, a)) }); if (flyT > .45) marrIn = where ? D[where].d : null; }
     if (conf.visible) { const k = Math.min(1, cur.dist / 62); bits.forEach((b, i) => { b[1] -= b[4] * dt; if (b[1] < 0) b[1] = 34; dum.position.set(cur.x + b[0] * k * Math.min(1, aspect * 1.2), b[1] * k, cur.z + b[2] * k); dum.scale.setScalar(k); dum.rotation.set(time * 2 + b[3], time * 3 + b[3], 0); dum.updateMatrix(); conf.setMatrixAt(i, dum.matrix); }); conf.instanceMatrix.needsUpdate = true; }
     if (unseen) return;
@@ -465,6 +475,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
       const n = ORDER.filter(id => fixed[id]).length;
       world.to = all ? 1 : lerp(world.off, 1, n / 6); if (all || now) owed.length = 0;
       ORDER.forEach(id => { const v = all || fixed[id] ? 1 : D[id].sat.off, a = arches[id].userData.sat; D[id].sat.to = v; if (!now && !all && fixed[id] && a.to < 1 && (where || owed.includes(id))) { if (!owed.includes(id)) owed.push(id); return; } a.to = all || fixed[id] ? 1 : a.off; arches[id].material.emissiveIntensity = all || fixed[id] ? .22 : 0; });
+      heli?.power(ORDER.filter(id => id !== 'doors' && fixed[id]).length, all, now);
       if (now) sats.forEach(s => { s.value = s.to; });
     },
     status(id, cls, text) { const e = D[id].el; if (e.className !== 'dir ' + cls) e.className = 'dir ' + cls; e.setAttribute('aria-label', `${D[id].d.name}, ${text}`); },
@@ -487,5 +498,6 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     // Marr on the map: 'loose' while the fence is down, 'pen' behind it, or 'off'
     marr(v) { marr?.set(v); }, marrAway(s, run) { marr?.away(s, run); }, get marrAt() { return marr; },
     party(v) { conf.visible = v && !calm; },
+    heli,   // heli.js: park('pad' or 'doors'), rattle()
   };
 };

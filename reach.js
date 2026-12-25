@@ -57,6 +57,7 @@
     <g clip-path="url(#reach-out)"><g data-k="k3"><g transform="scale(1.900)">${ART.kid(0, 0, ...KID.purple, '', { l: '', r: '', look: 1 })}</g></g></g>
     <g data-k="leaf"><path d="M0 14H104V160H0z" fill="#e8543c"/><path d="M0 14H104v3H0z" fill="#f47a63"/><path d="M95 14h9V160h-9z" fill="#c23c27"/><path d="M12 84H86v62H12z" fill="#d2432d"/><circle cx="38" cy="44" r="20" fill="#c23c27"/><circle cx="38" cy="44" r="15" fill="#cdeefb"/><g clip-path="url(#reach-window)"><g data-k="wk"><g transform="scale(1.050)">${ART.kid(0, 0, ...KID.pink, '', { look: 0 })}</g></g></g><path d="M29 38q4-7 11-7" stroke="#fff" stroke-width="2.200" stroke-linecap="round" fill="none" opacity=".8"/><circle cx="96" cy="92" r="5" fill="#ffce1f"/></g>
     ${claws('g0', '#22b8b0', '#138a86')}${claws('g1', '#ff8a1f', '#d9620b')}
+    <g data-k="pup"></g>
     <g data-k="bang"><path d="M-10-30l-9-8M-13-14l-13-3M-12 4l-12 4" stroke="${PAPER}" stroke-width="4" stroke-linecap="round"/></g>
     <ellipse data-k="shade" cy="${SOLE}" ry="4" fill="${INK}" opacity=".25"/><ellipse data-k="bshade" cy="${SOLE}" rx="23" ry="3.500" fill="${INK}" opacity=".25"/>
     <path data-k="leg0" stroke="${PANTS}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>${shoe('s0')}
@@ -131,6 +132,7 @@
       // a little claw, lending a hand
       see('paw', v.pw > .01); see('pawarm', v.pw > .01); if (v.pw > .01) { const kr = ka * Math.PI / 180, ax = kx + 18 * Math.cos(kr) + 22 * Math.sin(kr), sx = Math.max(ax, edge + 6), sy = lerp(v.py + 5, ky + 18 * Math.sin(kr) - 22 * Math.cos(kr), clamp(v.k3 * 1.6)); d('pawarm', `M${pt(sx, sy)}Q${pt((sx + v.px) / 2 + 4, Math.min(sy, v.py) - 8)} ${pt(v.px, v.py)}`); move('paw', v.px, v.py, v.fish ? -50 : 20); see('fish', v.fish > .5); }
       const bits = still ? '' : (s.fx || []).map(([a, b, x, y, g]) => t < a || t > b ? '' : `<g transform="${at(x, y, 0, .7 + .5 * EASE.o((t - a) / (b - a)))}" opacity="${n2(1 - EASE.i((t - a) / (b - a)))}">${g}</g>`).join(''); if (bits !== marks) P.fx.innerHTML = marks = bits;
+      window.pupInReach?.(P.pup, n, t, still, v, eating, s);   // pup: the corgi, behind everything that moves
       return v;
     };
     return { el: svg, draw, pose, scenes };

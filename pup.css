@@ -1,0 +1,74 @@
+/* Unc Al's corgi beside the radio. pup.js runs him, corgi.js draws him.
+   He is as tall as --h, he never takes any room from the others, and he has a layer of his own, so a wagging tail doesn't redraw the panel. */
+#pup{--h:37px;--rim:#0d6f6b;position:relative;display:block;height:var(--h);width:calc(var(--h)*1.284);padding:0;margin:0;border:0;background:none;cursor:pointer;touch-action:manipulation;will-change:transform;-webkit-tap-highlight-color:transparent}
+#pup>svg{display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 100%}
+#pup:focus-visible{border-radius:14px;outline-offset:-2px}
+#pup.gone{visibility:hidden}#pup.gone>svg{display:none}#pup.gone:focus{visibility:visible;outline:0;box-shadow:none;pointer-events:none}/* a keyboard player who was petting him is still in the same place when he comes back */
+.pup-rim *{fill:var(--rim,#0d6f6b);stroke:var(--rim,#0d6f6b);stroke-width:2.800px;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+/* the heart, over his back where nothing else is */
+#pup>i{position:absolute;left:62%;top:4%;width:max(14px,calc(var(--h)*.4));opacity:0;pointer-events:none}#pup[data-flip]>i{left:7%}#pup>i svg{display:block;width:100%;overflow:visible}#pup>i.on{animation:pup-heart 1s ease-out both}
+@keyframes pup-heart{0%{transform:translateY(40%) scale(.2);opacity:0}25%{transform:scale(1.15);opacity:1}40%{transform:scale(1)}70%{transform:translateY(-8%);opacity:1}100%{transform:translateY(-22%) scale(.9);opacity:0}}
+
+/* ---------- what moves. The names come from corgi.js, and every hinge is in the units of his drawing */
+.nub{transform-origin:62px -49px}.pup-asleep .nub{transform-origin:66px -36px}.pup-head{transform-origin:0 26px}
+[data-fidget~=wag] .pup-happy .nub{animation:pup-wag .17s ease-in-out infinite alternate}.pup-bark .nub,[data-p=bark] .nub{animation:pup-wag .1s ease-in-out infinite alternate}[data-p=happy] .nub{animation:pup-wag .17s ease-in-out infinite alternate}
+[data-fidget~=wag] .pup-happy .pup-eyes{animation:pup-lid .26s 1.100s linear}[data-fidget~=tilt] .pup-happy .pup-head{animation:pup-tilt 1.900s ease-in-out}
+.pup-alert .pup-hat{animation:pup-hat .5s cubic-bezier(.3,0,.4,1) both}.pup-alert .pup-eyes{animation:pup-blink 2.900s 1s linear infinite}
+#pup>svg>g[style*=none] *{animation:none!important}/* a hidden pose would go on breathing, and the phone would go on working for it */
+.pup-asleep .pup-all{animation:pup-breathe 2.300s ease-in-out infinite alternate}
+.pup-z text{font-family:var(--toy);font-weight:900;animation:pup-z 3.300s ease-out infinite both}.pup-z text+text{animation-delay:.5s}.pup-z text+text+text{animation-delay:1s}
+@keyframes pup-wag{from{transform:rotate(-11deg)}to{transform:rotate(16deg)}}
+@keyframes pup-blink{0%,95%,100%{transform:none}96.500%,98%{transform:scaleY(.12)}}
+@keyframes pup-lid{0%,100%{transform:none}30%,65%{transform:scaleY(.12)}}
+@keyframes pup-tilt{0%,100%{transform:none}22%,78%{transform:rotate(-10deg)}}
+@keyframes pup-hat{0%{transform:none}40%{transform:translateY(-9px) rotate(9deg)}75%{transform:none}86%{transform:translateY(-4px)}100%{transform:none}}
+@keyframes pup-breathe{from{transform:none}to{transform:scale(1.008,1.050)}}
+@keyframes pup-z{0%{opacity:0;transform:translateY(12px)}20%,55%{opacity:1}75%,100%{opacity:0;transform:translateY(-6px)}}
+
+/* his paws stand on the edge of a button, and that edge still belongs to the button */
+#app:not([data-hud=float]) #pup{pointer-events:none}#app:not([data-hud=float]) #pup:not(.gone)::before{content:"";position:absolute;inset:1px 0 3px;pointer-events:auto}
+
+/* ---------- upright phones: on top of the Hint button, under whoever is on the radio, whose portrait goes to the top of its row. The tail of the bubble points at the portrait however tall the bubble is */
+[data-hud=under] #pup{grid-area:talk;align-self:end;justify-self:start;margin:0 0 -9px calc(31px - var(--h)*.642)}
+[data-hud=under]:not([data-shell=on],[data-mode=pen],[data-mode=run]) #face{align-self:flex-start}
+[data-hud=under]:not([data-shell=on],[data-mode=pen],[data-mode=run]) #speech::before{top:auto;bottom:39px}[data-hud=under]:not([data-shell=on],[data-mode=pen],[data-mode=run]) #speech::after{top:auto;bottom:45px}
+[data-hud=under] footer:has([data-who=salami]) #pup{justify-self:end;margin:0 calc(31px - var(--h)*.642) -9px 0}
+/* the terminal squeezes the radio, and the pen and the flight have a very low one: no room for a corgi */
+[data-hud=under]:is([data-shell=on],[data-mode=pen],[data-mode=run]) #pup{display:none}
+[data-hud=under][data-mode=title] footer{grid-template-rows:102px}[data-hud=under][data-mode=title] #pup{margin-bottom:0}
+@media(max-width:370px){[data-hud=under] #pup{--h:42px;margin-left:calc(26px - var(--h)*.642)}[data-hud=under] footer:has([data-who=salami]) #pup{margin-right:calc(26px - var(--h)*.642)}}
+@media(min-width:560px){[data-hud=under]:not([data-shell=on],[data-mode=pen],[data-mode=run]) footer{grid-template-rows:118px auto}[data-hud=under]:not([data-shell=on],[data-mode=pen],[data-mode=run]) #face{width:78px;height:78px}[data-hud=under] #pup{--h:44px;margin-left:calc(39px - var(--h)*.642)}[data-hud=under] footer:has([data-who=salami]) #pup{margin-right:calc(39px - var(--h)*.642)}[data-hud=under][data-mode=title] footer{grid-template-rows:122px}}
+
+/* ---------- phones on their side: he stands on the door camera, between the portrait and the arrow. The name moves up under the edge of the bubble to make room */
+[data-hud=side] #pup{--by:4px;grid-area:talk;align-self:end;justify-self:center;margin:0 0 -6px calc(var(--by)*2)}[data-hud=side] footer:has([data-who=salami]) #pup{margin:0 calc(var(--by)*2) -6px 0}
+@media(max-height:500px){[data-hud=side] #pup{--h:42px}[data-hud=side] #talk #who{bottom:-22px;width:max-content;max-width:none;white-space:nowrap;font-size:13px;line-height:1;padding:6px 9px 3px}[data-hud=side] #b-next{bottom:-62px;height:44px}[data-hud=side] #b-next i{width:36px;height:36px}}
+@media(min-height:375px) and (max-height:500px){[data-hud=side] #speech{bottom:72px}[data-hud=side] #face{width:54px;height:54px}[data-hud=side] #pup{--h:50px;--by:8px}[data-hud=side] #talk #who{left:66px}[data-hud=side] #talk[data-who=salami] #who{left:auto;right:66px}[data-hud=side] #b-next{bottom:-70px}}
+@media(min-height:501px){[data-hud=side] #pup{--h:56px;--by:20px}[data-hud=side] #speech{bottom:98px}[data-hud=side] #face{width:80px;height:80px}[data-hud=side] #talk #who{top:calc(100% + 1px);bottom:auto;left:92px;max-width:calc(100% - 92px);font-size:14px;line-height:1.050}[data-hud=side] #talk[data-who=salami] #who{left:auto;right:92px}[data-hud=side] #b-next{bottom:-90px}}
+
+/* ---------- over the picture: on the map he stands on top of the portrait, in a folder on the floor beside it. Only his own shape can be pressed, and the picture round him still belongs to the player */
+[data-hud=float] #pup{--h:3.300em;position:absolute;left:1.900em;bottom:calc(9.600em + 3px);font-size:inherit;pointer-events:none}[data-hud=float] #pup .pup-all *{pointer-events:visiblePainted}
+[data-hud=float][data-at=dir] #pup{left:8.700em;bottom:.950em}
+[data-hud=float][data-mode=title] #pup{--h:4.300em;left:auto;right:2.350em;bottom:calc(8.800em + 3px)}
+[data-hud=float]:is([data-mode=run],[data-mode=pen]) #pup,[data-mode=film] #pup{display:none}
+/* with the terminal beside the map, the Snack vault's sign would hang right behind his ears: the map moves up a little */
+@media(min-width:1100px){[data-hud=float][data-shell=on][data-at=map]:not([data-mode=pen]) #screen{--map:4.6 1 12.6 1}}
+/* a tablet held upright: the way back fills the floor, so he stands on top of that. A card that grows out of it needs the place */
+@media(max-width:940px) and (orientation:portrait){[data-hud=float][data-at=dir] #pup{left:auto;right:24em;bottom:calc(4.100em + 4px)}[data-hud=float][data-at=dir]:has(#way.card) #pup{display:none}
+  /* here he stands on "Back to the map", and that edge belongs to the button too */
+  [data-hud=float][data-at=dir] #pup .pup-all *{pointer-events:none}[data-hud=float][data-at=dir] #pup:not(.gone)::before{content:"";position:absolute;inset:0 0 6px;pointer-events:auto}}
+/* without 3D there is a strip under the terminal, tall enough for the two of them */
+[data-hud=float][data-3d=off]:not([data-mode=title]) footer{height:13.200em}
+
+/* ---------- the little door camera, the reach scene and the ending */
+.pup-word text{font:900 30px/1 var(--toy);animation:pup-word .34s ease-in-out infinite alternate}@keyframes pup-word{from{transform:scale(.94) rotate(-2deg)}to{transform:scale(1.060) rotate(2deg)}}
+.pup-in{animation:pup-in .3s .17s ease-out both}/* first he is gone from the radio */.pup-visit .pup-word{animation:pup-say .12s .42s both}@keyframes pup-say{from{opacity:0}}@keyframes pup-in{from{transform:translateX(150px)}60%{transform:translate(20px,-16px)}to{transform:none}}
+.pup-hops{animation:pup-hops .24s ease-out infinite alternate}@keyframes pup-hops{from{transform:none}to{transform:translateY(-9px)}}.pup-visit .nub{animation:pup-wag .1s ease-in-out infinite alternate}
+.pup-love{animation:pup-love 1s .5s ease-out infinite both}@keyframes pup-love{0%{opacity:0;transform:translateY(8px)}25%,60%{opacity:1}100%{opacity:0;transform:translateY(-9px)}}
+#camera.glee .bob{animation-duration:.19s!important}
+.pup-nap{flex:0 1 auto;margin-left:auto;width:86px;align-self:flex-end;pointer-events:none}.pup-nap svg{display:block;width:100%;overflow:visible}
+
+/* the little terminal in Unc Al's opening is flatter on small screens, so it doesn't sit on the corgi's hat */
+@container (max-width:619px) or (max-height:419px){#reach .mini{min-height:0;padding-block:4px}}
+
+/* less motion: style.css stops everything, and the heart is simply there for a second */
+@media(prefers-reduced-motion:reduce){#pup>i.on{opacity:1}}
