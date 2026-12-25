@@ -38,11 +38,22 @@
   // ---------- music: the band comes back one part per repair
   let tunes = null, mood = '', hush = 0, duck = [0, 0], filmBand = 5;
   const BAND = window.STORY.band; let heard = [];
+  // The title screen has a tune of its own, The Big Gate (theme.js). It lets the band finish before it starts, and fades out before the band is back
+  let theme = null, gateAt = 0, gateLoud = -1;
+  const bigGate = on => {   // true = the speakers are taken, so no band yet
+    const t = performance.now(), going = !!theme?.playing, loud = !on ? 0 : dlg.open ? .3 : .5; if (on ? !window.makeTheme : !going) { gateAt = 0; return false; }
+    if (on && tunes.playing) { tunes.stop(); mood = ''; }
+    // The wait means a press on Start, quick or slow, never sets off half a note. The tune is only built once it is needed
+    if (on === going || on && $('b-start').matches(':active')) gateAt = 0; else if (!gateAt) gateAt = t + (on ? 450 : 650); else if (t >= gateAt) { gateAt = 0; if (!on) { theme.stop(); return false; } try { theme = theme || window.makeTheme(snd.ctx, snd.limit); theme.play(); } catch (e) { window.makeTheme = null; return false; } }
+    if (theme && loud !== gateLoud) theme.volume(gateLoud = loud); return true;
+  };
+  // No sound before the first touch: that is the browser's rule, so the title screen mentions it
+  const tapTune = () => { const e = $('tap-tune'), no = S.mode !== 'title' || !snd.on || snd.ctx?.state === 'running' || !(window.AudioContext || window.webkitAudioContext); if (e.hidden !== no) { e.hidden = no; e.textContent = tapWords('Click for music'); } };
   const music = () => {
-    if (snd.ctx?.state !== 'running' || !window.makeMusic) return;
+    tapTune(); if (!snd.on || document.hidden) { tunes?.stop(); theme?.stop(); gateAt = 0; mood = ''; return; } if (snd.ctx?.state !== 'running' || !window.makeMusic) return;
     try { tunes = tunes || (window.makeDoorMusic && window.dreadA && window.dreadB ? window.makeDoorMusic(snd.ctx, snd.limit, [window.dreadA, window.dreadB]) : window.makeMusic(snd.ctx, snd.limit)); } catch (e) { return; }
-    if (!snd.on || document.hidden) { tunes.stop(); mood = ''; return; }
-    // Darker tunes as the door gives way. The flight, the intros, the title and the ending keep the original.
+    if (bigGate(S.mode === 'title')) return;
+    // Darker tunes as the door gives way. The flight, the intros and the ending keep the original.
     if (tunes.door) { tunes.door(S.relaxed || ['title', 'intro', 'film', 'run', 'won'].includes(S.mode) ? 100 : S.door); tunes.take(S.take); }
     if (!tunes.playing) tunes.play();
     const n = S.mode === 'film' ? Math.max(0, filmBand) : S.mode === 'title' || S.mode === 'won' ? 5 : FIVE.filter(id => S.fixed[id]).length, hb = S.mode === 'hack' ? hack.beat : 0 /* hack: faster with each beat, nearly silent for the giant key, then everything */, hurry = !S.relaxed && (S.mode === 'play' || S.mode === 'hack') && S.door < 25 || hb === 2 || hb === 4;
@@ -160,7 +171,7 @@
   const paint = now => {
     const intact = S.mode === 'title' || S.mode === 'film'; $('bands').classList.toggle('mute', !snd.on);
     SIX.forEach((id, i) => { const on = intact || !!S.fixed[id]; $('bands').children[i + 1].classList.toggle('on', on); });
-    $('b-band').setAttribute('aria-label', `The rainbow band: ${intact ? 'everyone is' : count() + ' of 5 instruments are'} playing. Show the list.`);
+    $('b-band').setAttribute('aria-label', `The rainbow band: ${S.mode === 'title' ? 'everyone is ready' : intact ? 'everyone is playing' : count() + ' of 5 instruments are playing'}. Show the list.`);
     const n = S.treats; $('b-treat').textContent = `Toss crackers (${n})`; $('b-treat').disabled = !n || S.mode !== 'play' || S.relaxed;
     $('b-hint').disabled = S.mode !== 'play'; $('b-shell').disabled = S.mode !== 'play';
     const here = S.mode === 'play' && S.cwd, up = $('b-up'), n5 = left(); up.hidden = !here; up.classList.toggle('done', !!here && done(here));
@@ -298,7 +309,7 @@
   const uncheer = () => { clearTimeout(cheerOff); $('cheer').hidden = true; $('way').className = ''; };
   const showBand = () => {
     const intact = S.mode === 'title' || S.mode === 'film';
-    ask({ pic: ART.al, tint: '#268988', title: 'The rainbow band', html: `<p>Every system you fix brings back one color of the rainbow and one instrument.</p><ul class="band"><li class="on box"><i>${icon('box')}</i><b>Music box</b><span>Never stopped</span></li>${SIX.map(id => { const on = intact || S.fixed[id]; return `<li class="${on ? 'on' : ''}" style="--c:var(--${dirOf(id).hue})"><i>${icon(id)}</i><b>${id === 'doors' ? 'Violet' : BAND[id].name}</b><span>${on ? id === 'doors' ? 'Doors locked' : 'Playing' : id === 'doors' ? 'Lock the doors last' : 'Fix: ' + dirOf(id).name}</span></li>`; }).join('')}</ul>`, buttons: [['Close', shut, 'big']] });
+    ask({ pic: ART.al, tint: '#268988', title: 'The rainbow band', html: `<p>Every system you fix brings back one color of the rainbow and one instrument.</p><ul class="band"><li class="on box"><i>${icon('box')}</i><b>Music box</b><span>Never stopped</span></li>${SIX.map(id => { const on = intact || S.fixed[id]; return `<li class="${on ? 'on' : ''}" style="--c:var(--${dirOf(id).hue})"><i>${icon(id)}</i><b>${id === 'doors' ? 'Violet' : BAND[id].name}</b><span>${on ? id === 'doors' ? 'Doors locked' : S.mode === 'title' ? 'Ready' : 'Playing' : id === 'doors' ? 'Lock the doors last' : 'Fix: ' + dirOf(id).name}</span></li>`; }).join('')}</ul>`, buttons: [['Close', shut, 'big']] });
   };
   $('b-band').onclick = () => { fx.tap(); showBand(); };
   const fix = (id, line, first) => {
@@ -497,7 +508,8 @@
     const t = fill(list[n]); say(['al', t]); local = true; return t + (k === 'naptime' && S.star ? ' (' + S.sol.map((v, i) => v ? dirOf('naptime').files[i].n : '').filter(Boolean).join(', ') + ')' : '');
   };
   $('b-hint').onclick = e => { if (dbl(e)) return; fx.tap(); const t = hint(); if (!W) print(t); };
-  $('b-sound').onclick = () => { snd.on = !snd.on; store.set('ss-sound', snd.on ? 'on' : 'off'); soundKey(); wake(); fx.tap(); music(); paint(); };
+  let asked = false, woke = -1e4; ['pointerdown', 'keydown'].forEach(n => $('b-sound').addEventListener(n, () => { asked = !$('tap-tune').hidden; }));   // "Tap for music" points at this button, so that tap starts the music and never mutes it
+  $('b-sound').onclick = () => { if (performance.now() - woke < 1000) return; /* an eager second tap */ if (asked || !$('tap-tune').hidden) { asked = false; woke = performance.now(); wake(); fx.tap(); return; } snd.on = !snd.on; store.set('ss-sound', snd.on ? 'on' : 'off'); soundKey(); wake(); fx.tap(); music(); paint(); };
   const soundKey = () => { $('b-sound').title = snd.on ? 'Sound is on' : 'Sound is off'; $('b-sound').setAttribute('aria-pressed', snd.on); };
 
   // ---------- terminal: everything about it is in console.js, and this is what it may use (console)
@@ -573,7 +585,7 @@
     pen = W && window.makePen?.({ W, box: $('screen'), el: $('pen'), calm, tone, fx, roar: rawwwr, goal, say, relaxed: () => S.relaxed, keys: () => kb }) || null;
     reach = window.makeReach?.({ box: $('screen'), button: $('b-reach'), ART, calm, tone, paint, print: (...l) => { print(...l); $('log').scrollTop = 1e6; }, state: () => S, busy: () => dlg.open, words: () => !W });   // reach
     hack = window.makeHack?.({ box: app, ART, calm, tone, fx, finger: finger.matches, door: () => S.door, sag: d => { if (!S.relaxed) S.door = Math.min(100, Math.max(5, S.door - d)); }, busy: () => dlg.open }) || null;   // hack
-    app.dataset['3d'] = W ? 'on' : 'off'; $('loading').remove(); soundKey();
+    app.dataset['3d'] = W ? 'on' : 'off'; $('loading').remove(); soundKey(); if (snd.on && !finger.matches) wake();   // some computers allow sound straight away
     const old = data?.S;
     const title = () => { S = fresh(); app.dataset.mode = 'title'; greet(); paint(true); sync(); };
     if (old?.mode === 'won') { S = Object.assign(fresh(), old); app.dataset.mode = 'play'; paint(true); goal('Doors locked.'); say(dirOf('doors').fixed); result(); }
