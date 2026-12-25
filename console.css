@@ -57,8 +57,9 @@
 #sh-keys .key{flex:none;font:700 15px/1 var(--mono);min-width:48px;padding:0 13px;min-height:44px;border-radius:12px;background:#47295a;color:#fff;box-shadow:inset 0 0 0 2px #ffffff47;white-space:nowrap}
 #sh-keys .own{background:var(--yellow);color:var(--type);box-shadow:none}#sh-keys .key{display:flex;align-items:center;justify-content:center;gap:5px}#sh-keys .back,#sh-keys .go{position:sticky;z-index:1}
 #sh-keys .back{left:0;background:var(--cream);color:var(--type);font:800 16px/1 var(--toy);padding:0 11px 0 8px;box-shadow:-9px 0 0 var(--bg),7px 0 0 var(--bg)}#sh-keys .back span{padding-top:3px}#sh-keys .back svg{width:20px;height:20px}#sh-keys .back path{fill:none;stroke:currentColor;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}#sh-keys .back.next{background:var(--c);color:var(--k)}
-.tiny #sh-keys .back{padding:0 11px}.tiny #sh-keys .back span{display:none}
+.tiny #sh-keys :is(.back,.more){padding:0 11px}.tiny #sh-keys :is(.back,.more) span{display:none}
 #sh-keys .go{right:0;background:var(--go);color:#fff;text-decoration:none;font:800 16px/1 var(--toy);padding-top:3px;box-shadow:9px 0 0 var(--bg),-7px 0 0 var(--bg)}
+#sh-keys .more{position:sticky;right:0;z-index:1;font:800 16px/1 var(--toy);padding:0 12px 0 9px;box-shadow:inset 0 0 0 2px #ffffff47,9px 0 0 var(--bg),-7px 0 0 var(--bg)}#sh-keys .more span{padding-top:3px}#sh-keys .more svg{width:18px;height:18px}#sh-keys .more path{fill:none;stroke:currentColor;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}
 @media(pointer:coarse){#sh-keys{display:flex}}
 
 /* ---------- folded: a small tab */

@@ -41,9 +41,12 @@ window.makeConsole = h => {
     if (shown !== 'on') return; const t = tty.scrollTop, low = t + tty.clientHeight, a = lineAt(t + .5), b = lineAt(low - .5); still = t;
     fade(a && t - a[0] > 1.5 ? a[1] - t : t > 3 ? 5 : 0, b && b[1] - low > 1.5 ? low - b[0] : end() - t > 12 ? 5 : 0);
   };
-  // A long answer is shown from its first line, but whoever is typing sees the line they type on.
-  let sunk = -1;   // how much was printed when the player scrolled down to the end. They stay there until there's more
-  const newest = () => { if (shown !== 'on') return; const asked = [...log.children].findLast(e => e.classList.contains('cmd')); tty.scrollTop = Math.min(end(), asked && !line.value && sunk !== printed && app.dataset.keys !== 'up' ? yOf(asked) - 6 : 1e6); edges(); };
+  // Like any terminal: every command ends at the line you type on, however long the answer is. Swipe up to read back.
+  const newest = () => { if (shown !== 'on') return; tty.scrollTop = 1e6; edges(); };
+  // Once more a moment later, for a phone where the output was still gliding from a swipe. Never against a finger that has moved it since
+  const snap = () => { const at = performance.now(); follow = true; newest(); keyRow(); [120, 350].forEach(ms => setTimeout(() => { if (!down && rolled < at) { follow = true; newest(); keyRow(); } }, ms)); };
+  // Where the last answer starts, if that is above the window while the player is at the end. Then there's a "More" key that goes there
+  const above = () => { const asked = follow && [...log.children].findLast(e => e.classList.contains('cmd')); return asked && yOf(asked) < tty.scrollTop - 8 ? yOf(asked) - 6 : -1; };
   const remember = () => { if (shown === 'on') spot = { top: tty.scrollTop, n: printed, follow }; };
 
   const paintWin = () => {
@@ -53,8 +56,7 @@ window.makeConsole = h => {
     topKey.setAttribute('aria-expanded', now === 'on'); topKey.setAttribute('aria-label', now === 'on' ? 'Close the terminal' : 'Terminal'); topKey.title = now === 'on' ? 'Close the terminal' : 'Terminal (press `)';
     if (now === 'on') {
       const first = !C().login; C().fresh = false; tidy(); if (first) login(); size(); prompt(); keyRow();
-      if (first) { tty.scrollTop = 0; follow = end() < 4; edges(); }   // on a small phone: the login first, and the prompt is one swipe or one command away
-      else if (!spot || spot.follow && spot.n !== printed) newest(); else { tty.scrollTop = spot.top; edges(); }
+      if (first || !spot || spot.follow) snap(); else { tty.scrollTop = spot.top; edges(); }
       caretAt();
     }
     if (now === 'tab') lastLine();
@@ -143,7 +145,7 @@ window.makeConsole = h => {
   tty.addEventListener('scroll', () => { if (shown !== 'on' || Math.abs(tty.scrollTop - still) < 1) return; fade(tty.scrollTop > 3 ? 12 : 0, end() - tty.scrollTop > 12 ? 16 : 0); if (performance.now() - rolled < 300) touched(); settle(); }, { passive: true });
   // Reading back: stop following the newest line until the player is at the end again. At rest the first line is a whole one.
   let rest = 0, down = false;
-  const settle = () => { clearTimeout(rest); rest = setTimeout(() => { if (down || shown !== 'on') return; const t = tty.scrollTop, a = lineAt(t + .5); follow = end() - t < 4; if (follow) sunk = printed; if (!follow && t > 3 && a) { const n = t - a[0] < a[1] - t ? a[0] : a[1]; if (Math.abs(n - t) > .6) tty.scrollTop = n; } edges(); }, 160); };
+  const settle = () => { clearTimeout(rest); rest = setTimeout(() => { if (down || shown !== 'on') return; const t = tty.scrollTop, a = lineAt(t + .5); follow = end() - t < 4; if (!follow && t > 3 && a) { const n = t - a[0] < a[1] - t ? a[0] : a[1]; if (Math.abs(n - t) > .6) tty.scrollTop = n; } edges(); keyRow(); }, 160); };
   ['wheel', 'touchmove'].forEach(e => tty.addEventListener(e, () => { rolled = performance.now(); follow = false; settle(); }, { passive: true }));
   tty.addEventListener('touchstart', () => { down = true; }, { passive: true }); ['touchend', 'touchcancel'].forEach(e => tty.addEventListener(e, () => { down = false; settle(); }, { passive: true }));
 
@@ -191,7 +193,7 @@ window.makeConsole = h => {
   const press = cmd => {
     fx.tap(); const c = cmd.replace(/ (\[|[A-Z]{3,}).*$/, ' ');
     if (c === cmd && SAFE.test(c)) { exec(c); return; }
-    line.value = C().draft = c; follow = true; newest(); keyRow(); caretAt(); if (!finger.matches || app.dataset.keys) line.focus({ preventScroll: true });
+    line.value = C().draft = c; keyRow(); caretAt(); if (!finger.matches || app.dataset.keys) line.focus({ preventScroll: true }); snap();
   };
   const verb = x => x.dir ? 'cd ' + rel(x) : (runs(x) ? 'run ' : 'cat ') + rel(x);
   const runs = x => !!x.f && (x.f.act && x.f.act !== 'music' || !!x.f.run);
@@ -240,11 +242,11 @@ window.makeConsole = h => {
   let rowed = '', rowAt = '';
   const keyRow = () => {
     if (!finger.matches || shown !== 'on') return; const here = where(), text = line.value.trim(), own = belongs();
-    const list = [...(here !== '/' ? [['Map', 'cd /', 'back' + (S().cwd && h.done(S().cwd) ? ' next' : '')]] : []), ...(own ? [[own, own, 'own']] : []), ['ls', 'ls'], ['help', 'help'], ...(text ? [['Delete', 0, 'del'], ['Run', 0, 'go']] : [])];
+    const list = [...(here !== '/' ? [['Map', 'cd /', 'back' + (S().cwd && h.done(S().cwd) ? ' next' : '')]] : []), ...(own ? [[own, own, 'own']] : []), ['ls', 'ls'], ['help', 'help'], ...(text ? [['Delete', 0, 'del'], ['Run', 0, 'go']] : above() >= 0 ? [['More', 0, 'more']] : [])];
     const place = here + S().cwd, k = JSON.stringify([list, place]); if (k === rowed) return; const left = place === rowAt ? keys.scrollLeft : 0; rowed = k; rowAt = place; keys.dataset.hue = S().cwd ? dirOf(S().cwd).hue : 'map';
     keys.replaceChildren(...list.map(([t, cmd, cls]) => {
-      const b = el('button', 'key ' + (cls || '')); b.type = 'button'; if (cls?.startsWith('back')) { b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4.500 3 12l7.500 7.500M3.500 12H21"/></svg>'; b.setAttribute('aria-label', 'Back to the map'); } b.append(el('span', '', t));
-      b.onclick = () => { fx.tap(); if (cls === 'go') enter(); else if (cls === 'del') { line.value = C().draft = ''; keyRow(); caretAt(); } else exec(cmd); }; return b; }));
+      const b = el('button', 'key ' + (cls || '')); b.type = 'button'; if (cls?.startsWith('back')) { b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4.500 3 12l7.500 7.500M3.500 12H21"/></svg>'; b.setAttribute('aria-label', 'Back to the map'); } if (cls === 'more') { b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 10.500 12 3l7.500 7.500M12 3.500V21"/></svg>'; b.setAttribute('aria-label', 'More: go to the start of this answer'); } b.append(el('span', '', t));
+      b.onclick = () => { fx.tap(); if (cls === 'more') { const y = above(); if (y >= 0) { rolled = performance.now(); follow = false; tty.scrollTop = y; settle(); } } else if (cls === 'go') enter(); else if (cls === 'del') { line.value = C().draft = ''; keyRow(); caretAt(); } else exec(cmd); }; return b; }));
     keys.scrollLeft = left;
   };
   keys.addEventListener('mousedown', e => e.preventDefault());   // the phone's keyboard stays the way it is
@@ -542,7 +544,7 @@ window.makeConsole = h => {
       if (pipe && !quiet) { const all = pipe.split('\n'); if (all.length > LONG + 10) pipe = [...all.slice(0, LONG), '', `...and ${all.length - LONG} more lines. Add "| head" to see less, or "| tail" for the end.`].join('\n'); print(pipe, kind, base || where()); saw.push(pipe); }
       if (r?.note) { print(r.note, true); saw.push(r.note); } if (S().mode !== 'play') return;
     }
-    reading(saw.join('\n')); prompt(); keyRow();
+    reading(saw.join('\n')); prompt(); snap();
   };
   const LONG = 80;   // lines of one answer
   let hist = 0, tabs = null, stash = '', seek = null;
