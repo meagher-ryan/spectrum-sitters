@@ -226,7 +226,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     scene.fog.near = cur.dist + 60; scene.fog.far = cur.dist + 330;
     sun.target.position.set(cur.x, 0, cur.z); sun.position.set(cur.x - 50, 90, cur.z + 56);
   };
-  const resize = () => {
+  const resize = quiet => {
     const w = Math.max(1, box.clientWidth), h = Math.max(1, box.clientHeight); if (w === W && h === H) return;
     const old = viewOf(where); W = w; H = h; aspect = W / H; measure(); worn++;
     R.setPixelRatio(Math.min(devicePixelRatio || 1, W > 900 ? 1.75 : 2)); R.setSize(W, H, false);
@@ -235,6 +235,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
       if (flyT < 1) goal = v; else { ['x', 'y', 'z', 'pitch'].forEach(k => { cur[k] += v[k] - old[k]; }); cur.dist *= v.dist / old.dist; ['f', 'cx', 'cy'].forEach(k => { cur[k] = v[k]; }); }
       makeRoom(); place();
     }
+    if (quiet === true) return; if (film) film(0);   // hold: it aims the camera again, for the new size
     R.render(scene, cam);
   };
 
@@ -491,7 +492,7 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     bye() { hop.dir = hop.file = null; if (calm || !mole.visible) { mole.visible = false; return; } mole.scale.set(1, 1, 1); hop.bye = [mole.position.x < D.playground.d.at[0] ? 9 : -9, 24, 7]; },
     mole(id, n, now) { if (!n) { if (!hop.bye) mole.visible = false; hop.file = null; return; } if (hop.bye) { hop.bye = null; mole.rotation.z = 0; mole.visible = false; } hop.from.copy(mole.visible ? mole.position : topOf(id, n)); hop.to.copy(topOf(id, n)); hop.t = now || calm || !mole.visible ? 1 : 0; hop.dir = id; hop.file = n; mole.visible = true; },
     // The 3D intro borrows the scene. film(fn) hands it the camera, film(null) gives it back.
-    stage: { T, scene, cam, sun, mat, sat, slab, put, ball, tube, canvasTex, HUE, ORDER, aspect: () => aspect },
+    stage: { T, scene, cam, sun, mat, sat, slab, put, ball, tube, canvasTex, HUE, ORDER, aspect: () => aspect, get w() { return W; }, get h() { return H; } },
     film(fn) { film = fn; if (fn) plain(); else go(null, true); },
     // light just some arches: how many are still on, counted from the top
     arches(n) { ORDER.forEach((id, i) => { const a = arches[id], s = a.userData.sat; s.to = i >= 6 - n ? 1 : s.off; a.material.emissiveIntensity = i >= 6 - n ? .22 : 0; }); world.to = lerp(world.off, 1, n / 6); ORDER.forEach(id => { D[id].sat.to = lerp(D[id].sat.off, 1, n / 6); }); },
@@ -499,5 +500,9 @@ window.makeWorld = ({ canvas, box, labels, dirs, onDir, onFile, onMarr, onArch, 
     marr(v) { marr?.set(v); }, marrAway(s, run) { marr?.away(s, run); }, get marrAt() { return marr; },
     party(v) { conf.visible = v && !calm; },
     heli,   // heli.js: park('pad' or 'doors'), rattle()
+    ground(id, v) { D[id].g.visible = v; },   // hold.js puts its own room where the door locks are
+    fit() { resize(true); },   // hold: take on a new size now, without drawing. The observer would do it a moment later, and draw the picture twice
+    // hold: paint only one pixel. For the graphics chip that is enough to get to know new shapes and colors, while the hack covers the picture. The rest of the picture is gone then, so draw(true) paints all of it again
+    draw(all) { if (!all) { R.setScissor(0, 0, 1, 1); R.setScissorTest(true); } R.render(scene, cam); R.setScissorTest(false); },
   };
 };

@@ -1,0 +1,27 @@
+/* Hold the doors (hold.js). It uses the flight's layout: a big picture and a small panel (data-mode=run in style.css).
+   --hold: how much of the picture the sign takes, in em, as "top right bottom left" */
+#screen{--hold:3 0 .2 0}
+[data-hud=float] #screen{--hold:3.6 0 .4 0}
+[data-hud=side] #screen{--hold:2.5 0 .1 0}
+#screen:has(#hold:not([hidden])) :is(#labels,#fence,#way,#pct){display:none}
+#screen:has(#hold:not([hidden])) #goal{font:800 17px/20px var(--toy);padding-top:3px}[data-hud=float] #screen:has(#hold:not([hidden])) #goal{font-size:max(20px,1.4em);line-height:1.2}
+#hold{position:absolute;inset:0;z-index:2;overflow:hidden;border-radius:inherit;cursor:grab;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#hold:active{cursor:grabbing}#hold:focus{outline:none;box-shadow:none}
+#hold>*{position:absolute;left:0;top:0;pointer-events:none}
+/* one button per door, for Tab. All there is to see of it is the ring around the door it belongs to */
+.hd-door{border:0;padding:0;margin:0;background:none;border-radius:16px}
+.hd-door:focus-visible{outline:5px solid #fffaf0;outline-offset:-3px;box-shadow:0 0 0 6px #2b1637,inset 0 0 0 6px #2b1637}
+#hold.near .hd-door{opacity:0}
+.hd-ears{width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+/* the hand that shows what to do: it comes down, presses and stays */
+.hd-hand svg{position:absolute;left:-22px;top:-6px;width:58px;filter:drop-shadow(0 4px 0 #0005);animation:hd-press 1.5s ease-in-out infinite}
+.hd-hand i{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;border:5px solid #fffaf0;animation:hd-ring 1.5s ease-out infinite}
+.hd-hand.off svg{animation-name:hd-lift}.hd-hand.off i{display:none}
+@keyframes hd-press{0%{transform:translate(16px,26px)}30%,86%{transform:none}100%{transform:translate(16px,26px)}}
+@keyframes hd-lift{0%,25%{transform:none}60%,88%{transform:translate(16px,-34px) rotate(10deg) scale(1.12)}100%{transform:translate(16px,-34px) rotate(10deg) scale(1.12);opacity:0}}
+@keyframes hd-ring{0%,28%{transform:scale(.3);opacity:0}34%{opacity:1}86%{transform:scale(1.25);opacity:.9}100%{opacity:0}}
+/* a few words beside what is going on */
+.hd-tag{font:700 15px/1 "Red Hat Mono",monospace;white-space:nowrap;color:#2b1637;background:#fffaf0;border-radius:9px;padding:6px 9px;margin:-14px 0 0;transform:translateX(-50%);transform-origin:0 50%;box-shadow:0 0 0 3px #2b1637}
+.hd-say{font:800 17px/1 var(--toy);padding:8px 11px 5px;background:#ffce1f}
+.hd-tag.in{animation:hd-in .25s ease-out}@keyframes hd-in{from{scale:.3}60%{scale:1.12}}
+@media(prefers-reduced-motion:reduce){.hd-hand *,.hd-tag.in{animation:none!important}}

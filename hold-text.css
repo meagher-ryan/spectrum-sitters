@@ -1,0 +1,32 @@
+/* Hold the doors, for devices without 3D (hold-text.js): three doors drawn with letters. The rows sit close together, so the lines of a door touch. --r is the height of a row */
+.doors{--r:16px;display:flex;width:max-content;font:500 14px/var(--r) var(--mono);font-variant-ligatures:none;color:#c9b3d3;margin:4px 0 5px;-webkit-user-select:none;user-select:none}
+/* a door is painted from the line at its top to the line at its bottom. --leaf: how much of it is door, and the rest is the gap */
+.dr{--leaf:9ch;--c:#3d2350;display:block;white-space:pre;overflow-wrap:normal;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;background:linear-gradient(90deg,var(--c) var(--leaf),#0c0412 0) .5ch calc(var(--r)*.9)/9ch calc(var(--r)*5) no-repeat;border-radius:4px}
+.dr:active{filter:brightness(1.5)}@media(hover:hover){.doors:not(.old) .dr:hover{filter:brightness(1.25)}}
+/* no real bold: where a font has none, an iPhone makes it up, and then every letter gets wider */
+.doors i{font:inherit;text-shadow:.4px 0 currentColor}
+.doors .n{color:#fff}.doors .h,.doors .m{color:var(--lit)}.doors .c{color:#ff9d94}.doors .e{color:#fff}.doors .t{color:#ffb8d6}.doors .b,.doors .w{color:var(--mint)}
+.dr:is(.open,.tail){--leaf:6ch;--c:#5a3a52;color:#fbe9cf}
+/* a locked door has its color back */
+.dr:is(.lock,.lick,.wave){--c:#8c2a35;color:#ffd9d4}.dr:is(.lock,.lick,.wave)[data-n="2"]{--c:#1f6b45;color:#d2f5df}.dr:is(.lock,.lick,.wave)[data-n="3"]{--c:#245a9c;color:#d5e8ff}
+/* only the last drawing is about now */
+.doors.old{opacity:.45;pointer-events:none}
+/* a big window has room for big doors */
+[data-hud=float] .doors{--r:24px;font-size:21px;margin:6px 0 8px}
+/* a phone on its side is wide and low, so there the words stand beside the doors */
+[data-hud=side] #log{display:flow-root}[data-hud=side] .doors{float:right;margin:2px 0 4px 1.5ch}[data-hud=side] #log :is(.cmd,.doors),[data-hud=side] .doors+*+*{clear:both}
+@media(max-height:380px){[data-hud=side] .doors{--r:14px;font-size:12px}}
+/* and with its keyboard open there are only five lines left. The words say it all, so they go first */
+[data-keys=up][data-low=on] .doors{display:none}
+/* "hold 1" is one thing to press, so it stays on one line */
+#log .go:is([data-cmd^="hold "],[data-cmd="let go"]){white-space:nowrap}
+/* the button for a door that is locked */
+#sh-keys .own.done{background:#47295a;color:#fff;opacity:.6;box-shadow:inset 0 0 0 2px #ffffff47}
+/* right after the hack there is more to read above, and on a phone that button would lie on top of the third door. So here it goes to the end of the row (two yellow buttons in a row only happen at the doors) */
+#sh-keys .own+.own~.more{position:static;box-shadow:inset 0 0 0 2px #ffffff47}
+/* first the lock clicks, then the next door creaks open, then somebody tries a handle */
+@media(prefers-reduced-motion:no-preference){
+  .doors:not(.old) .open{animation:dr-creak .5s .45s}.doors:not(.old) .c,.doors:not(.old) .open .e{animation:dr-pop .16s .75s backwards}.doors:not(.old) .h{animation:dr-turn .16s 1s 4 steps(1)}
+  .doors:not(.old) .tail{animation:dr-creak .3s .1s}.doors:not(.old) .w{display:inline-block;transform-origin:50% 100%;animation:dr-wave .36s .3s 6 alternate ease-in-out}
+  @keyframes dr-creak{25%{transform:translateX(-2px)}50%{transform:translateX(2px)}75%{transform:translateX(-1px)}}@keyframes dr-pop{from{opacity:0}}@keyframes dr-turn{50%{opacity:.15}}@keyframes dr-wave{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+}

@@ -10,7 +10,7 @@ window.makeConsole = h => {
   const READ_MAX = 20;       // ... but never more than this many seconds
   const KEEP = 260;          // lines of output that are kept
   const JOSH = [75, 170];    // seconds between two messages from Josh: at least, and at most
-  const S = () => h.S(), W = () => h.W();
+  const S = () => h.S(), W = () => h.W(), doors = () => h.doors?.();   // doors: hold-text.js, only without 3D
   const shell = $('shell'), tty = $('tty'), log = $('log'), line = $('line'), form = $('cmd'), ps1 = $('ps1'), caret = $('caret'), keys = $('sh-keys'), bar = $('sh-bar'), tab = $('sh-tab'), tallKey = $('sh-tall'), card = $('file'), last = $('sh-last'), topKey = $('b-shell'), screen = $('screen');
   const finger = matchMedia('(pointer:coarse)'), plays = () => ['play', 'lost'].includes(S().mode);
   const el = (tag, cls, text, to) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; to?.append(e); return e; };
@@ -162,6 +162,7 @@ window.makeConsole = h => {
   };
   const draw = e => {
     if (e.k === 'cmd') { const d = el('div', 'cmd', undefined, log); d.append(...promptOf(e.p)); d.append(el('b', '', e.t.replace(/^\$ /, ''))); return; }
+    if (e.k === 'doors' && doors()) { doors().paint(e.t, log); return; }   // hold-text
     const tabbed = l => l !== undefined && l.includes('\t'); let plain = [], table = null; const lines = e.t.split('\n');
     const flush = () => { if (plain.length) link(el('div', e.k === true ? 'note' : e.k === 'err' ? 'err' : e.k || 'out', undefined, log), plain.join('\n'), e.b); plain = []; };
     lines.forEach((l, i) => {
@@ -181,7 +182,7 @@ window.makeConsole = h => {
       const k = key(td, '', at('/', '/naptime/' + lamp[1])); el('i', 'dot', undefined, k).setAttribute('aria-hidden', true); k.append(lamp[1].slice(0, -5)); el('span', 'ext', '.lamp', k); el('span', 'word', ' ' + lamp[2], k); if (lamp[3]) k.append(lamp[3]); return; }
     const name = e.k === 'll' ? n === all - 1 : !n, x = name && e.b && at(e.b, c); if (x && !x.none) { const k = key(td, c, x); k.classList.add(x.dir ? 'd' : runs(x) ? 'x' : 'f'); } else link(td, c, e.b);
   };
-  const SAID = /"((?:cd|ls|cat|grep|run|kill|help|man|toss|flip|hint|status|secrets|mail|finger|write|sudo|du|tail)\b[^"\n]*)"|((?:~|\/)[\w./-]*\w|\.?[\w-]+\.(?:txt|sh|cfg|log|inv|lamp|wav|obj|png|jpg|mid|lock|dwg))(?![\w/])/g;
+  const SAID = /"((?:cd|ls|cat|grep|run|kill|help|man|toss|flip|hint|status|secrets|mail|finger|write|sudo|du|tail|hold|let)\b[^"\n]*)"|((?:~|\/)[\w./-]*\w|\.?[\w-]+\.(?:txt|sh|cfg|log|inv|lamp|wav|obj|png|jpg|mid|lock|dwg))(?![\w/])/g;
   const link = (to, text, base) => {
     let i = 0; for (const m of text.matchAll(SAID)) {
       const x = m[2] && !/[\w.~]/.test(text[m.index - 1] || ' ') && at(base || where(), m[2]); if (m[2] && (!x || x.none || x.path === '/')) continue;
@@ -192,7 +193,7 @@ window.makeConsole = h => {
   const lastLine = () => { const e = C().log.at(-1); const t = !e ? '' : e.k === 'cmd' ? '$ ' + e.t.replace(/^\$ /, '') : e.t.split('\n').filter(l => l.trim()).at(-1) || ''; last.textContent = t.replace(/\t/g, '  '); tab.classList.toggle('new', C().fresh); tab.setAttribute('aria-label', `Open the terminal. ${C().fresh ? 'New' : 'Last'} line: ${t.replace(/\t/g, ', ')}`); };
 
   // A name in the output was pressed: run it when that can't hurt, or put it on the line
-  const SAFE = /^(cd( \S+)?|ls.*|cat \S+|help( all)?|man \w+|status|hint|secrets|history|grep \S+|mail( \d+)?|finger \w+|run \/?(\w+\/)*(\w+\.lamp|\w+\.wav|bubble_machine\.sh)|kill salami\.exe|toss snacks|who(ami)?|ps|top|df|date|cal|uptime|uname|fortune|pwd|tree|du.*|clear|minimize|exit)$/;
+  const SAFE = /^(cd( \S+)?|ls.*|cat \S+|help( all)?|man \w+|status|hint|secrets|history|grep \S+|mail( \d+)?|finger \w+|run \/?(\w+\/)*(\w+\.lamp|\w+\.wav|bubble_machine\.sh)|kill salami\.exe|toss snacks|hold [123]|let go|who(ami)?|ps|top|df|date|cal|uptime|uname|fortune|pwd|tree|du.*|clear|minimize|exit)$/;
   const press = cmd => {
     fx.tap(); const c = cmd.replace(/ (\[|[A-Z]{3,}).*$/, ' ');
     if (c === cmd && SAFE.test(c)) { exec(c); return; }
@@ -239,16 +240,16 @@ window.makeConsole = h => {
     if (id === 'phones') return s.fixed.phones ? '' : [0, 1, 2].every(i => s.clues[i]) ? 'run switchboard.sh' : 'grep password';
     if (id === 'playground') return s.fixed.playground ? '' : s.out ? s.lured < 3 || W() ? 'toss snacks' : 'hint' : W() ? 'cat gate.lock' : 'kill salami.exe';
     if (s.fixed[id]) return '';
-    return { snacks: s.gone['snacks/one_raisin.txt'] ? 'ls -l' : 'cat vault.sh', naptime: 'run moon.lamp', bubbles: 'run bubble_machine.sh', sandyturds: 'cat tickets.txt', salami: 'cat diary.txt', lost: 'cat sticky_note.txt', doors: 'ls -l' }[id] || '';
+    return { snacks: s.gone['snacks/one_raisin.txt'] ? 'ls -l' : 'cat vault.sh', naptime: 'run moon.lamp', bubbles: 'run bubble_machine.sh', sandyturds: 'cat tickets.txt', salami: 'cat diary.txt', lost: 'cat sticky_note.txt', doors: doors() ? doors().keys() : 'ls -l' }[id] || '';
   };
   // The way back has a fixed place at the left, and Run at the right. The rest keeps its place too when somebody starts to type, and scrolls between them.
   let rowed = '', rowAt = '';
   const keyRow = () => {
     if (!finger.matches || shown !== 'on') return; const here = where(), text = line.value.trim(), own = belongs();
-    const list = [...(here !== '/' ? [['Map', 'cd /', 'back' + (S().cwd && h.done(S().cwd) ? ' next' : '')]] : []), ...(own ? [[own, own, 'own']] : []), ['ls', 'ls'], ['help', 'help'], ...(text ? [['Delete', 0, 'del'], ['Run', 0, 'go']] : above() >= 0 ? [['More', 0, 'more']] : [])];
+    const list = [...(here !== '/' ? [['Map', 'cd /', 'back' + (S().cwd && h.done(S().cwd) ? ' next' : '')]] : []), ...(Array.isArray(own) ? own.map(([t, c]) => [t, t, c]) : own ? [[own, own, 'own']] : []), ['ls', 'ls'], ['help', 'help'], ...(text ? [['Delete', 0, 'del'], ['Run', 0, 'go']] : above() >= 0 ? [['More', 0, 'more']] : [])];
     const place = here + S().cwd, k = JSON.stringify([list, place]); if (k === rowed) return; const left = place === rowAt ? keys.scrollLeft : 0; rowed = k; rowAt = place; keys.dataset.hue = S().cwd ? dirOf(S().cwd).hue : 'map';
     keys.replaceChildren(...list.map(([t, cmd, cls]) => {
-      const b = el('button', 'key ' + (cls || '')); b.type = 'button'; if (cls?.startsWith('back')) { b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4.500 3 12l7.500 7.500M3.500 12H21"/></svg>'; b.setAttribute('aria-label', 'Back to the map'); } if (cls === 'more') { b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 10.500 12 3l7.500 7.500M12 3.500V21"/></svg>'; b.setAttribute('aria-label', 'More: go to the start of this answer'); } b.append(el('span', '', t));
+      const b = el('button', 'key ' + (cls || '')); b.type = 'button'; if (cls?.startsWith('back')) { b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4.500 3 12l7.500 7.500M3.500 12H21"/></svg>'; b.setAttribute('aria-label', 'Back to the map'); } if (cls === 'more') { b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 10.500 12 3l7.500 7.500M12 3.500V21"/></svg>'; b.setAttribute('aria-label', 'More: go to the start of this answer'); } if (cls === 'own done') b.setAttribute('aria-label', t + ', locked already') /* hold-text */; b.append(el('span', '', t));
       b.onclick = () => { fx.tap(); if (cls === 'more') { const y = above(); if (y >= 0) { rolled = performance.now(); follow = false; tty.scrollTop = y; settle(); } } else if (cls === 'go') enter(); else if (cls === 'del') { line.value = C().draft = ''; keyRow(); caretAt(); } else exec(cmd); }; return b; }));
     keys.scrollLeft = left;
   };
@@ -311,7 +312,7 @@ window.makeConsole = h => {
     const tip = errs.length && !got.length && !far(look(a[0])) && (look(a[0]).dir ? `That's a folder. Try "ls ${a[0]}".` : elsewhere(a[0]) || guess(a.join(' '))); return { out: got.length ? fn(got) : '', bad: errs.join('\n') + (tip ? '\n' + tip : '') };
   };
   // The file exists, but in another folder
-  const elsewhere = p => { const n = nameOf(p).toLowerCase(), stem = n.replace(/\.\w*$/, ''), like = stem.length > 2 && kids(where()).find(k => k.f && k.name.includes(stem)); if (like) return `Did you mean "${runs(like) ? 'run' : 'cat'} ${like.name}"?`; const d = dirs.find(d => !h.far(d) && d.files.some(f => f.n === n && h.alive(d.id, n))); return d ? `There's one in ${d.path}. Try "cat ${d.path}/${n}".` : ''; };
+  const elsewhere = p => { const n = nameOf(p).toLowerCase(), stem = n.replace(/\.\w*$/, ''), has = kids(where()).filter(k => k.f && k.name.includes(stem)), like = stem.length > 2 && (has.find(k => k.name.startsWith(stem)) || has[0]) /* "lock" is lock_doors.sh, not unlock_doors.sh */; if (like) return `Did you mean "${runs(like) ? 'run' : 'cat'} ${like.name}"?`; const d = dirs.find(d => !h.far(d) && d.files.some(f => f.n === n && h.alive(d.id, n))); return d ? `There's one in ${d.path}. Try "cat ${d.path}/${n}".` : ''; };
   const amount = a => { let n = 10; const r = []; for (let i = 0; i < a.length; i++) { const m = /^-n?(\d+)$/.exec(a[i]); if (m) n = +m[1]; else if (a[i] === '-n') n = +a[++i] || 10; else if (!/^-\w+$/.test(a[i])) r.push(a[i]); } return [n, r]; };
   // ls -l shows as many columns as fit, and drops the least useful one first
   const now_ = x => x.f ? x.f.m !== 'Jun 11, 1993' : !!x.x?.now, room = () => Math.floor((tty.clientWidth - 2 * parseFloat(getComputedStyle(tty).paddingLeft)) / (chars() || 9));
@@ -332,12 +333,12 @@ window.makeConsole = h => {
       if (x.path === '/bin') { const n = list.map(k => k.name); for (let i = 0; i < n.length; i += 4) out.push(n.slice(i, i + 4).join('\t')); return; }
       list.forEach(k => out.push((x.dir ? k.name : p) + '\t' + (k.dir ? 'folder' : k.f ? h.SIZE(k.f.kb) : h.SIZE(kb(k))) + '\t' + own(k) + (k.d?.id === 'playground' && k.f && !s.out && !s.fixed.playground && h.mole() === k.name ? '\tsalami.exe is here!' : '')));
     });
-    return { out: out.join('\n'), bad: errs.join('\n'), base, kind: l ? 'll' : 'ls' };
+    return { out: out.join('\n'), bad: errs.join('\n'), base, kind: l ? 'll' : 'ls', art: r.length < 2 && look(r[0] || '.').d?.id === 'doors' && 'last' };
   };
   const cd = a => {
     let p = a.join(' '); const c = C(); if (p === '--') p = ''; if (p === '-') { if (!c.prev) return bad('cd: OLDPWD not set', 'You haven\'t been anywhere yet.'); p = c.prev; }
     const back = where(), x = look(p || '~'), s = S(); if (x.none || !x.dir) return bad(x.none ? `cd: ${p}: ${NOFILE}` : `cd: ${p}: Not a directory`, x.none ? guess(p) : `That's a file. Try "${runs(x) ? 'run' : 'cat'} ${p}".`);
-    if (x.d) { const d = x.d; if (d.id === 'doors' && h.count() < 5) { h.cd('doors'); return bad('doors: locked until everything else works'); } h.cd(d.id); if (s.cwd !== d.id) return ''; c.at = null; if (back !== x.path) c.prev = back; return s.fixed[d.id] ? h.goalOf(d.id) : (d.id !== 'naptime' ? d.id === 'phones' && [0, 1, 2].every(i => s.clues[i]) ? d.tgoal.replace(/Look for clues.*/, 'You have all 3 clues.') : d.tgoal || d.goal : (W() ? T.nap : d.tgoal) + '\n' + h.lampMap()); }
+    if (x.d) { const d = x.d; if (d.id === 'doors' && h.count() < 5) { h.cd('doors'); return bad('doors: locked until everything else works'); } h.cd(d.id); if (s.cwd !== d.id) return ''; c.at = null; if (back !== x.path) c.prev = back; if (d.id === 'doors' && doors()) return s.mode === 'play' && s.tdoors ? doors().look() : ''; return s.fixed[d.id] ? h.goalOf(d.id) : (d.id !== 'naptime' ? d.id === 'phones' && [0, 1, 2].every(i => s.clues[i]) ? d.tgoal.replace(/Look for clues.*/, 'You have all 3 clues.') : d.tgoal || d.goal : (W() ? T.nap : d.tgoal) + '\n' + h.lampMap()); }
     h.cd(null); c.at = x.path === '/' ? null : { p: x.path, on: s.cwd }; if (back !== x.path) c.prev = back;
     return x.path === '/staff' ? 'Two folders in /staff: /staff/sandyturds and /staff/salami' : a[0] === '-' ? x.path : '';
   };
@@ -406,9 +407,9 @@ window.makeConsole = h => {
 
   const cmdLine = k => [T.cmds[k][0].split(' [')[0], T.cmds[k][1]].join('\t');
   const help = ([what]) => {
-    if (what === 'all') return { base: 'help', out: [['ls', 'cd', 'pwd', 'tree', 'find', 'file'], ['cat', 'head', 'tail', 'grep', 'wc', 'sort', 'echo'], ['run', 'rm', 'kill', 'ps', 'top', 'toss', 'flip', ...(h.extra?.reach ? ['reach'] : [])], ['who', 'whoami', 'finger', 'mail', 'write', 'ping'], ['status', 'hint', 'secrets', 'history', 'man', 'sudo'], ['date', 'cal', 'df', 'du', 'uptime', 'uname', 'fortune'], ['clear', ...(W() ? ['minimize', 'exit'] : [])]].map(g => g.map(cmdLine).join('\n')).join('\n\n') + '\n\nPipes work: ls | sort. So do Tab, the up arrow, * and !!' };
+    if (what === 'all') return { base: 'help', out: [['ls', 'cd', 'pwd', 'tree', 'find', 'file'], ['cat', 'head', 'tail', 'grep', 'wc', 'sort', 'echo'], ['run', 'rm', 'kill', 'ps', 'top', 'toss', 'flip', ...(h.extra?.reach ? ['reach'] : []), ...(doors() ? ['hold', 'let'] : [])], ['who', 'whoami', 'finger', 'mail', 'write', 'ping'], ['status', 'hint', 'secrets', 'history', 'man', 'sudo'], ['date', 'cal', 'df', 'du', 'uptime', 'uname', 'fortune'], ['clear', ...(W() ? ['minimize', 'exit'] : [])]].map(g => g.map(cmdLine).join('\n')).join('\n\n') + '\n\nPipes work: ls | sort. So do Tab, the up arrow, * and !!' };
     if (what) return man([what]);
-    return { base: 'help', out: ['ls\tsee what\'s in this folder\ncd FOLDER\tgo to a folder\ncd /\tgo back to the map', 'cat FILE\tread a file\ngrep WORD\tsearch every file at once, like "grep password"', 'run FILE\trun a program or press a switch\nrm FILE\tthrow a file away\nkill NAME\tshut down a program', `${h.extra?.reach ? 'reach\tsend Unc Al\'s foot after another box of crackers\n' : ''}status\twhat's broken, the door and the crackers\nhint\task Unc Al for help\nclear\tclear this window${W() ? '\nmin, exit\tfold this window, or close it' : ''}\nhelp all\teverything else it can do`].join('\n\n') + `\n\nYou can also ${finger.matches ? 'tap' : 'click'} any name with dots under it.` };
+    return { base: 'help', out: ['ls\tsee what\'s in this folder\ncd FOLDER\tgo to a folder\ncd /\tgo back to the map', 'cat FILE\tread a file\ngrep WORD\tsearch every file at once, like "grep password"', 'run FILE\trun a program or press a switch\nrm FILE\tthrow a file away\nkill NAME\tshut down a program', `${h.extra?.reach ? 'reach\tsend Unc Al\'s foot after another box of crackers\n' : ''}status\twhat's broken, the door and the crackers\nhint\task Unc Al for help\nclear\tclear this window${W() ? '\nmin, exit\tfold this window, or close it' : ''}\nhelp all\teverything else it can do`, ...[doors()?.help()].filter(Boolean) /* hold-text: at the end, because that is what stays in sight */].join('\n\n') + `\n\nYou can also ${finger.matches ? 'tap' : 'click'} any name with dots under it.` };
   };
   const man = ([k = '']) => {
     k = k.toLowerCase(); if (!k) return help([]); const page = T.man[{ toddlers: 'toddler', raptors: 'toddler', raptor: 'toddler', salami: 'josh', jsalami: 'josh', cracker: 'crackers', snacks: 'crackers' }[k] || k]; if (page) return page;
@@ -445,7 +446,7 @@ window.makeConsole = h => {
   const date = () => `Fri Jun 11 ${hhmm(true)} NAP 1993`;
   const status = () => {
     const s = S(), c = [0, 1, 2].filter(i => s.clues[i]).length, sys = dirs.filter(d => d.sys && d.id !== 'doors'), up = sys.filter(d => s.fixed[d.id]), out = sys.filter(d => !s.fixed[d.id]), list = l => l.map(d => d.path).join(' ');
-    return [out.length ? `DOWN\t${list(out)}` : 'Next\t/doors, and lock all three', ...(up.length ? [`Working\t${list(up)}`] : []), `Door\t${s.relaxed ? 'no time limit' : `${Math.max(0, Math.ceil(s.door))}%${listening() ? ', half speed while you type' : ''}`}`, `Crackers\t${s.relaxed ? 'not needed today' : `${s.treats} box${s.treats === 1 ? '' : 'es'}`}`, ...(s.fixed.phones ? [] : [`Clues\t${c} of 3${c < 3 ? ', try "grep password"' : ' for the phones'}`]), `Marr\t${s.fence === 'down' ? 'loose' : 'in his pen'}`].join('\n');
+    return [out.length ? `DOWN\t${list(out)}` : doors()?.status() || 'Next\t/doors, and lock all three', ...(up.length ? [`Working\t${list(up)}`] : []), `Door\t${s.relaxed ? 'no time limit' : `${Math.max(0, Math.ceil(s.door))}%${listening() ? ', half speed while you type' : ''}`}`, `Crackers\t${s.relaxed ? 'not needed today' : `${s.treats} box${s.treats === 1 ? '' : 'es'}`}`, ...(s.fixed.phones ? [] : [`Clues\t${c} of 3${c < 3 ? ', try "grep password"' : ' for the phones'}`]), `Marr\t${s.fence === 'down' ? 'loose' : 'in his pen'}`].join('\n');
   };
 
   // ---------- secret codes
@@ -520,9 +521,10 @@ window.makeConsole = h => {
   // ---------- reading a line: quotes, ; and &&, pipes, * and !!
   const words = s0 => { const s = s0.replace(/(^|\s)<\s*/g, '$1'); const out = []; let w = '', q = '', got = false; for (const ch of s) { if (q) { if (ch === q) q = ''; else w += ch; } else if (/["'`]/.test(ch)) { q = ch; got = true; } else if (/\s/.test(ch)) { if (w || got) out.push(w); w = ''; got = false; } else w += ch; } if (w || got) out.push(w); return q ? s.replace(/["'`]/g, '').split(/\s+/).filter(Boolean) : out; };
   const split = (s, re, cuts = []) => { const out = ['']; let q = ''; const odd = (s.match(/["'`]/g) || []).length % 2; for (let i = 0; i < s.length; i++) { const ch = s[i]; if (!odd && /["'`]/.test(ch)) q = q === ch ? '' : q || ch; const m = !q && re.exec(s.slice(i)); if (m && !m.index) { cuts.push(m[0].trim()); out.push(''); i += m[0].length - 1; } else out[out.length - 1] += ch; } return out; };
-  const near = c => { const g = guess(c); if (g) return g; const k = [...Object.keys(CMDS)].filter(k => !SECRET.includes(k)).find(k => k.length > 2 && c.length > 2 && h.off(k, c) === 1); return k ? `Did you mean "${k}"?` : 'Type "help" to see what works.'; };
+  const near = c => { const g = guess(c); if (g) return g; const k = [...Object.keys(CMDS)].filter(k => !SECRET.includes(k)).find(k => k.length > 2 && c.length > 2 && h.off(k, c) === 1); return k ? `Did you mean "${k}"?` : doors()?.near() || 'Type "help" to see what works.'; };
   const exec1 = (a, stdin) => {
     let [c, ...r] = a; const raw = c; c = c.toLowerCase(); if (!['echo', 'ducksay', 'write', 'find'].includes(c)) r = spread(r);
+    const own = doors()?.run(c, r); if (own !== undefined) return own;   // hold-text
     if (Object.hasOwn(CMDS, c)) { if (c === 'cd' || c === 'help') r = r.filter(x => !/^-\w/.test(x)); return CMDS[c](r, stdin); }
     const x = look(raw); if (x.f || x.x || x.bin) return run([raw, ...r]); if (x.dir) return bad(`sh: ${raw}: Is a directory`, `Try "cd ${raw}".`);
     return bad(raw.includes('/') ? `sh: ${raw}: ${NOFILE}` : `sh: ${raw}: command not found`, near([raw, ...r].join(' ')));
@@ -544,7 +546,7 @@ window.makeConsole = h => {
         r = exec1(a, i ? pipe : undefined); if (typeof r !== 'object' || !r) r = { out: r }; fine = !r.bad && !r.fail; base = r.base ?? base; kind = i ? undefined : r.kind; if (r.bad && !(hush && to[0][0] === '2')) { print(r.bad, 'err'); saw.push(r.bad); } if (hush && to[0][0] !== '2') quiet = true; pipe = r.out || ''; if (r.bad && !pipe && i < stages.length - 1) { stop = true; break; }
       }
       if (stop) continue;
-      if (pipe && !quiet) { const all = pipe.split('\n'); if (all.length > LONG + 10) pipe = [...all.slice(0, LONG), '', `...and ${all.length - LONG} more lines. Add "| head" to see less, or "| tail" for the end.`].join('\n'); print(pipe, kind, base || where()); saw.push(pipe); }
+      if (pipe && !quiet) { const all = pipe.split('\n'); if (all.length > LONG + 10) pipe = [...all.slice(0, LONG), '', `...and ${all.length - LONG} more lines. Add "| head" to see less, or "| tail" for the end.`].join('\n'); if (r.art === true) doors()?.show(); print(pipe, kind, base || where()); if (r.art === 'last') doors()?.show(true); saw.push(pipe); }
       if (r?.note) { print(r.note, true); saw.push(r.note); } if (S().mode !== 'play') return;
     }
     reading(saw.join('\n')); prompt(); snap();
@@ -570,7 +572,7 @@ window.makeConsole = h => {
     const cmd = (head.match(/[^\s|;&]+/g) || []).at(-1), first = !head.trim() || /[|;&]\s*$/.test(head), low = tok.toLowerCase(), pick = l => l.filter(x => x.toLowerCase().startsWith(low));
     const verb0 = (split(head, /^(&&|;|\|)/).at(-1).trim().split(/\s+/)[0] || '').toLowerCase();
     if (first && !/[/.~]/.test(tok)) { const c = pick(Object.keys(CMDS).filter(k => !SECRET.includes(k))); const f = tok ? kids(where()).map(k => k.name).filter(n => n.toLowerCase().startsWith(low) && runs(look(n))) : []; return [...c, ...f].map(x => [x, x + ' ']); }
-    const list = { man: [...Object.keys(T.cmds), ...Object.keys(T.man)], help: ['all'], finger: Object.keys(T.finger), write: Object.keys(T.write).concat('jsalami'), talk: ['jsalami'], ping: Object.keys(T.ping), kill: ['salami.exe'], toss: ['snacks'], flip: ['blue', 'green', 'orange', 'red', 'violet', 'yellow'], which: Object.keys(T.cmds) }[verb0]; if (list && cmd) return pick([...new Set(list)].sort()).map(x => [x, x + ' ']);
+    const list = { man: [...Object.keys(T.cmds), ...Object.keys(T.man)], help: ['all'], finger: Object.keys(T.finger), write: Object.keys(T.write).concat('jsalami'), talk: ['jsalami'], ping: Object.keys(T.ping), kill: ['salami.exe'], toss: ['snacks'], flip: ['blue', 'green', 'orange', 'red', 'violet', 'yellow'], which: Object.keys(T.cmds), ...doors()?.tabs }[verb0]; if (list && cmd) return pick([...new Set(list)].sort()).map(x => [x, x + ' ']);
     const i = tok.lastIndexOf('/'), up = i < 0 ? '' : tok.slice(0, i + 1), d = tok === '~' ? { none: true } : look(up || '.'); if (tok === '~') return [['~/', '~/']]; if (!d.dir) return []; const n = tok.slice(i + 1).toLowerCase();
     return kids(d.path, n[0] === '.').filter(k => k.name.toLowerCase().startsWith(n) && (verb0 !== 'cd' || k.dir)).map(k => [k.name + (k.dir ? '/' : ''), up + k.name + (k.dir ? '/' : ' ')]);
   };
@@ -613,7 +615,7 @@ window.makeConsole = h => {
     // A file opened from the picture while the player was typing: the line keeps the focus, before and after
     const opened = !card.hidden; if (opened !== carded) { carded = opened; if (lent && shown === 'on') { line.focus({ preventScroll: true }); if (!opened) lent = false; } }
     if (!plays()) return;
-    const w = where() + S().cwd + app.dataset.hud + (S().cwd && S().fixed[S().cwd]) + S().fixed.phones + S().out + S().lured + Object.keys(S().clues).length; if (w !== cwd) { const moved = cwd && shown === 'on'; cwd = w; if (shown === 'on') { size(); prompt(); keyRow(); if (follow) newest(); else edges(); if (moved) frame(); } }
+    const w = where() + S().cwd + app.dataset.hud + (S().cwd && S().fixed[S().cwd]) + S().fixed.phones + S().out + S().lured + Object.keys(S().clues).length + (doors()?.key ?? ''); if (w !== cwd) { const moved = cwd && shown === 'on'; cwd = w; if (shown === 'on') { size(); prompt(); keyRow(); if (follow) newest(); else edges(); if (moved) frame(); } }
     if (app.dataset.keys === 'up') { const t = S().relaxed ? '' : `Door ${Math.max(0, Math.ceil(S().door))}%`; if (t + slow !== chipped) { chipped = t + slow; chip.textContent = t; chip.classList.toggle('slow', slow); chip.classList.toggle('low', S().door < 25); } }
     if (S().mode !== 'play' || dlg.open) return;
     if (c.owe.length) pay();
@@ -630,5 +632,5 @@ window.makeConsole = h => {
   // The part of a block's name after the dot can be left out where names are short of room (console.css)
   fit();
   topKey.title = 'Terminal (press `)';
-  return { print, toggle, tick, pace, esc, exec, get shown() { return shown; }, get found() { return C().found.length; }, total: NAMES.length, SLOW_DOOR, SLOW_SECS, READ_SECS, READ_MAX, commands: () => Object.keys(CMDS) };
+  return { print, toggle, tick, pace, esc, exec, get shown() { return shown; }, get found() { return C().found.length; }, total: NAMES.length, SLOW_DOOR, SLOW_SECS, READ_SECS, READ_MAX, commands: () => Object.keys(CMDS), add: more => Object.assign(CMDS, more) };
 };

@@ -476,7 +476,7 @@ assert(socks[0] !== socks[1]); // yep`];
       LISTEN.forEach(([t, n, f]) => t.addEventListener(n, f, { capture: true, passive: false })); fit(); ro?.observe(el); progress(); hush();
       newLine('note', 'Spectrum Sitters UNIX, 1993.'); newLine('bad', 'LOCKED by jsalami. Nice try!'); line = newLine('at', '$ '); label(finger ? 'Tap anywhere! Use both thumbs!' : 'Type ANYTHING!', 'ask'); if (!busy()) pad.focus({ preventScroll: true });
       announce(''); later(.3, () => announce(`Unc Al: Josh locked you out! Billybob, type something! ${finger ? 'Tap anywhere, as fast as you like.' : 'Press any keys, as many as you like.'} You can't get it wrong. Holding one down works too.`));
-      if (!calm) el.animate?.([{ transform: 'scaleY(.01)' }, { transform: 'none' }], { duration: 200, easing: 'ease-out' }); tone(60, .3, 'square', .06, 0, 900); tone(1800, .25, 'sine', .03, .12, 2400);
+      if (!calm) el.animate?.([{ transform: 'scaleY(.01)' }, { transform: 'none' }], { duration: 200, easing: 'ease-out' }); tone(60, .3, 'square', .06, 0, 900); tone(1800, .25, 'sine', .03, .12, 2400); tick(0);   // the first frame is the right picture already
     },
   };
 };

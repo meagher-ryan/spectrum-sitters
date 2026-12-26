@@ -97,7 +97,7 @@
     const nap = () => { const row = $('d-body').querySelector('.row'); if (!row || row.querySelector('.pup-nap')) return; const e = document.createElement('span'); e.className = 'pup-nap'; e.innerHTML = `<svg viewBox="-88 -112 200 114" role="img" aria-label="${NAME} is asleep."><g class="pup-asleep"><g class="pup-all"><g class="pup-rim">${K.sleep()}</g>${K.sleep()}</g>${Z}</g></svg>`; row.append(e); };
 
     const reset = s => { seen = s; endDoor(); at = 'radio'; held = null; act = ''; idle = 0; low = 3; josh = 0; taps = 0; was = { oops: s.oops, door: s.door, treat: s.treatT }; hush(); come(); };
-    let onAir = false; const PLAYING = ['play', 'run'], OUT = ['play', 'intro'];
+    let onAir = false; const PLAYING = ['play', 'run', 'hold'], OUT = ['play', 'intro'];
     const tick = dt => {
       const s = state(), m = s.mode; t += dt; idle += dt; if (s !== seen) reset(s); if (!snd.on && on) hush();
       const scene = inScene(); if (scene !== onAir) { onAir = scene; away = scene && at === 'map'; } if (scene && at !== 'reach' && at !== 'map') { if (at === 'door') endDoor(); at = 'reach'; act = ''; leave(true); } else if (!scene && at === 'reach') { at = 'radio'; come(); }

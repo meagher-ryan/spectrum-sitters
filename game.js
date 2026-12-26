@@ -33,7 +33,7 @@
     const c = snd.ctx, s = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
     o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(Math.max(30, to), s + t);
     g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + .012); g.gain.exponentialRampToValueAtTime(.0008, s + t);
-    o.connect(g).connect(snd.loud); o.start(s); o.stop(s + t + .02);
+    o.connect(g).connect(snd.loud); o.start(s); o.stop(s + t + .02); return g;
   };
   // ---------- music: the band comes back one part per repair
   let tunes = null, mood = '', hush = 0, duck = [0, 0], filmBand = 5;
@@ -70,7 +70,7 @@
     try { tunes = tunes || (window.makeDoorMusic && window.dreadA && window.dreadB ? window.makeDoorMusic(snd.ctx, snd.limit, [window.dreadA, window.dreadB]) : window.makeMusic(snd.ctx, snd.limit)); } catch (e) { return; }
     if (S.mode === 'title' ? solo('gate', dlg.open ? .3 : .5) : S.mode === 'film' && intro?.covers ? bookTune() : solo('')) return;
     // Darker tunes as the door gives way. The flight and the ending keep the original.
-    if (tunes.door) { tunes.door(S.relaxed || ['title', 'intro', 'film', 'run', 'won'].includes(S.mode) ? 100 : S.door); tunes.take(S.take); }
+    if (tunes.door) { tunes.door(S.mode === 'hold' ? 20 /* hold: "Hold the door!" */ : S.relaxed || ['title', 'intro', 'film', 'run', 'won'].includes(S.mode) ? 100 : S.door); tunes.take(S.take); }
     if (!tunes.playing) tunes.play();
     const n = S.mode === 'film' ? Math.max(0, filmBand) : S.mode === 'title' || S.mode === 'won' ? 5 : FIVE.filter(id => S.fixed[id]).length, hb = S.mode === 'hack' ? hack.beat : 0 /* hack: faster with each beat, nearly silent for the giant key, then everything */, hurry = !S.relaxed && (S.mode === 'play' || S.mode === 'hack') && S.door < 25 || hb === 2 || hb === 4;
     const t = performance.now(), full = FULL[n] * (t > duck[0] && t < duck[1] ? .3 : 1) * (hb === 3 ? .14 : 1);   // fewer parts playing, so each one is turned up
@@ -206,6 +206,7 @@
     const alarm = S.fence === 'down' ? 'The Marr containment fence is down!' : 'The Marr containment fence is back up.'; if (!fe.hidden && fe.textContent !== alarm) fe.textContent = alarm;
     W?.marr(S.fence === 'down' && ['play', 'lost', 'run', 'pen'].includes(S.mode) ? 'loose' : 'pen');
     W?.heli?.park(S.flown ? 'doors' : 'pad');   // it stays where the player left it
+    if (W) dirOf('doors').files.forEach(f => W.file('doors', f.n, { h: hold ? 0 : 1 }));   // hold: the three script blocks only stand there when they are the puzzle
     if (W) { W.colours(S.fixed, ['title', 'won', 'film'].includes(S.mode), now); dirs.forEach(d => { const st = state(d), clue = S.mode === 'play' && S.seen.phones && !S.fixed.phones && d.files.some(f => f.clue !== undefined && !S.clues[f.clue]); W.status(d.id, S.mode === 'title' || S.mode === 'film' ? '' : clue ? 'clue' : ({ working: 'ok', down: 'down' }[st] || '') + (d.id === first ? ' first' : ''), d.id === first ? st + ', go here next' : clue ? 'has a phone clue' : st); }); }
   };
   let shown = -1;
@@ -278,6 +279,7 @@
     if (f.act === 'music') { hush = performance.now() + 3300; fx.song(); showFile(id, f); return 'dee dee dee, dee dee dee, dee dee deeee'; }
     if (f.act === 'pad') return S.fixed.bubbles ? (fx.pad(f.i), W?.file(id, n, { pulse: true }), f.t) : pad(f.i);
     if (f.act === 'machine' && !S.fixed.bubbles) return playTune();
+    if (tdoors && ['lock', 'unlock'].includes(f.act)) return tdoors.script(f.act);   // hold-text
     if (f.act === 'lock') {
       unstick(); if (++S.locks >= 3) { win(); return 'CLICK. All three doors are locked.'; }
       fx.thump(); tone(330 + S.locks * 110, .22, 'triangle', .16, .05); W?.file(id, n, { pulse: true }); goal(S.locks === 1 ? 'CLICK! 1 of 3 doors locked. Hey, the blocks are moving!' : 'CLICK! 2 of 3 doors locked. One more!'); if (S.quote && S.mode === 'play') { say(['al', S.quote]); S.quote = ''; } /* hack */ shuffle(); return `CLICK. ${S.locks} of 3 doors locked.`;
@@ -297,15 +299,16 @@
     if (id === 'doors' && count() < 5) { fx.laugh(); const n = 5 - count(); say(['salami', `Nope! ${n} thing${n > 1 ? 's' : ''} to fix first. I built it that way on purpose. It's terrible design.`]); return; }
     if (id === 'doors' && !S.arrived && W) { ready(); return; }
     if (id === 'doors') { S.arrived = true; shuffle(true); }
-    if (id === 'doors' && !S.hacked && hack) S.seen.doors = true;   // hack: Billybob's line about the three scripts comes after it
+    if (id === 'doors' && (hold || !S.hacked && hack)) S.seen.doors = true;   // hack: Billybob's line about the three scripts comes after it, and with hold.js never
     due = null; closeFile(); upAt = performance.now(); stuck.bad = 0; if (id && !S.seen[id]) unstick(); simon.on = false; simon.id++; if (id && !S.cwd && S.fence === 'up') S.fence = 'gone'; S.cwd = id; fx.whoosh(); W?.go(id, now);
-    goal(goalOf(id));
+    goal(id === 'doors' && hold ? '' : goalOf(id));
     if (id === 'snacks' && !S.seen.snacks && !S.fixed.snacks && !now && !calm) { const n = 'one_raisin.txt'; W?.file(id, n, { h: .16 }); setTimeout(() => { if (S.cwd === id && !S.gone[id + '/' + n]) tone(140, .5, 'triangle', .14, 0, 720); if (!S.gone[id + '/' + n]) W?.file(id, n, { h: 1, pulse: true }); }, 2000); }
     if (id && !S.seen[id]) { S.seen[id] = true; if (!S.fixed[id]) sayNext(dirOf(id).enter); }
     if (kb && !$('shell').contains(document.activeElement)) focusNext = () => id ? W?.label(id) : W?.label(was in FOLDERS ? was : 'snacks', null, true);
     uncheer(); W?.party(false); hideMarr(); if (!id && !now) { clearTimeout(rawrWait); rawrWait = setTimeout(rawr, 1500); }
     paint(); sync(); if (!calm && !now) $('sign').animate?.([{ transform: 'translateY(-70%)', opacity: 0 }, { transform: 'translateY(5%) scale(1.05)', opacity: 1, offset: .3 }, { transform: 'scale(1.05)', offset: .85 }, { transform: 'none' }], { duration: id ? 1900 : 700, easing: 'ease-out' });
     if (id === 'doors' && !S.hacked) breakIn();   // hack
+    else if (id === 'doors') holdOn();   // hold: a game that comes back after a reload
   };
   // The second tap of a double tap often lands on a Back button that has only just appeared. That one doesn't count.
   let upAt = -1e4;
@@ -446,12 +449,23 @@
   // ---------- hack: on arrival at the locks, once per game, Billybob types anything at all while Unc Al holds the door. hack.js plays it
   let hack = null;
   const breakIn = () => {
-    if (!hack) return; if (W) toggleShell(false); hideMarr(); focusNext = null; S.mode = app.dataset.mode = 'hack'; W?.enable(false); W?.go('doors', true); paint(); goal('');
+    if (!hack) { holdOn(); return; } if (W) toggleShell(false); hideMarr(); focusNext = null; S.mode = app.dataset.mode = 'hack'; W?.enable(false); W?.go('doors', true); paint(); goal('');
     hack.play({ done: () => {
+      S.hacked = true; S.quote = hack.read; if (holdOn()) return;   // hold
       S.hacked = true; S.mode = app.dataset.mode = 'play'; W?.enable(true); shuffle(true); S.quote = hack.read; paint(); goal(goalOf('doors')); say(dirOf('doors').enter); W?.party(true); setTimeout(() => { if (S.mode !== 'won') W?.party(false); }, 2400);
-      print('$ cat what_i_typed.js\n' + (hack.typed.slice(W ? -24 : -9).join('\n').trim() || '// nothing at all')); if (!W) { print('ACCESS GRANTED. The three locks are in here: "ls" lists them, "run" runs one.', true); $('log').scrollTop = 1e6; } $('labels').tabIndex = -1; if (W && kb) focusNext = () => $('labels') /* Enter does nothing there, and Tab goes to the first script */; else if (!W && !finger.matches) $('line').focus();
+      print('$ cat what_i_typed.js\n' + (hack.typed.slice(W ? -24 : -9).join('\n').trim() || '// nothing at all')); if (!W) { print(tdoors ? 'ACCESS GRANTED. The locks work again!' /* hold-text */ : 'ACCESS GRANTED. The three locks are in here: "ls" lists them, "run" runs one.', true); $('log').scrollTop = 1e6; } $('labels').tabIndex = -1; if (W && kb) focusNext = () => $('labels') /* Enter does nothing there, and Tab goes to the first script */; else if (!W && !finger.matches) focusNext = () => $('line').offsetParent ? $('line') : false;   // hold-text: the next thing to do is typing, but the terminal only comes back with the next frame
     } });
   };
+
+  // ---------- hold: after the hack the player holds the three back doors shut until their locks catch (hold.js). holdOn says whether that has begun
+  // If it can't be made, or breaks, it is thrown away, and the three script blocks are the last puzzle, as they are in the terminal
+  let hold = null;
+  const holdOn = () => {
+    if (!hold) return false; if (S.locks > 2) { S.mode = 'play'; win(); return true; }   // it was locking up when the page went away
+    toggleShell(false); hideMarr(); closeFile(); uncheer(); focusNext = null; S.hacked = true; S.treatT = 0; S.mode = 'hold'; app.dataset.mode = 'run' /* the same layout as the flight: a big picture and a small panel */; S.cwd = 'doors'; W.enable(false); W.go('doors', true); paint();
+    try { hold.play({ locks: S.locks, shut: S.shut, locked: l => { S.locks = l.length; S.shut = l; }, done: () => { S.mode = 'play'; win(); }, fail: noHold }); } catch (e) { noHold(e); return false; } return true;
+  };
+  const noHold = e => { console.error(e); const was = hold; hold = null; try { was?.stop(); } catch (x) { /* it is broken anyway */ } paint(); if (S.mode !== 'hold') return; S.mode = app.dataset.mode = 'play'; W.ground('doors', true); W.go('doors', true); if (S.locks > 2) { win(); return; } /* nothing left to lock */ W.enable(true); shuffle(true); paint(); goal(goalOf('doors')); say(dirOf('doors').enter); };
 
   // ---------- the intro
   let foley = null, style = 'book', intro = null;   // the picture book. 'film' is the 3D film, which is hidden for now
@@ -484,7 +498,7 @@
   const win = () => {
     if (S.mode !== 'play') return;
     S.fixed.doors = true; S.mode = 'won'; S.door = 100; closeFile(); toggleShell(false); paint(); goal('Doors locked.'); fx.thump(); setTimeout(fx.win, 350); W?.party(true); W?.enable(false); say(dirOf('doors').fixed);
-    const best = +store.get('ss-best') || 0, record = !S.relaxed && !S.losses && (!best || S.t < best); if (record) store.set('ss-best', S.t.toFixed(1)); S.record = record;
+    const best = +store.get('ss-best') || 0, record = !S.relaxed && !S.losses && (!best || S.t < best); if (record) store.set('ss-best', Math.floor(S.t * 10) / 10 /* never rounded up, or the title says a second more than the card */); S.record = record;
     setTimeout(result, calm ? 300 : 2200);
   };
   const result = () => {
@@ -493,7 +507,7 @@
     ask({ pic: ART.caught, tint: '#7cc6ee', title: 'The daycare is safe', html: `<p>Josh Salami only made it as far as the sandbox, where a toddler in a raptor suit and a tutu was waiting with a juice box. Marr found the keys to the crypto wallets in the diaper cream and traded them for a rainbow poptart.</p><p>Billybob promised to make Josh some new snacks and not to smash these ones. Nobody believes it.</p><p>Billybob is now <b>${ranks[r][1]}</b>, and Unc Al is finally asleep.${S.grep ? ' You used grep, which is a lot faster than flying.' : ''}</p>${con.found ? `<p>Console secrets found: ${con.found} of ${con.total}.</p>` /* console */ : ''}<dl><div><dt>Time</dt><dd>${clock(S.t)}</dd></div><div><dt>Goofs</dt><dd>${S.oops}</dd></div><div><dt>Crackers left</dt><dd>${S.treats}</dd></div></dl>${S.record ? '<p>That is your best time on this device.</p>' : ''}`,
       buttons: [['Play again', home, 'big']] });
   };
-  const home = () => { shut(); hack?.stop(); /* hack */ pen?.stop(); W?.stopRun(); hideMarr(); closeFile(); uncheer(); simon.on = false; simon.id++; hush = 0; focusNext = null; S = fresh(); goal(''); app.dataset.mode = 'title'; W?.party(false); W?.enable(false); W?.go(null, true); W?.mole(null); dirs.forEach(d => d.files.forEach(f => W?.file(d.id, f.n, { h: 1, glow: 0, star: false }))); toggleShell(false); shown = -1; meter(); paint(true); greet(); $('b-start').focus(); };
+  const home = () => { shut(); hack?.stop(); /* hack */ hold?.stop(); /* hold */ pen?.stop(); W?.stopRun(); hideMarr(); closeFile(); uncheer(); simon.on = false; simon.id++; hush = 0; focusNext = null; S = fresh(); goal(''); app.dataset.mode = 'title'; W?.party(false); W?.enable(false); W?.go(null, true); W?.mole(null); dirs.forEach(d => d.files.forEach(f => W?.file(d.id, f.n, { h: 1, glow: 0, star: false }))); toggleShell(false); shown = -1; meter(); paint(true); greet(); $('b-start').focus(); };
   const greet = () => { const b = +store.get('ss-best'); $('best').hidden = !b; if (b) $('best').textContent = `Your best time: ${clock(b)}`; say(['al', 'Unc Al here. Everybody\'s asleep and nothing\'s on fire. I might even close my own eyes for a minute.']); };
   $('b-start').onclick = start;
 
@@ -556,10 +570,11 @@
   const con = window.makeConsole({
     $, app, dlg, calm, dirs, dirOf, say, fx, tone, SIZE, alive, count, state, goalOf, done, guess, off, cd, use, fix, nudge, hint, trash, read, paint, lampMap, catchMarr: () => catchMarr(), five: FIVE,
     S: () => S, W: () => W, mole: () => mole.file, whack: () => whack(mole.file, true), wrong: () => wrong[S.oops % wrong.length], clueText: i => clueText[i](), peek: (id, f) => fill(S.fixed[id] && f.ok || f.t),
-    far: d => d.id === 'doors' && !S.arrived && (count() < 5 || !!W), idle: () => queue.length < 2 && !dlg.open && performance.now() - saidAt > Math.max(4500, 1500 + (queue[0]?.[1].length || 0) * 45),
+    far: d => d.id === 'doors' && (!!hold || !S.arrived && (count() < 5 || !!W)), idle: () => queue.length < 2 && !dlg.open && performance.now() - saidAt > Math.max(4500, 1500 + (queue[0]?.[1].length || 0) * 45),
     clues: () => { unstick(); paint(); if (!S.cwd) goal(mapGoal()); if (S.fixed.phones) return; tone(660, .14, 'triangle', .14, .08); tone(990, .3, 'triangle', .14, .2); if ([0, 1, 2].every(i => S.clues[i])) say(['me', 'All three phone clues at once! I love this grep person. Back to the phones!']); },
-    party: () => { W?.party(true); setTimeout(() => { if (S.mode !== 'won') W?.party(false); }, 2400); if (S.cwd) dirOf(S.cwd).files.forEach((f, i) => [0, 9].forEach(k => setTimeout(() => { if (alive(S.cwd, f.n)) W?.file(S.cwd, f.n, { pulse: true }); }, (i + k) * 130))); },
+    party: () => { W?.party(true); setTimeout(() => { if (S.mode !== 'won') W?.party(false); }, 2400); const at = S.cwd; if (at) dirOf(at).files.forEach((f, i) => [0, 9].forEach(k => setTimeout(() => { if (S.cwd === at && alive(at, f.n)) W?.file(at, f.n, { pulse: true }); }, (i + k) * 130))); },
     rawr: loose => { if (loose && !S.cwd) { rawr(true); return; } rawwwr(calm ? .1 : loose ? .98 : .1, loose ? 1.15 : .5); if (loose) stomp(); },
+    doors: () => tdoors,   // hold-text
     extra: { reach: () => { const no = reach?.why() ?? 'Not right now.'; if (!no) reach.start(); return no; } },   // commands from other parts of the game (reach)
   }), { print, toggle: toggleShell } = con;
   $('b-home').onclick = () => {
@@ -578,7 +593,7 @@
       if (con.esc(e.target, open)) { /* console: it folded */ } else if (open) { const o = open; closeFile(); focusFile(o); } else if (S.cwd && W) cd(null);
       return;
     }
-    if (e.key === 'Escape' && S.mode === 'pen' && !dlg.open) { e.preventDefault(); $('b-home').click(); return; }
+    if (e.key === 'Escape' && ['pen', 'hold'].includes(S.mode) && !dlg.open) { e.preventDefault(); $('b-home').click(); return; }
     if (e.target.matches('input,pre,#log') || dlg.open || e.ctrlKey || e.metaKey || e.altKey) return;
     if (keyOf(e)) { held.add(keyOf(e)); if (e.key.startsWith('Arrow')) e.preventDefault(); }
     else if (S.mode === 'play' && (e.key === '`' || e.key === '/')) { e.preventDefault(); toggleShell(true); }
@@ -588,6 +603,7 @@
 
   // ---------- the loop
   let last = 0, thump = 0, waving = false, reach = null;   // reach
+  let tdoors = null;   // hold-text: without 3D the player holds the doors in the terminal (hold-text.js)
   let pup = null;   // Unc Al's corgi beside the radio. pup.js runs him. Other parts of the game may use pup.go('map' | 'door' | 'radio'), pup.mood(m) and pup.bark(loud)
   const frame = now => {
     requestAnimationFrame(frame);
@@ -605,6 +621,7 @@
       if (S.mode === 'run') W?.steer(x); else if (x || z) W?.pan(x * dt * 26, z * dt * 26);
     }
     if (S.mode === 'hack' && !dlg.open) hack.tick(dt);   // hack
+    if (S.mode === 'hack' && !dlg.open && hold && hack.beat < 3) try { hold.prep(dt); } catch (e) { noHold(e); }   // hold: the room behind the doors, one small piece per frame, and not while the giant ENTER key comes down
     if (S.mode === 'lost') S.door = 0;
     if (queue.length > 1 && !dlg.open && !open && S.mode === 'play' && performance.now() - saidAt > 1800 + queue[0][1].length * 45) { queue.shift(); showLine(); }
     // A bubble on top of the picture leaves once it has been read. Pressing the portrait brings it back.
@@ -615,10 +632,11 @@
     if (focusNext && !dlg.open) { const f = focusNext(); if (f === null || f === undefined) focusNext = null; else if (f !== false) { focusNext = null; f.focus({ preventScroll: true }); } }
     if (S.mode === 'film') intro.tick(dt);
     con.tick(dt);   // console
+    tdoors?.tick(dt);   // hold-text
     pup?.tick(dt);   // pup
     reach?.tick(dt);   // reach
     chop();
-    meter(); music(); if (S.mode !== 'hack') /* hack: it covers the picture */ W?.tick(dlg.open && ['run', 'pen'].includes(S.mode) ? 0 : dt, intro.covers);
+    meter(); music(); if (S.mode !== 'hack') /* hack: it covers the picture */ W?.tick(dlg.open && ['run', 'pen', 'hold'].includes(S.mode) ? 0 : dt, intro.covers);
   };
 
   // ---------- boot, with the game put back if the page reloads
@@ -628,14 +646,16 @@
     pen = W && window.makePen?.({ W, box: $('screen'), el: $('pen'), calm, tone, fx, roar: rawwwr, goal, say, relaxed: () => S.relaxed, keys: () => kb }) || null;
     reach = window.makeReach?.({ box: $('screen'), button: $('b-reach'), ART, calm, tone, paint, print: (...l) => { print(...l); $('log').scrollTop = 1e6; }, state: () => S, busy: () => dlg.open, words: () => !W });   // reach
     hack = window.makeHack?.({ box: app, ART, calm, tone, fx, finger: finger.matches, door: () => S.door, sag: d => { if (!S.relaxed) S.door = Math.min(100, Math.max(5, S.door - d)); }, busy: () => dlg.open }) || null;   // hack
+    try { hold = W && window.makeHold?.({ W, box: $('screen'), calm, tone, fx, goal, say, finger: finger.matches, relaxed: () => S.relaxed, busy: () => dlg.open, mode: () => S.mode, cost: d => { S.door = Math.max(5, S.door - d); S.oops++; }, time: dt => { S.t += dt; }, quote: () => { const q = S.quote; S.quote = ''; return q; }, bark: () => pup?.bark(1), loud: () => snd.on, flown: () => S.flown }) || null; } catch (e) { console.error(e); }   // hold
     try { pup = window.makePup?.({ $, app, dlg, calm, snd, say, S: () => S, count, free: () => queue.length < 2 && !reading() && !dlg.open && !open }) || null; } catch (e) { console.error(e); }   // pup
+    if (!W) try { tdoors = window.makeHoldText?.({ S: () => S, con, dirOf, ready: open => count() === 5 && (!open || S.hacked || !hack), cd, say, queue: () => queue, tone, fx, nudge, unstick, goal, paint, win, bark: () => pup?.bark(1), finger: finger.matches, busy: () => dlg.open }) || null; } catch (e) { console.error(e); }   // hold-text
     app.dataset['3d'] = W ? 'on' : 'off'; $('loading').remove(); soundKey(); if (snd.on && !finger.matches) wake();   // some computers allow sound straight away
     const old = data?.S;
     const title = () => { S = fresh(); app.dataset.mode = 'title'; greet(); paint(true); sync(); };
     if (old?.mode === 'won') { S = Object.assign(fresh(), old); app.dataset.mode = 'play'; paint(true); goal('Doors locked.'); say(dirOf('doors').fixed); result(); }
-    else if (old && old.lamps && ['play', 'run', 'lost', 'pen', 'hack'].includes(old.mode)) try {
+    else if (old && old.lamps && ['play', 'run', 'lost', 'pen', 'hack', 'hold'].includes(old.mode)) try {
       S = Object.assign(fresh(), old); if (!FOLDERS[S.cwd]) S.cwd = null; if (S.sol?.length !== 9 || S.lamps.length !== 9) newLamps(); if (S.mode === 'run') S.cwd = null; if (S.mode === 'lost') S.door = 65; S.mode = app.dataset.mode = 'play'; mole.file = 'sandbox.cfg';
-      W?.enable(true); paint(true); sync(); const id = S.cwd; S.cwd = 'x'; cd(id, true); say(['al', 'The lights flickered for a second there, but you\'re right where you left off.']); if (!W) toggleShell(true);
+      W?.enable(true); paint(true); sync(); const id = S.cwd; S.cwd = 'x'; cd(id, true); if (S.mode !== 'won') say(['al', 'The lights flickered for a second there, but you\'re right where you left off.']); if (!W) toggleShell(true);
     } catch (e) { console.error(e); title(); }
     else title();
     meter(); requestAnimationFrame(frame);
@@ -643,5 +663,6 @@
   const hot = window.claude?.hot; hot?.snapshot?.(() => ({ S }));
   window.game = { get S() { return S; }, get W() { return W; }, get intro() { return intro; }, get pen() { return pen; }, get hack() { return hack; }, get mole() { return mole.file; }, use, cd };   // handy in the browser console
   Object.defineProperty(window.game, 'pup', { get: () => pup });   // pup
+  Object.defineProperty(window.game, 'hold', { get: () => hold });   // hold
   if (hot?.ready) hot.ready(boot); else boot(hot?.data ?? {});
 }
